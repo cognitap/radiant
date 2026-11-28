@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   prepare:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 20
     outputs:
       artifact-id: ${{ steps.candidate.outputs.artifact-id }}
@@ -50,7 +50,7 @@ jobs:
   publish:
     if: ${{ inputs.publish && github.repository == 'cognitap/radiant' && github.ref == 'refs/heads/main' }}
     needs: prepare
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 15
     environment: npm
     permissions:
