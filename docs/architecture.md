@@ -81,7 +81,7 @@ Omitting the locale inherits formatting and matching from the closest provider. 
 
 Direction-sensitive behavior reads computed CSS direction from the host or anchor, so components follow `LocaleProvider` and any `dir` without RTL props. Logical CSS properties drive alignment, borders, indicators, and `ToastViewport` placement.
 
-[Accessibility](accessibility.md#right-to-left) lists verified families. Exceptions: `TimeInput` keeps numeric `hour:minute[:second]` segments left-to-right while placing `dayPeriod` in the ambient flow. `CodeBlockViewport` defaults to `dir="ltr"` for source code. `Popover`, `Tooltip`, and `HoverCard` keep physical `side` values while `align`, `MenuSubContent`, `Drawer`, and `Indicator` resolve logically. `Charts` preserve left-to-right SVG plot geometry while reversing horizontal keyboard stepping in RTL. Caller icons and `BreadcrumbSeparator` content are not mirrored.
+[Accessibility](accessibility.md#right-to-left) lists verified families. Exceptions: `TimeInput` keeps numeric `hour:minute[:second]` segments left-to-right while placing `dayPeriod` in the ambient flow. `CodeBlockViewport` defaults to `dir="ltr"` for source code. `Popover`, `Tooltip`, and `HoverCard` keep physical `side` values while `align`, `MenuSubContent`, `Drawer`, and `Indicator` resolve logically. `Charts` preserve left-to-right SVG plot geometry while reversing horizontal keyboard stepping in RTL. `BreadcrumbSeparator` mirrors directional icons with `mirrorInRtl`.
 
 ## Customization limits
 

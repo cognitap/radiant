@@ -16,7 +16,10 @@ export type BreadcrumbProps = Part<'nav'> & AccessibleName
 export type BreadcrumbListProps = Part<'ol'>
 export type BreadcrumbItemProps = Part<'li'>
 export type BreadcrumbPageProps = Omit<Part<'span'>, 'aria-current'>
-export type BreadcrumbSeparatorProps = Omit<Part<'span'>, 'aria-hidden' | 'tabIndex'>
+export type BreadcrumbSeparatorProps = Omit<Part<'span'>, 'aria-hidden' | 'tabIndex'> & {
+  /** Mirror a directional icon when the separator inherits right-to-left direction. */
+  mirrorInRtl?: boolean
+}
 export type BreadcrumbLinkRenderProps = ComposedLinkRenderProps
 export type BreadcrumbLinkProps = Omit<ComposedLinkProps, 'aria-current'> & { current?: boolean }
 export function Breadcrumb({ className, ...props }: BreadcrumbProps) {
@@ -106,6 +109,7 @@ export function BreadcrumbPage({ className, ...props }: BreadcrumbPageProps) {
 export function BreadcrumbSeparator({
   className,
   children = '/',
+  mirrorInRtl = false,
   ...props
 }: BreadcrumbSeparatorProps) {
   const nativeProps = { ...props, role: undefined, tabIndex: undefined }
@@ -116,6 +120,7 @@ export function BreadcrumbSeparator({
       data-slot={joinIds('breadcrumb-separator', props['data-slot'])}
       className={cn(
         'shrink-0 select-none [color:var(--rad-breadcrumb-separator-color,var(--rad-color-muted-foreground))]',
+        mirrorInRtl && 'inline-block [scale:var(--_rad-breadcrumb-separator-scale,none)]',
         className
       )}
     >

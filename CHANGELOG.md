@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Breadcrumb separators can mirror custom icons in right-to-left layouts with `mirrorInRtl`.
+
 ## 0.2.11
 
 - NativeSelect Storybook examples focus on the picker, Field states, grouped options, and multiple selection.
