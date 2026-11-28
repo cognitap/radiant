@@ -157,3 +157,25 @@ test('the navigation landmark takes a caller label or labelledby and throws with
     'Breadcrumb requires aria-label or aria-labelledby.'
   )
 })
+
+test('directional separators mirror in RTL and follow nested direction overrides', async () => {
+  const { host } = await mount(
+    <div dir="rtl">
+      <BreadcrumbSeparator mirrorInRtl>
+        <svg />
+      </BreadcrumbSeparator>
+      <BreadcrumbSeparator />
+      <div dir="ltr">
+        <BreadcrumbSeparator mirrorInRtl>
+          <svg />
+        </BreadcrumbSeparator>
+      </div>
+    </div>
+  )
+  const [rtlIcon, slash, ltrIcon] = host.querySelectorAll('[data-slot~="breadcrumb-separator"]')
+  expect(getComputedStyle(rtlIcon).scale).toBe('-1 1')
+  expect(getComputedStyle(ltrIcon).scale).toBe('none')
+  expect(getComputedStyle(slash).scale).toBe('none')
+  expect(slash.textContent).toBe('/')
+  expect(rtlIcon.getAttribute('aria-hidden')).toBe('true')
+})

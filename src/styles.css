@@ -1,6 +1,17 @@
 @import './themes/baseline.css';
 @import './typography.css';
 
+@layer components {
+  /* Inheritance keeps the nearest HTML direction even when a build rewrites :dir(). */
+  :where([dir='ltr' i], [dir='auto' i]) {
+    --_rad-breadcrumb-separator-scale: none;
+  }
+
+  :where([dir='rtl' i], [dir='auto' i]:dir(rtl)) {
+    --_rad-breadcrumb-separator-scale: -1 1;
+  }
+}
+
 @property --_rad-focus-ink {
   syntax: '<color>';
   inherits: false;
