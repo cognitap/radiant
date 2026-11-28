@@ -3,11 +3,14 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { NativeSelect, Field, Button, ThemeScope, defineTheme } from '../../src/index.js'
 import {
-  BrowseGroupedStudies,
-  FilterParticipantCohorts
-} from '../../.storybook/examples/NativeSelectExamples.js'
+  NativeSelect,
+  Field,
+  Button,
+  IconProvider,
+  ThemeScope,
+  defineTheme
+} from '../../src/index.js'
 import '../../.storybook/styles.css'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const mounted: { root: Root; host: HTMLDivElement }[] = []
@@ -150,12 +153,57 @@ test('native multiple controls submit repeated values and reset their original o
     data = () => new FormData(host.querySelector('form')!).getAll('cohort')
   expect(select.multiple).toBe(true)
   expect(select.size).toBe(4)
+  expect(host.querySelector('[data-slot="native-select-caret"]')).toBeNull()
+  expect(getComputedStyle(select.options[0]!).backgroundImage).toContain('linear-gradient')
   expect(data()).toEqual(['reader'])
   await choose(select, ['component', 'release'])
   expect(data()).toEqual(['component', 'release'])
   await click(host.querySelector('button')!)
   expect(data()).toEqual(['reader'])
   expect(getComputedStyle(select).height).not.toBe('40px')
+})
+test('focusing a selected option keeps the text color that pairs with its tinted row', async () => {
+  const theme = defineTheme({
+    id: 'native-choice-contrast',
+    name: 'Native choice contrast',
+    modes: {
+      dark: {
+        tokens: { color: { foreground: '#f2f5ff', surface: '#0e182b', accent: '#78aaff' } }
+      }
+    }
+  })
+  const { host } = await mount(
+    <ThemeScope
+      theme={theme}
+      mode="dark"
+    >
+      <NativeSelect
+        aria-label="Study phases"
+        multiple
+        defaultValue={['draft']}
+      >
+        <option value="draft">Draft</option>
+        <option value="analysis">Analysis</option>
+      </NativeSelect>
+    </ThemeScope>
+  )
+  const select = host.querySelector('select')!
+  const optionStyle = () => getComputedStyle(select.selectedOptions[0]!)
+  expect(optionStyle().webkitTextFillColor).toBe('rgb(242, 245, 255)')
+  await keys('{Tab}')
+  expect(document.activeElement).toBe(select)
+  await choose(select, 'analysis')
+  expect(select.value).toBe('analysis')
+  expect(optionStyle().backgroundImage).toContain('linear-gradient')
+  expect(optionStyle().webkitTextFillColor).toBe('rgb(242, 245, 255)')
+
+  await commands.emulatePreferences({ forcedColors: 'active' })
+  try {
+    expect(optionStyle().backgroundImage).toBe('none')
+    expect(optionStyle().webkitTextFillColor).toBe(optionStyle().color)
+  } finally {
+    await commands.emulatePreferences({ forcedColors: 'none' })
+  }
 })
 test('disabled options, optgroups and Fields retain native successful-control rules', async () => {
   const tree = (disabled = false) => (
@@ -243,6 +291,47 @@ test('Tab visits the single actual select without an additional trigger or focus
   expect(document.activeElement).toBe(host.querySelector('select'))
   expect(host.querySelectorAll('[tabindex]')).toHaveLength(0)
 })
+test('the decorative caret centers inside the inline end of a custom-width picker', async () => {
+  const { host } = await mount(
+    <IconProvider
+      icons={{
+        chevronDown: props => (
+          <svg
+            {...props}
+            data-provided-caret
+          />
+        )
+      }}
+    >
+      {(['ltr', 'rtl'] as const).map(dir => (
+        <NativeSelect
+          key={dir}
+          dir={dir}
+          aria-label={dir}
+          className="w-40"
+        >
+          <option value="draft">Draft</option>
+        </NativeSelect>
+      ))}
+    </IconProvider>
+  )
+
+  for (const picker of host.querySelectorAll('select')) {
+    const caret = picker.nextElementSibling as HTMLElement
+    const controlBox = picker.getBoundingClientRect()
+    const iconBox = caret.getBoundingClientRect()
+    const inset =
+      picker.dir === 'rtl' ? iconBox.left - controlBox.left : controlBox.right - iconBox.right
+    expect(controlBox.width).toBe(160)
+    expect(inset).toBe(16)
+    expect(
+      Math.abs(controlBox.top + controlBox.bottom - (iconBox.top + iconBox.bottom))
+    ).toBeLessThan(1)
+    expect(getComputedStyle(caret).pointerEvents).toBe('none')
+    expect(caret.getAttribute('aria-hidden')).toBe('true')
+    expect(caret.querySelector('[data-provided-caret]')).not.toBeNull()
+  }
+})
 test('shared control sizes and native direction remain independent of Select overrides', async () => {
   for (const [controlSize, height] of [
     ['small', 32],
@@ -283,26 +372,84 @@ test('shared control sizes and native direction remain independent of Select ove
     expect(style.colorScheme).toBe('dark')
   }
 })
-test('task compositions switch grouped records and apply and restore controlled cohort forms', async () => {
-  const browse = await mount(<BrowseGroupedStudies />)
-  await choose(browse.host.querySelector('select')!, 'component')
-  expect(browse.host.querySelector('h3')?.textContent).toBe('Component kit')
-  expect(browse.host.textContent).toContain('8 participants')
-  const filter = await mount(<FilterParticipantCohorts />)
-  await choose(filter.host.querySelector('select')!, ['component'])
-  await click(filter.host.querySelector('button[type="submit"]')!)
-  expect(Array.from(filter.host.querySelectorAll('li'), node => node.textContent)).toEqual([
-    'Lea',
-    'Noah'
-  ])
-  await click(filter.host.querySelector('button[type="reset"]')!)
-  expect(Array.from(filter.host.querySelectorAll('li'), node => node.textContent)).toEqual([
-    'Maya',
-    'Ivo'
-  ])
-  expect(
-    Array.from(filter.host.querySelector('select')!.selectedOptions, option => option.value)
-  ).toEqual(['reader'])
+test('the native dropdown and its listbox use the same one-line corner radius', async () => {
+  const theme = defineTheme({
+    id: 'native-select-squircle',
+    name: 'NativeSelect squircle',
+    tokens: { control: { radius: '9999px', cornerShape: 'superellipse(1.5)' } }
+  })
+  const { host } = await mount(
+    <ThemeScope theme={theme}>
+      {(['small', 'medium', 'large'] as const).map(controlSize => (
+        <div key={controlSize}>
+          <NativeSelect
+            aria-label={`${controlSize} phase`}
+            controlSize={controlSize}
+          >
+            <option>Draft</option>
+          </NativeSelect>
+          <NativeSelect
+            aria-label={`${controlSize} phases`}
+            controlSize={controlSize}
+            multiple
+            size={4}
+          >
+            <option>Draft</option>
+            <option>Analysis</option>
+          </NativeSelect>
+        </div>
+      ))}
+    </ThemeScope>
+  )
+  const dropdowns = host.querySelectorAll('select:not([multiple])')
+  host.querySelectorAll('select[multiple]').forEach((listbox, index) => {
+    const dropdown = dropdowns[index]
+    const height = dropdown.getBoundingClientRect().height
+    const dropdownStyle = getComputedStyle(dropdown)
+    const listboxStyle = getComputedStyle(listbox)
+    expect(listbox.getBoundingClientRect().height).toBeGreaterThan(height)
+    expect(listboxStyle.borderTopLeftRadius).toBe(`${height / 2}px`)
+    expect(listboxStyle.borderRadius).toBe(dropdownStyle.borderRadius)
+    expect(listboxStyle.getPropertyValue('corner-shape')).toBe(
+      dropdownStyle.getPropertyValue('corner-shape')
+    )
+  })
+})
+test('an invalid NativeSelect focuses with its error color and restores its focus color when cleared', async () => {
+  const theme = defineTheme({
+    id: 'native-select-errors',
+    name: 'NativeSelect errors',
+    components: { nativeSelect: { invalidBorder: '#bb251f', focusColor: '#1450ad' } }
+  })
+  const tree = (error?: string) => (
+    <ThemeScope theme={theme}>
+      <Field
+        label="Study phase"
+        error={error}
+      >
+        <NativeSelect defaultValue="draft">
+          <option value="draft">Draft</option>
+        </NativeSelect>
+      </Field>
+    </ThemeScope>
+  )
+  const { host, render } = await mount(tree('Choose a phase'))
+  const select = host.querySelector('select')!
+  const reference = document.createElement('span')
+  host.append(reference)
+
+  await keys('{Tab}')
+  expect(select.matches(':focus-visible')).toBe(true)
+  const style = getComputedStyle(select)
+  expect(style.borderTopColor).toBe('rgb(187, 37, 31)')
+  reference.style.color = 'color-mix(in oklab, #bb251f 50%, transparent)'
+  expect(style.outlineColor).toBe(getComputedStyle(reference).color)
+
+  await render(tree())
+  expect(select.matches(':focus-visible')).toBe(true)
+  expect(style.borderTopColor).toBe('rgb(20, 80, 173)')
+  reference.style.color = 'color-mix(in oklab, #1450ad 50%, transparent)'
+  expect(style.outlineColor).toBe(getComputedStyle(reference).color)
 })
 test('forced colors preserve the native boundary, options and visible keyboard focus', async () => {
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'reduce' })

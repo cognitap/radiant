@@ -181,7 +181,7 @@ import { IconProvider, ThemeScope } from '@cognitap/radiant'
 | Icon                          | Drawn by                                                                                             |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `check`, `indeterminate`      | `Checkbox` marks; `check` also marks the chosen `Select` item                                        |
-| `chevronDown`                 | `Select` and `Combobox` triggers                                                                     |
+| `chevronDown`                 | `Select`, `Combobox`, and `NativeSelect` dropdowns                                                   |
 | `chevronLeft`, `chevronRight` | `Calendar` month buttons, also in `DatePicker`; `chevronRight` marks `Collapsible`                   |
 | `close`                       | `Combobox` clear, `Sidebar` drawer close (then icon-only), childless `DialogClose` and `DrawerClose` |
 | `calendar`                    | `DatePicker` and `DateRangePicker` triggers                                                          |
