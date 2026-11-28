@@ -402,7 +402,7 @@ test('the native dropdown and its listbox use the same one-line corner radius', 
     </ThemeScope>
   )
   const dropdowns = host.querySelectorAll('select:not([multiple])')
-  host.querySelectorAll('select[multiple]').forEach((listbox, index) => {
+  host.querySelectorAll<HTMLSelectElement>('select[multiple]').forEach((listbox, index) => {
     const dropdown = dropdowns[index]
     const height = dropdown.getBoundingClientRect().height
     const dropdownStyle = getComputedStyle(dropdown)
