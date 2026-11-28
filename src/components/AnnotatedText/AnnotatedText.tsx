@@ -100,7 +100,7 @@ const labelClass = [
 const laneClass = 'mt-[0.125rem] box-border h-[var(--_at-lane)]'
 
 const spanClass = [
-  'block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap px-[0.375rem] leading-[calc(var(--_at-lane,1.375rem)-2px)]',
+  'block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap px-[0.375rem] [line-height:calc(var(--_at-lane)_-_2px)]',
   'bg-[var(--_at-soft)] [color:var(--_at-text)] [border-block:1px_solid_var(--_at-border,currentColor)]',
   'text-[length:0.6875rem] font-[number:600]',
   'forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]'

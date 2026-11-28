@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- AnnotatedText Storybook shows stacked labels, overlapping spans, and multiple arcs in one sentence.
+- AnnotatedText centers span labels vertically inside their bands.
+
 ## 0.2.12
 
 - Breadcrumb Storybook examples show a default trail and a narrow wrapping trail.
