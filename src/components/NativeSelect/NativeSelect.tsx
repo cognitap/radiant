@@ -14,11 +14,13 @@ import { focusRingClass } from '../shared/focusStyles.js'
 import { NativeSelectListboxPaint } from './NativeSelectListboxPaint.js'
 
 const listboxClass = [
-  'h-auto min-h-[var(--rad-native-select-height,var(--_rad-control-height))] p-1',
+  'h-auto min-h-[var(--rad-native-select-height,var(--_rad-control-height))] [--_rad-native-select-listbox-padding:0.25rem] p-[var(--_rad-native-select-listbox-padding)]',
+  '[--_rad-native-select-row-radius:max(0px,calc(var(--_rad-native-select-radius)_-_var(--_rad-native-select-listbox-padding)_-_var(--_rad-native-select-border-width)))]',
   '[--_rad-native-select-row-fill:var(--rad-control-selected-background,color-mix(in_oklab,var(--rad-color-accent)_20%,var(--rad-color-surface)))]',
   '[--_rad-native-select-row-ink:var(--rad-control-selected-foreground,var(--rad-color-foreground))]',
-  '[&_option]:rounded-[min(var(--rad-native-select-radius,var(--rad-control-radius,0.5rem)),0.375rem)] [&_option]:[corner-shape:var(--rad-native-select-corner-shape,var(--rad-control-corner-shape,round))]',
-  '[&_option]:px-[max(0px,calc(var(--rad-native-select-padding,var(--_rad-control-padding))_-_0.25rem))] [&_option]:py-1.5',
+  // Keep the inline curve even when a native row is too short for the full block radius.
+  '[&_option]:[border-radius:var(--_rad-native-select-row-radius)_/_min(var(--_rad-native-select-row-radius),50%)] [&_option]:[corner-shape:var(--rad-native-select-corner-shape,var(--rad-control-corner-shape,round))]',
+  '[&_option]:px-[max(0px,calc(var(--rad-native-select-padding,var(--_rad-control-padding))_-_var(--_rad-native-select-listbox-padding)))] [&_option]:py-1.5',
   'not-forced-colors:[&_option]:border-y not-forced-colors:[&_option]:border-transparent not-forced-colors:[&_option]:bg-clip-padding',
   'enabled:[&_option:checked:enabled]:font-medium enabled:[&_option:checked:enabled]:[color:var(--_rad-native-select-row-ink)]',
   // The image paints over the platform's inactive selection fill in native listboxes.
@@ -91,8 +93,8 @@ export function NativeSelect({
         listbox ? listboxClass : dropdownClass,
         'font-[family-name:var(--rad-native-select-font-family,var(--rad-typography-roles-ui-body-family,system-ui,sans-serif))] text-[length:var(--rad-native-select-font-size,var(--_rad-control-font-size))] font-[number:var(--rad-native-select-font-weight,var(--rad-typography-roles-ui-body-weight,400))] leading-[var(--rad-typography-roles-ui-body-line-height,1.5)] tracking-[var(--rad-typography-roles-ui-body-letter-spacing,-0.011em)]',
         '[color:var(--rad-native-select-color,var(--rad-color-foreground,oklch(0.21_0.006_286)))] bg-[var(--rad-native-select-background,var(--rad-control-field-background,var(--rad-color-surface,white)))]',
-        'border-[length:var(--rad-native-select-border-width,var(--rad-control-border-width,1px))] [border-style:var(--rad-native-select-border-style,var(--rad-control-border-style,solid))] [border-color:var(--rad-native-select-border-color,var(--rad-control-field-border-color,var(--_rad-control-border)))]',
-        'rounded-[var(--rad-native-select-radius,min(var(--rad-control-radius,0.5rem),calc(var(--rad-native-select-height,var(--_rad-control-height))/2)))]',
+        '[--_rad-native-select-border-width:var(--rad-native-select-border-width,var(--rad-control-border-width,1px))] border-[length:var(--_rad-native-select-border-width)] [border-style:var(--rad-native-select-border-style,var(--rad-control-border-style,solid))] [border-color:var(--rad-native-select-border-color,var(--rad-control-field-border-color,var(--_rad-control-border)))]',
+        '[--_rad-native-select-radius:var(--rad-native-select-radius,min(var(--rad-control-radius,0.5rem),calc(var(--rad-native-select-height,var(--_rad-control-height))/2)))] rounded-[var(--_rad-native-select-radius)]',
         '[corner-shape:var(--rad-native-select-corner-shape,var(--rad-control-corner-shape,round))]',
         '[--_rad-native-select-shadow:var(--rad-native-select-shadow,var(--rad-control-field-shadow,none))] shadow-(--_rad-native-select-shadow) [backdrop-filter:var(--rad-control-field-backdrop-filter,none)]',
         focusRingClass,

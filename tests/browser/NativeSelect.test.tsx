@@ -413,6 +413,12 @@ test('the native dropdown and its listbox use the same one-line corner radius', 
     expect(listboxStyle.getPropertyValue('corner-shape')).toBe(
       dropdownStyle.getPropertyValue('corner-shape')
     )
+    const rowStyle = getComputedStyle(listbox.options[0])
+    const inset = parseFloat(listboxStyle.paddingLeft) + parseFloat(listboxStyle.borderLeftWidth)
+    expect(parseFloat(rowStyle.borderTopLeftRadius)).toBe(height / 2 - inset)
+    expect(rowStyle.getPropertyValue('corner-shape')).toBe(
+      listboxStyle.getPropertyValue('corner-shape')
+    )
   })
 })
 test('an invalid NativeSelect focuses with its error color and restores its focus color when cleared', async () => {

@@ -104,6 +104,7 @@ function readPaint(select: HTMLSelectElement) {
     '--_rad-focus-ink': style.getPropertyValue('--_rad-focus-ink'),
     '--_rad-native-select-row-fill': style.getPropertyValue('--_rad-native-select-row-fill'),
     '--_rad-native-select-row-ink': style.getPropertyValue('--_rad-native-select-row-ink'),
+    '--_rad-native-select-row-radius': style.getPropertyValue('--_rad-native-select-row-radius'),
     '--_rad-native-select-row-padding':
       style.getPropertyValue('--rad-native-select-padding') ||
       style.getPropertyValue('--_rad-control-padding'),
@@ -200,14 +201,14 @@ export function NativeSelectListboxPaint({
               key={row.index}
               data-native-select-row={row.index}
               data-disabled={row.disabled ? '' : undefined}
-              className="absolute flex min-w-0 items-center rounded-[min(var(--rad-native-select-radius,var(--rad-control-radius,0.5rem)),0.375rem)] [corner-shape:inherit] px-[var(--_rad-native-select-row-padding)] data-disabled:opacity-[var(--rad-state-disabled-opacity,0.5)]"
+              className="absolute flex min-w-0 items-center [corner-shape:inherit] px-[var(--_rad-native-select-row-padding)] data-disabled:opacity-[var(--rad-state-disabled-opacity,0.5)]"
               style={row.style}
             >
               {!row.group && (
                 <span
                   data-slot="native-select-selection"
                   data-native-select-option={row.optionIndex}
-                  className="invisible absolute inset-x-0 inset-y-px rounded-[inherit] [corner-shape:inherit] bg-[var(--_rad-native-select-row-fill)]"
+                  className="invisible absolute inset-x-0 inset-y-px [border-radius:var(--_rad-native-select-row-radius)_/_min(var(--_rad-native-select-row-radius),50%)] [corner-shape:inherit] bg-[var(--_rad-native-select-row-fill)]"
                 />
               )}
               <span className={row.group ? 'relative truncate font-semibold' : 'relative truncate'}>
