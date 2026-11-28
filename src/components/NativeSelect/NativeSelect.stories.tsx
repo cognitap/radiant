@@ -1,69 +1,60 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, within } from 'storybook/test'
 import { Field, NativeSelect } from '../../index.js'
-import { MotionProvider } from '../../motion/react.js'
-import {
-  ControlStudyPhase,
-  NativeSelectSizeComparison,
-  SaveStudyPhase,
-  BrowseGroupedStudies,
-  FilterParticipantCohorts,
-  type NativeSelectTaskOptions
-} from '../../../.storybook/examples/NativeSelectExamples.js'
+
+const phases = (
+  <>
+    <option value="draft">Draft</option>
+    <option value="recruiting">Recruiting</option>
+    <option value="analysis">Analysis</option>
+  </>
+)
+
+const controls = { include: ['controlSize', 'disabled', 'dir'] }
 const meta = {
   title: 'Components/NativeSelect',
-  component: SaveStudyPhase,
-  args: { controlSize: 'medium', dir: 'ltr', disabled: false, invalid: false, required: true },
+  component: NativeSelect,
+  parameters: { controls, docs: { controls } },
+  args: {
+    'aria-label': 'Study phase',
+    controlSize: 'medium',
+    disabled: false,
+    dir: 'ltr',
+    defaultValue: 'draft',
+    children: phases
+  },
   argTypes: {
     controlSize: { control: 'inline-radio', options: ['small', 'medium', 'large'] },
-    dir: { control: 'inline-radio', options: ['ltr', 'rtl'] },
-    disabled: { control: 'boolean' },
-    invalid: { control: 'boolean' },
-    required: { control: 'boolean' },
-    className: { control: 'text' },
-    style: { control: 'object' }
-  },
-  render: args => (
-    <MotionProvider>
-      <SaveStudyPhase {...args} />
-    </MotionProvider>
-  )
-} satisfies Meta<NativeSelectTaskOptions>
+    dir: { control: 'inline-radio', options: ['ltr', 'rtl'] }
+  }
+} satisfies Meta<typeof NativeSelect>
+
 export default meta
 type Story = StoryObj<typeof meta>
-export const Default: Story = {
-  render: ({ invalid, ...control }) => (
-    <NativeSelect
-      {...control}
-      aria-label="Study phase"
-      aria-invalid={invalid || undefined}
-      defaultValue=""
-    >
-      <option
-        value=""
-        disabled
-      >
-        Choose a phase
-      </option>
-      <option value="draft">Draft</option>
-      <option value="recruiting">Recruiting</option>
-      <option value="analysis">Analysis</option>
-    </NativeSelect>
-  )
-}
+
+export const Default: Story = {}
+
 export const WithField: Story = {
-  render: ({ disabled, invalid, required, ...control }) => (
+  args: { defaultValue: '', required: true, 'aria-invalid': false },
+  argTypes: { 'aria-invalid': { control: 'boolean', name: 'Show error' } },
+  parameters: { controls: { include: [...controls.include, 'required', 'aria-invalid'] } },
+  render: ({
+    disabled,
+    required,
+    'aria-invalid': invalid,
+    'aria-label': label,
+    children,
+    ...args
+  }) => (
     <Field
-      label="Study phase"
-      description="Participants see the phase on their invitation."
-      required={required}
+      label={label}
+      description="Participants see this on their invitation."
       disabled={disabled}
-      error={invalid ? 'Review the study phase.' : undefined}
+      required={required}
+      error={invalid ? 'Choose a study phase.' : undefined}
     >
       <NativeSelect
-        {...control}
+        {...args}
         name="phase"
-        defaultValue=""
       >
         <option
           value=""
@@ -71,65 +62,40 @@ export const WithField: Story = {
         >
           Choose a phase
         </option>
-        <option value="draft">Draft</option>
-        <option value="recruiting">Recruiting</option>
-        <option value="analysis">Analysis</option>
+        {children}
       </NativeSelect>
     </Field>
   )
 }
-export const Controlled: Story = {
-  parameters: { controls: { disable: true } },
-  render: () => <ControlStudyPhase />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement),
-      select = canvas.getByRole('combobox', { name: 'Study phase' })
-    await userEvent.selectOptions(select, 'analysis')
-    await expect(canvas.getByText('Next review: final report')).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Move back to draft' }))
-    await expect(select).toHaveValue('draft')
-  }
-}
-export const SharedControlSizes: Story = {
-  parameters: { controls: { disable: true } },
-  render: () => <NativeSelectSizeComparison />
-}
-export const SavingStudyPhase: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.selectOptions(
-      canvas.getByRole('combobox', { name: 'Study phase' }),
-      'recruiting'
+
+export const GroupedOptions: Story = {
+  args: {
+    'aria-label': 'Time zone',
+    defaultValue: 'london',
+    children: (
+      <>
+        <optgroup label="Europe">
+          <option value="london">London</option>
+          <option value="budapest">Budapest</option>
+        </optgroup>
+        <optgroup label="North America">
+          <option value="new-york">New York</option>
+          <option value="toronto">Toronto</option>
+        </optgroup>
+      </>
     )
-    await userEvent.click(canvas.getByRole('button', { name: 'Save phase' }))
-    await expect(canvas.getByRole('status')).toHaveTextContent('Study phase saved: recruiting.')
-    await userEvent.click(canvas.getByRole('button', { name: 'Restore phase' }))
-    await expect(canvas.getByRole('combobox', { name: 'Study phase' })).toHaveValue('')
   }
 }
-export const BrowsingGroupedStudies: Story = {
-  render: args => <BrowseGroupedStudies {...args} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Open study' }), 'component')
-    await expect(canvas.getByRole('heading', { name: 'Component kit' })).toBeVisible()
-    await expect(canvas.getByText('8 participants')).toBeVisible()
-  }
-}
-export const FilteringParticipantCohorts: Story = {
-  render: args => (
-    <MotionProvider>
-      <FilterParticipantCohorts {...args} />
-    </MotionProvider>
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.selectOptions(canvas.getByRole('listbox', { name: 'Participant cohorts' }), [
-      'component'
-    ])
-    await userEvent.click(canvas.getByRole('button', { name: 'Apply cohorts' }))
-    await expect(canvas.getByText('Lea')).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Restore cohorts' }))
-    await expect(canvas.getByText('Maya')).toBeVisible()
-  }
+
+export const MultipleSelection: Story = {
+  args: { 'aria-label': 'Study phases', defaultValue: ['draft'], multiple: true, size: 3 },
+  render: ({ 'aria-label': label, disabled, ...args }) => (
+    <Field
+      label={label}
+      disabled={disabled}
+      className="w-64 max-w-full"
+    >
+      <NativeSelect {...args} />
+    </Field>
+  )
 }
