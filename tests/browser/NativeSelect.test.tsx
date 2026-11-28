@@ -402,7 +402,7 @@ test('the native dropdown and its listbox use the same one-line corner radius', 
     </ThemeScope>
   )
   const dropdowns = host.querySelectorAll('select:not([multiple])')
-  host.querySelectorAll('select[multiple]').forEach((listbox, index) => {
+  host.querySelectorAll<HTMLSelectElement>('select[multiple]').forEach((listbox, index) => {
     const dropdown = dropdowns[index]
     const height = dropdown.getBoundingClientRect().height
     const dropdownStyle = getComputedStyle(dropdown)
@@ -412,6 +412,12 @@ test('the native dropdown and its listbox use the same one-line corner radius', 
     expect(listboxStyle.borderRadius).toBe(dropdownStyle.borderRadius)
     expect(listboxStyle.getPropertyValue('corner-shape')).toBe(
       dropdownStyle.getPropertyValue('corner-shape')
+    )
+    const rowStyle = getComputedStyle(listbox.options[0])
+    const inset = parseFloat(listboxStyle.paddingLeft) + parseFloat(listboxStyle.borderLeftWidth)
+    expect(parseFloat(rowStyle.borderTopLeftRadius)).toBe(height / 2 - inset)
+    expect(rowStyle.getPropertyValue('corner-shape')).toBe(
+      listboxStyle.getPropertyValue('corner-shape')
     )
   })
 })

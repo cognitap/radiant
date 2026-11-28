@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.2.14
+
+- NativeSelect selection highlights follow the listbox corner shape and inset radius.
+
 ## 0.2.13
 
 - AnnotatedText Storybook shows stacked labels, overlapping spans, and multiple arcs in one sentence.
