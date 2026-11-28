@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+## 0.2.12
+
+- Breadcrumb Storybook examples show a default trail and a narrow wrapping trail.
 - Breadcrumb separators can mirror custom icons in right-to-left layouts with `mirrorInRtl`.
 
 ## 0.2.11
