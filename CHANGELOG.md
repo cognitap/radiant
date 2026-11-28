@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.13
+
 - AnnotatedText Storybook shows stacked labels, overlapping spans, and multiple arcs in one sentence.
 - AnnotatedText centers span labels vertically inside their bands.
 
