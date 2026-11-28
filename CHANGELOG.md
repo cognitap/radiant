@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.11
+
 - NativeSelect Storybook examples focus on the picker, Field states, grouped options, and multiple selection.
 - NativeSelect focus outlines match the invalid border color.
 - NativeSelect uses an inset chevron and themed listbox rows with readable focus colors. The dropdown and listbox share the same control corners.
