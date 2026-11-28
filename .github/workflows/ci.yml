@@ -18,11 +18,11 @@ concurrency:
 jobs:
   check:
     name: Library checks
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -46,11 +46,11 @@ jobs:
 
   storybook:
     name: Storybook checks
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -86,11 +86,11 @@ jobs:
 
   behavior:
     name: Browser behavior
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -126,11 +126,11 @@ jobs:
 
   conformance:
     name: A2UI conformance
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -170,11 +170,11 @@ jobs:
     # comparing against the old ones would only fail. Remove the label after committing them.
     if: ${{ !contains(github.event.pull_request.labels.*.name, 'visual-baselines') }}
     # Baselines are only valid for the image that rendered them; bump with a baseline refresh.
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: useblacksmith/checkout@v1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
