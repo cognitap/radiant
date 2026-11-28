@@ -178,6 +178,7 @@ test('overlapping and nested spans take separate lanes with series colors', asyn
       <AnnotatedText {...sentence} />
     </div>
   )
+  await frame()
   const spans = parts(host, 'annotated-text-span')
   const segments = (index: number) => spans.filter(span => span.dataset.span === String(index))
   // Document covers 3 to 5, Changed item 4 to 5 inside it, Overlap 5 to 7 across both.
@@ -196,6 +197,13 @@ test('overlapping and nested spans take separate lanes with series colors', asyn
   expect(segments(1)[0]!.hasAttribute('data-start')).toBe(true)
   expect(segments(1)[2]!.hasAttribute('data-end')).toBe(true)
   expect(box(segments(1)[0]!).right).toBeCloseTo(box(segments(1)[1]!).left, 0)
+  for (const span of spans.filter(span => span.hasAttribute('data-start'))) {
+    const text = document.createRange()
+    text.selectNodeContents(span)
+    const label = text.getBoundingClientRect()
+    const lane = box(span)
+    expect(Math.abs(label.top - lane.top - (lane.bottom - label.bottom))).toBeLessThanOrEqual(1)
+  }
   const style = getComputedStyle(segments(1)[0]!)
   const probe = document.createElement('span')
   probe.style.color = 'var(--rad-series-3-text)'
