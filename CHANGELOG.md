@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Dialog Storybook focuses on a simple modal, a controlled form, and nonmodal and nested dialogs.
+- Nonmodal dialogs use compact spacing by default.
+- Dialog and Drawer use the Font Awesome Xmark for icon-only close buttons.
+
 ## 0.2.34
 
 - Skeleton Storybook focuses on a single placeholder and a text block.
