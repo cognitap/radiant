@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Progress Storybook focuses on known progress, indeterminate progress, and custom value text.
+
 ## 0.2.24
 
 - Popover Storybook uses a short delivery example with separate stories for a form, controlled state, and nesting.
