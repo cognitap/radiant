@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.4.0
+
 - **Breaking** Stepper’s `step` and `indicator` parts previously styled separate elements. Both now style the marker button. Target `[data-slot~="stepper-item"]` for layout around the whole step.
 - Stepper confines hover and press feedback to the marker, connects the marker edges, and keeps status labels available to screen readers. Completed steps use a Font Awesome check.
 - Stepper Storybook focuses on linear navigation and a vertical workflow with an error.
