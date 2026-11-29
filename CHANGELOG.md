@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Avatar Storybook focuses on the image and its fallback.
+
 ## 0.2.36
 
 - TreeSelect matches the trigger and popup corners, leaves room for row motion, and keeps even padding around selected paths as they wrap.
