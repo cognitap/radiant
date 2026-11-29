@@ -342,6 +342,54 @@ test('SSR/hydration retain real hosts, Field IDs, callback refs, external form o
   expect(clean).toHaveBeenCalled()
 })
 
+test('popup matches the trigger corners and leaves clearance for the first and last rows', async () => {
+  const choices = Array.from({ length: 60 }, (_, index) => ({
+    value: String(index),
+    label: `City ${index + 1}`
+  }))
+  const { host } = await mount(
+    <ThemeScope
+      theme={defineTheme({
+        id: 'select-corners',
+        name: 'Select corners',
+        tokens: { control: { radius: '9999px', cornerShape: 'superellipse(1.5)' } }
+      })}
+    >
+      <Field
+        label="City"
+        style={{ width: 260 }}
+      >
+        <Select items={choices} />
+      </Field>
+    </ThemeScope>
+  )
+  await click(trigger(host))
+  const panel = popup(host)
+  const viewport = panel.querySelector<HTMLElement>('[data-slot~="select-viewport"]')!
+  const options = viewport.querySelectorAll<HTMLElement>('[role="option"]')
+  const computed = getComputedStyle(panel)
+  expect(parseFloat(computed.borderTopLeftRadius)).toBe(trigger(host).offsetHeight / 2)
+  expect(computed.getPropertyValue('corner-top-left-shape')).toBe(
+    getComputedStyle(trigger(host)).getPropertyValue('corner-top-left-shape')
+  )
+  expect(computed.overflow).toBe('visible')
+  expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight)
+  const first = options[0].getBoundingClientRect()
+  const bounds = viewport.getBoundingClientRect()
+  expect(first.left - bounds.left).toBeGreaterThanOrEqual(10)
+  expect(bounds.right - first.right).toBeGreaterThanOrEqual(10)
+  expect(first.top - bounds.top).toBeGreaterThanOrEqual(10)
+  await keys('{End}')
+  expect(document.activeElement).toBe(options[options.length - 1])
+  expect(
+    viewport.getBoundingClientRect().bottom -
+      options[options.length - 1].getBoundingClientRect().bottom
+  ).toBeGreaterThanOrEqual(10)
+  await keys('{Enter}')
+  expect(native(host).value).toBe('59')
+  expect(document.activeElement).toBe(trigger(host))
+})
+
 test('popup inherits local theme, fits narrow viewport and dismisses before its modal', async () => {
   const themed = defineTheme({
     id: 'select-local',

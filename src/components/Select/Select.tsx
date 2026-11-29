@@ -27,7 +27,7 @@ import { useLocaleMatcher } from '../../react/useLocale.js'
 import type { StateOwner, ValueOwner } from '../../react/useNativeOwner.js'
 import type { ControlSize } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
-import { selectItemClass, selectTriggerClass } from './selectStyles.js'
+import { selectItemClass, selectListContentClass, selectTriggerClass } from './selectStyles.js'
 import { SelectPopup, type SelectContentProps } from './SelectPopup.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 
@@ -467,11 +467,12 @@ export function SelectPortal({ children }: { children?: ReactNode }) {
 
 export type { SelectContentProps } from './SelectPopup.js'
 
-export function SelectContent({ children, onKeyDown, ...props }: SelectContentProps) {
+export function SelectContent({ children, className, onKeyDown, ...props }: SelectContentProps) {
   const select = useSelectContext()
   return (
     <SelectPopup
       {...props}
+      className={cn(selectListContentClass, className)}
       state={{
         ...select,
         collection: select.items,
@@ -543,7 +544,7 @@ export function SelectViewport({ className, ...props }: SelectViewportProps) {
       {...props}
       data-slot={joinIds('select-viewport', props['data-slot'])}
       className={cn(
-        'max-h-[calc(var(--_rad-select-max-height,100dvh)-0.5rem)] overflow-y-auto overscroll-contain',
+        'box-border min-h-0 max-h-[var(--_rad-select-viewport-max-height,calc(var(--_rad-select-max-height,100dvh)-0.5rem))] overflow-y-auto overscroll-contain p-[var(--_rad-select-viewport-padding,0px)] scroll-p-[var(--_rad-select-viewport-padding,0px)]',
         scrollbarClass,
         className
       )}

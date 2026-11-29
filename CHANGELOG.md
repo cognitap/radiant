@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Select popup corners match the trigger, with room for options to animate.
+- Select Storybook focuses on basic selection and grouped options.
+
 ## 0.2.28
 
 - Meter Storybook shows a storage reading and its three threshold states.

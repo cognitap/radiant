@@ -2,130 +2,89 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Field,
   Select,
-  SelectTrigger,
-  SelectValue,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
   SelectPortal,
-  SelectContent
+  SelectTrigger,
+  SelectViewport,
+  type SelectProps
 } from '../../index.js'
-import {
-  SelectSettingsExample,
-  SelectControlledExample,
-  SelectCitiesExample,
-  SelectDialogExample,
-  workspaceOptions
-} from '../../../.storybook/examples/SelectExamples.js'
+import { workspaceOptions } from '../../../.storybook/examples/SelectExamples.js'
+
+type SelectStoryArgs = Pick<SelectProps, 'controlSize' | 'disabled' | 'readOnly' | 'required'>
+
+const fieldStyle = { width: 'min(20rem, calc(100vw - 2rem))', maxWidth: '100%' }
+const cityGroups = [
+  {
+    label: 'Europe',
+    cities: ['Amsterdam', 'Berlin', 'Budapest', 'Dublin', 'Lisbon', 'Oslo', 'Rome', 'Vienna']
+  },
+  {
+    label: 'Asia',
+    cities: ['Bangkok', 'Hanoi', 'Kyoto', 'Manila', 'Seoul', 'Singapore', 'Taipei', 'Tokyo']
+  }
+]
+const cityOptions = cityGroups.flatMap(group =>
+  group.cities.map(city => ({ value: city, label: city }))
+)
 
 const meta = {
   title: 'Components/Select',
-  component: Select,
-  args: { items: workspaceOptions },
-  parameters: { layout: 'centered' }
-} satisfies Meta<typeof Select>
-export default meta
-type Story = StoryObj<typeof meta>
-
-export const Default: Story = {
-  render: () => <SelectSettingsExample />
-}
-export const WithField: Story = {
-  render: () => (
-    <form className="grid w-72 max-w-full gap-3">
-      <Field
-        label="Workspace"
-        required
-        description="Choose a destination before submitting."
-      >
-        <Select
-          items={workspaceOptions}
-          name="workspace"
-        />
-      </Field>
-      <button type="submit">Submit</button>
-    </form>
-  )
-}
-export const Controlled: Story = { render: () => <SelectControlledExample /> }
-export const Open: Story = {
-  render: () => (
+  args: { controlSize: 'medium', disabled: false, readOnly: false, required: false },
+  argTypes: {
+    controlSize: { control: 'inline-radio', options: ['small', 'medium', 'large'] }
+  },
+  render: args => (
     <Field
       label="Workspace"
-      className="w-72"
+      style={fieldStyle}
     >
       <Select
+        {...args}
         items={workspaceOptions}
         defaultValue="studio"
-        defaultOpen
       />
     </Field>
   )
-}
-export const ScrollAndGroups: Story = { render: () => <SelectCitiesExample /> }
-export const InDialog: Story = { render: () => <SelectDialogExample /> }
-export const States: Story = {
-  render: () => (
-    <div className="grid w-72 max-w-full gap-5">
-      <Field
-        label="Disabled workspace"
-        disabled
-        description="An administrator manages this setting."
-      >
-        <Select
-          items={workspaceOptions}
-          defaultValue="studio"
-        />
-      </Field>
-      <Field
-        label="Invalid workspace"
-        error="Choose an active workspace."
-      >
-        <Select items={workspaceOptions} />
-      </Field>
-      <Field
-        label="Read-only workspace"
-        description="Focusable and submitted with the form, but not editable."
-      >
-        <Select
-          items={workspaceOptions}
-          defaultValue="studio"
-          readOnly
-        />
-      </Field>
-    </div>
-  )
-}
-export const SharedControlSizes: Story = {
-  render: () => (
-    <div className="grid w-72 max-w-full gap-5">
-      {(['small', 'medium', 'large'] as const).map(size => (
-        <Field
-          label={`${size} workspace`}
-          key={size}
-        >
-          <Select
-            items={workspaceOptions}
-            defaultValue="studio"
-            controlSize={size}
-          />
-        </Field>
-      ))}
-    </div>
-  )
-}
-export const Customisation: Story = {
-  render: () => (
+} satisfies Meta<SelectStoryArgs>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {}
+
+export const ScrollAndGroups: Story = {
+  name: 'Grouped options',
+  render: args => (
     <Field
-      label="Workspace"
-      className="w-80 max-w-full"
+      label="City"
+      style={fieldStyle}
     >
-      <Select items={workspaceOptions}>
-        <SelectTrigger className="rounded-none border-2">
-          <SelectValue placeholder="Choose your space" />
-        </SelectTrigger>
+      <Select
+        {...args}
+        items={cityOptions}
+        defaultValue="Amsterdam"
+      >
+        <SelectTrigger />
         <SelectPortal>
-          <SelectContent
-            className="rounded-none border-2"
-            motion="off"
-          />
+          <SelectContent position="popper">
+            <SelectViewport>
+              {cityGroups.map(group => (
+                <SelectGroup
+                  key={group.label}
+                  label={group.label}
+                >
+                  {group.cities.map(city => (
+                    <SelectItem
+                      key={city}
+                      value={city}
+                    />
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectViewport>
+          </SelectContent>
         </SelectPortal>
       </Select>
     </Field>
