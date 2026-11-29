@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.18
+
 - LocaleProvider Storybook examples show a locale switch, nested writing directions, and document scope.
 
 ## 0.2.17
