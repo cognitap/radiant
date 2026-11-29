@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.40
+
 - Indicator Storybook shows a capped inbox count and an availability dot.
 - Indicator markers scale the theme’s corner radius to the dot or count.
 
