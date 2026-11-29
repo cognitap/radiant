@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Simplify the Menu stories, give menu rows room to move, and close submenus when the pointer leaves the opener and panel.
+- Menu uses Font Awesome checkmarks and chevrons, with full-width separators spaced to match the panel inset.
+
 ## 0.2.25
 
 - MultiSelect Storybook shows basic selection and a controlled selection limit.

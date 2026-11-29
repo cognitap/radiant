@@ -10,6 +10,7 @@ import {
   useState,
   type ComponentProps,
   type MouseEvent,
+  type PointerEvent,
   type ReactElement,
   type ReactNode,
   type RefObject
@@ -27,6 +28,7 @@ import {
   type PopoverContentProps
 } from '../Popover/Popover.js'
 import type { ButtonProps, ButtonRenderProps } from '../Button/Button.js'
+import { FontAwesomeChevronDown, StandardIcon } from '../IconProvider/IconProvider.js'
 import type { Tone } from '../../presentation.js'
 import type { DistributiveOmit, WithoutToggle } from '../../internal/types.js'
 import { Separator, type SeparatorProps } from '../Separator/Separator.js'
@@ -97,6 +99,8 @@ type Context = MenuState & {
   content: RefObject<HTMLDivElement | null>
   intent: RefObject<Intent>
   setIntent: (edge: Intent) => void
+  cancelHoverClose: () => void
+  scheduleHoverClose: (event: PointerEvent<HTMLElement>) => void
 }
 const MenuContext = createContext<Context | null>(null)
 export function useMenu(): MenuState | null {
@@ -171,6 +175,23 @@ function MenuOwner({
   }, [])
   const content = useRef<HTMLDivElement>(null)
   const intent = useRef<Intent>('first')
+  const hoverClose = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const cancelHoverClose = useCallback(() => clearTimeout(hoverClose.current), [])
+  useLayoutEffect(() => cancelHoverClose, [state.open, cancelHoverClose])
+
+  function scheduleHoverClose(event: PointerEvent<HTMLElement>) {
+    if (!state.open || event.pointerType === 'touch') return
+    const next = event.relatedTarget
+    const view = event.currentTarget.ownerDocument.defaultView!
+    if (
+      next instanceof view.Node &&
+      (trigger.current?.contains(next) || content.current?.contains(next))
+    )
+      return
+    // The pointer can pass through the gap between the opener and the native top-layer panel.
+    cancelHoverClose()
+    hoverClose.current = setTimeout(() => state.setOpen(false), 160)
+  }
   return (
     <RadioContext.Provider value={null}>
       <MenuContext.Provider
@@ -184,6 +205,8 @@ function MenuOwner({
           parent,
           family,
           focusIntent,
+          cancelHoverClose,
+          scheduleHoverClose,
           setIntent: edge => {
             intent.current = edge
           },
@@ -317,8 +340,9 @@ export function MenuContentRoot({
       tabIndex={-1}
       data-slot={joinIds('menu-content', props['data-slot'])}
       className={cn(
-        'w-[var(--rad-menu-width,16rem)] gap-0 p-[var(--rad-menu-padding,0.25rem)] rounded-[var(--rad-menu-radius,var(--rad-surface-radius,0.75rem))]',
-        '[--_rad-item-radius:max(0px,calc(var(--rad-menu-radius,var(--rad-surface-radius,0.75rem))-var(--rad-menu-padding,0.25rem)))] [--_rad-item-corner-shape:var(--rad-popover-corner-shape,var(--rad-surface-corner-shape,round))]',
+        'w-[var(--rad-menu-width,16rem)] gap-1 p-[var(--_rad-menu-padding)] rounded-[var(--rad-menu-radius,var(--rad-surface-radius,0.75rem))]',
+        '[--_rad-menu-padding:var(--rad-menu-padding,0.25rem)] [--_rad-menu-border-width:var(--rad-menu-border-width,var(--rad-surface-border-width,1px))]',
+        '[--_rad-item-radius:max(0px,calc(var(--rad-menu-radius,var(--rad-surface-radius,0.75rem))_-_var(--_rad-menu-padding)_-_var(--_rad-menu-border-width)))] [--_rad-item-corner-shape:var(--rad-popover-corner-shape,var(--rad-surface-corner-shape,round))]',
         'bg-[var(--rad-menu-background,var(--rad-surface-overlay-background,var(--rad-color-surface,white)))] [color:var(--rad-menu-color,var(--rad-color-foreground))] [border-color:var(--rad-menu-border-color,var(--rad-color-border))] [border-width:var(--rad-menu-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-menu-border-style,var(--rad-surface-border-style,solid))] [box-shadow:var(--rad-menu-shadow,var(--rad-surface-overlay-shadow,0_24px_64px_-16px_rgb(0_0_0/0.3)))]',
         'forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]',
         className
@@ -379,7 +403,7 @@ const toneClass: Record<MenuItemTone, string | undefined> = {
 }
 const menuItemClass = [
   'relative box-border flex w-full min-w-0 cursor-default select-none items-center text-start [font:inherit] [color:var(--_rad-menu-item-tone,inherit)] bg-transparent border-0 outline-none',
-  '[&>span:first-child]:min-w-0 [&>span:first-child]:flex-1',
+  '[&>span:first-child]:min-w-0 [&>span:first-child]:flex-1 [&>span:first-child]:gap-1',
   'p-[var(--rad-menu-item-padding,0.625rem)] rounded-[var(--rad-menu-item-radius,var(--_rad-item-radius,var(--rad-control-radius,0.5rem)))] [corner-shape:var(--_rad-item-corner-shape,var(--rad-control-corner-shape,round))]',
   'transition-colors duration-[var(--rad-motion-color-duration,150ms)] motion-reduce:transition-none',
   // Keyboard focus moves between items like listbox options, so the highlighted row is the focus cue,
@@ -473,7 +497,7 @@ export function MenuGroup({ className, ...props }: MenuGroupProps) {
       {...props}
       role="group"
       data-slot={joinIds('menu-group', props['data-slot'])}
-      className={cn('grid gap-0', className)}
+      className={cn('grid gap-1', className)}
     />
   )
 }
@@ -490,12 +514,17 @@ export function MenuLabel({ className, ...props }: MenuLabelProps) {
     />
   )
 }
-export function MenuSeparator(props: MenuSeparatorProps) {
+export function MenuSeparator({ className, ...props }: MenuSeparatorProps) {
   useMenuContext()
   return (
     <Separator
       {...props}
       data-slot={joinIds('menu-separator', props['data-slot'])}
+      className={cn(
+        props.orientation !== 'vertical' &&
+          'w-auto max-w-none -mx-[var(--_rad-menu-padding,0px)] my-[var(--rad-separator-spacing,max(0px,calc(var(--_rad-menu-padding,0.25rem)_-_0.25rem)))]',
+        className
+      )}
     />
   )
 }
@@ -506,12 +535,30 @@ export type MenuCheckboxItemProps = CheckableProps &
   CheckedOwner & { onCheckedChange?: (checked: boolean) => void; indeterminate?: boolean }
 const plainText = (children: ReactNode) =>
   typeof children === 'string' || typeof children === 'number' ? String(children) : undefined
+const checkedIcon = (
+  <StandardIcon
+    name="check"
+    className="max-w-full"
+    fallback={
+      // Font Awesome Free 6.7.2 by Fonticons, Inc. (https://fontawesome.com).
+      // CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+      <svg
+        viewBox="0 32 448 448"
+        className="size-[0.75em]"
+        fill="currentColor"
+      >
+        <path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z" />
+      </svg>
+    }
+  />
+)
+
 function CheckMark({ children, part }: { children?: ReactNode; part?: PartStyle }) {
   return (
     <span
       aria-hidden="true"
       data-slot="menu-item-indicator"
-      className={cn('inline-flex w-4 shrink-0 items-center justify-center', part?.className)}
+      className={cn('inline-flex w-[0.75em] shrink-0 items-center justify-center', part?.className)}
       style={part?.style}
     >
       {children}
@@ -552,7 +599,7 @@ export function MenuCheckboxItem({
       }}
     >
       <CheckMark part={parts?.indicator}>
-        {indeterminate ? '−' : state.value ? '✓' : null}
+        {indeterminate ? '−' : state.value ? checkedIcon : null}
       </CheckMark>
       {children}
     </MenuItemRoot>
@@ -613,7 +660,7 @@ export function MenuRadioItem({
         if (!event.defaultPrevented) radio.request(value)
       }}
     >
-      <CheckMark part={parts?.indicator}>{checked ? '●' : null}</CheckMark>
+      <CheckMark part={parts?.indicator}>{checked ? checkedIcon : null}</CheckMark>
       {children}
     </MenuItemRoot>
   )
@@ -637,6 +684,7 @@ export function MenuSub(props: MenuSubProps) {
   )
 }
 function openMenu(menu: Context, edge: Intent) {
+  menu.cancelHoverClose()
   menu.setIntent(edge)
   if (menu.open && menu.content.current) {
     if (edge !== 'none') {
@@ -653,6 +701,8 @@ export function MenuSubTrigger({
   className,
   onSelect,
   onKeyDown,
+  onPointerEnter,
+  onPointerLeave,
   onPointerMove,
   disabled,
   pending,
@@ -679,6 +729,8 @@ export function MenuSubTrigger({
         data-state={menu.open ? 'open' : 'closed'}
         data-slot={joinIds('menu-sub-trigger', props['data-slot'])}
         closeOnSelect={false}
+        onPointerEnter={composeAction(onPointerEnter, menu.cancelHoverClose)}
+        onPointerLeave={composeAction(onPointerLeave, menu.scheduleHoverClose)}
         className={cn(
           'aria-expanded:not-focus:bg-[var(--_rad-menu-item-tone-background,var(--rad-menu-item-focus-background,var(--rad-control-item-highlight-background,color-mix(in_oklab,var(--rad-color-accent)_12%,var(--rad-color-surface)))))] aria-expanded:not-focus:[color:var(--_rad-menu-item-tone-foreground,var(--rad-menu-item-focus-color,var(--rad-control-item-highlight-foreground,color-mix(in_oklab,var(--rad-color-accent)_25%,var(--rad-color-foreground)))))]',
           className
@@ -717,13 +769,23 @@ export function MenuSubTrigger({
       >
         <span className="min-w-0 flex-1">{children}</span>
         <CheckMark part={parts?.indicator}>
-          <span className="inline-block rtl:rotate-180">›</span>
+          <StandardIcon
+            name="chevronRight"
+            className="max-w-full rtl:rotate-180"
+            fallback={<FontAwesomeChevronDown className="size-full -rotate-90 rtl:rotate-90" />}
+          />
         </CheckMark>
       </MenuItemRoot>
     </MenuContext.Provider>
   )
 }
-export function MenuSubContent({ side, onKeyDown, ...props }: MenuSubContentProps) {
+export function MenuSubContent({
+  side,
+  onKeyDown,
+  onPointerEnter,
+  onPointerLeave,
+  ...props
+}: MenuSubContentProps) {
   const menu = useMenuContext(),
     [inlineSide, setInlineSide] = useState<'right' | 'left'>('right')
   if (!menu.parent) throw new Error('MenuSubContent must render inside MenuSub.')
@@ -749,7 +811,10 @@ export function MenuSubContent({ side, onKeyDown, ...props }: MenuSubContentProp
       side={side ?? inlineSide}
       sideOffset={props.sideOffset ?? 4}
       data-slot={joinIds('menu-sub-content', props['data-slot'])}
+      onPointerEnter={composeAction(onPointerEnter, menu.cancelHoverClose)}
+      onPointerLeave={composeAction(onPointerLeave, menu.scheduleHoverClose)}
       onKeyDown={composeAction(onKeyDown, event => {
+        menu.cancelHoverClose()
         const rtl =
           event.currentTarget.ownerDocument.defaultView!.getComputedStyle(event.currentTarget)
             .direction === 'rtl'

@@ -4,7 +4,7 @@ import { useId, useRef, type ComponentProps } from 'react'
 import { cn } from 'cn'
 import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
 import { useFieldControl } from '../Field/Field.js'
-import { StandardIcon } from '../IconProvider/IconProvider.js'
+import { FontAwesomeChevronDown, StandardIcon } from '../IconProvider/IconProvider.js'
 import { joinIds } from '../../internal/ids.js'
 import { useNativeOwner, type ValueOwner } from '../../react/useNativeOwner.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
@@ -130,17 +130,7 @@ export function NativeSelect({
       >
         <StandardIcon
           name="chevronDown"
-          fallback={
-            // Font Awesome Free 6.7.2 by Fonticons, Inc. (https://fontawesome.com).
-            // CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Viewport shifted for centering.
-            <svg
-              viewBox="0 32 512 512"
-              className="size-3/4"
-              fill="currentColor"
-            >
-              <path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z" />
-            </svg>
-          }
+          fallback={<FontAwesomeChevronDown className="size-3/4" />}
         />
       </span>
     </span>
