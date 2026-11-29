@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Carousel highlights the current slide number with the theme’s selected button style.
+- Carousel Storybook shows a single example with navigation and playback controls.
+
 ## 0.5.5
 
 - Collapsible keeps its rounded trigger and hover color when opening and closing.
