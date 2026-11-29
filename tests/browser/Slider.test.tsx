@@ -4,7 +4,6 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { Field, Input, Slider, ThemeScope, defineTheme } from '../../src/index.js'
-import { SliderSettingsExample } from '../../.storybook/examples/SliderExamples.js'
 import '../../.storybook/styles.css'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -63,6 +62,9 @@ test('hydrated native range keeps Field labels, decimal stepping, bounds, focus 
   const input = ref.current!,
     form = host.querySelector('form')!
   expect(input.type).toBe('range')
+  expect(getComputedStyle(input).getPropertyValue('--_rad-slider-track-size').trim()).toBe(
+    '0.25rem'
+  )
   expect(input.labels?.[0].textContent).toBe('Playback speed')
   await act(async () => {
     await userEvent.click(input.labels![0])
@@ -167,6 +169,84 @@ test('real vertical drag moves the native thumb upward without a pointer engine'
     await commands.dragSlider('#drag-gain', 0.9)
   })
   expect(host.querySelector('input')!.valueAsNumber).toBeGreaterThanOrEqual(85)
+})
+
+test.each([
+  { controlled: false, touch: false, step: 10 as const },
+  { controlled: true, touch: false, step: 10 as const },
+  { controlled: true, touch: true, step: 10 as const },
+  { controlled: true, touch: false, step: 'any' as const },
+  { controlled: false, touch: false, step: undefined }
+])(
+  'smooth drag keeps native input and settles with step $step (controlled: $controlled, touch: $touch)',
+  async ({ controlled, touch, step }) => {
+    const changes = vi.fn<(value: number) => void>()
+    function Example() {
+      const [value, setValue] = useState(40)
+      return (
+        <form style={{ width: 300 }}>
+          <Slider
+            id="smooth-slider"
+            name="volume"
+            aria-label="Volume"
+            min={0}
+            max={100}
+            step={step}
+            snapOnRelease
+            {...(controlled ? { value } : { defaultValue: 40 })}
+            onValueChange={next => {
+              changes(next)
+              if (controlled) setValue(next)
+            }}
+          />
+        </form>
+      )
+    }
+
+    const { host } = await mount(<Example />, true)
+    const input = host.querySelector('input')!
+    await act(async () => {
+      await commands.dragSlider('#smooth-slider', 0.76, touch)
+    })
+    const values = changes.mock.calls.flat()
+    expect(values.some(value => value % 10 !== 0)).toBe(true)
+    expect(values.at(-1)).toBe(input.valueAsNumber)
+    expect(input.step).toBe(String(step ?? 'any'))
+    if (!step || step === 'any') {
+      expect(input.valueAsNumber).toBeGreaterThan(75)
+      expect(input.valueAsNumber).toBeLessThan(80)
+    } else {
+      expect(input.valueAsNumber).toBe(80)
+      expect(new FormData(host.querySelector('form')!).get('volume')).toBe('80')
+      await act(async () => {
+        input.focus()
+        await userEvent.keyboard('{ArrowRight}')
+      })
+      expect(input.valueAsNumber).toBe(90)
+    }
+  }
+)
+
+test('smooth controlled drag keeps the native step base when min is omitted', async () => {
+  function Example() {
+    const [value, setValue] = useState(42)
+    return (
+      <Slider
+        id="offset-slider"
+        aria-label="Offset"
+        value={value}
+        onValueChange={setValue}
+        style={{ width: '300px' }}
+        step={5}
+        snapOnRelease
+      />
+    )
+  }
+  const { host } = await mount(<Example />)
+  await act(async () => {
+    await commands.dragSlider('#offset-slider', 0.76)
+  })
+  expect(host.querySelector('input')!.valueAsNumber).toBe(77)
 })
 
 test('controlled refusal, owner updates and owner reset keep one value without synthetic changes', async () => {
@@ -321,9 +401,15 @@ test('independent slider overrides, caller classes and forced-colors native fall
   const theme = defineTheme({
     id: 'slider-only',
     name: 'Slider',
+    tokens: { control: { radius: '20px', cornerShape: 'superellipse(1.5)' } },
     components: {
       input: { height: '90px' },
-      slider: { height: '44px', thumbSize: '28px', trackSize: '8px' }
+      slider: {
+        height: '44px',
+        thumbSize: '28px',
+        trackSize: '8px',
+        cornerShape: 'superellipse(1.2)'
+      }
     }
   })
   const view = await mount(
@@ -340,6 +426,11 @@ test('independent slider overrides, caller classes and forced-colors native fall
   const input = view.host.querySelector('input')!
   expect(input.getBoundingClientRect().height).toBe(44)
   expect(input.getBoundingClientRect().width).toBe(256)
+  expect(getComputedStyle(input).borderTopLeftRadius).toBe('20px')
+  expect(getComputedStyle(input).getPropertyValue('corner-shape')).toBe('superellipse(1.5)')
+  expect(getComputedStyle(input).getPropertyValue('--_rad-slider-corner-shape').trim()).toBe(
+    'superellipse(1.2)'
+  )
   expect(getComputedStyle(input).getPropertyValue('--rad-slider-thumb-size').trim()).toBe('28px')
   expect(input.style.getPropertyValue('--rad-slider-thumb-radius')).toBe('999px')
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'reduce' })
@@ -383,25 +474,38 @@ test('native bounds sanitize defaults, keyboard cancellation works, and spoofed 
   expect(input.valueAsNumber).toBe(10)
 })
 
-test('listening preferences submit and reset controlled and native defaults together', async () => {
-  const { host } = await mount(<SliderSettingsExample />)
+test('a form submits and resets controlled and native slider defaults together', async () => {
+  function Preferences() {
+    const [volume, setVolume] = useState(50)
+    return (
+      <form onReset={() => setVolume(50)}>
+        <Slider
+          aria-label="Volume"
+          name="volume"
+          value={volume}
+          onValueChange={setVolume}
+        />
+        <Slider
+          aria-label="Chime"
+          name="chime"
+          defaultValue={30}
+        />
+      </form>
+    )
+  }
+  const { host } = await mount(<Preferences />)
   const [volume, chime] = host.querySelectorAll('input')
+  const form = host.querySelector('form')!
   await act(async () => {
     volume.focus()
     await userEvent.keyboard('{End}')
     chime.focus()
     await userEvent.keyboard('{Home}')
   })
-  await act(async () => {
-    await userEvent.click(host.querySelector('button[type=submit]')!)
-  })
-  expect(host.querySelector('output')!.textContent).toBe('Saved locally: volume 100%; chime 0%.')
-  await act(async () => {
-    await userEvent.click(host.querySelector('button[type=reset]')!)
-  })
+  expect(Object.fromEntries(new FormData(form))).toEqual({ volume: '100', chime: '0' })
+  await act(async () => form.reset())
   expect(volume.valueAsNumber).toBe(50)
   expect(chime.valueAsNumber).toBe(30)
-  expect(host.querySelector('output')!.textContent).toBe('Preferences reset')
 })
 
 test.each(['ltr', 'rtl'] as const)(

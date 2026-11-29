@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+- Slider’s focus outline follows the theme’s control corners.
+- Slider uses a slimmer, neutral track by default.
+- Slider lets Physis animate the thumb during dragging and keyboard adjustment.
+- Slider can drag continuously and snap to the nearest step on release.
+- Slider Storybook focuses on horizontal and vertical examples with live values.
+
 ## 0.6.0
 
 - TimeInput uses rounded focus highlights and lets Left and Right move between clock segments at the edge of each value.
