@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Indicator Storybook shows a capped inbox count and an availability dot.
+- Indicator markers scale the theme’s corner radius to the dot or count.
+
 ## 0.2.39
 
 - Cascader matches its popup corners to the trigger and uses full-height dividers and Font Awesome chevrons. Open branches stay highlighted.
