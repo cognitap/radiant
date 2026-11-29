@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.3.6
+
 - Pagination keeps its spacing at the first and last pages and aligns page digits.
 - Pagination Storybook shows local page buttons and URL links with a Font Awesome ellipsis for skipped pages.
 
