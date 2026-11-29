@@ -67,3 +67,7 @@ export const comboboxWellInputClass = [
   'font-[family-name:var(--rad-combobox-font-family,var(--rad-typography-roles-ui-body-family,system-ui,sans-serif))] text-[length:var(--rad-combobox-font-size,var(--_rad-control-font-size))] font-[number:var(--rad-combobox-font-weight,var(--rad-typography-roles-ui-body-weight,400))] leading-[var(--rad-typography-roles-ui-body-line-height,1.5)] tracking-[var(--rad-typography-roles-ui-body-letter-spacing,-0.011em)]',
   '[color:inherit] placeholder:[color:var(--rad-combobox-placeholder,var(--rad-color-placeholder))] disabled:cursor-not-allowed forced-colors:disabled:text-[GrayText]'
 ].join(' ')
+
+// Keep the editor focusable without reserving a row beside the selected tags.
+export const comboboxWellIdleInputClass =
+  '[[data-slot~=multi-select-control]:not(:focus-within):has(>[data-slot~=multi-select-tags]:not(:empty))>&]:sr-only'

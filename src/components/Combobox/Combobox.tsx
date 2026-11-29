@@ -35,7 +35,8 @@ import {
   comboboxItemClass,
   comboboxActionClass,
   comboboxWellClass,
-  comboboxWellInputClass
+  comboboxWellInputClass,
+  comboboxWellIdleInputClass
 } from './comboboxStyles.js'
 import { useControllableState } from '../../react/useControllableState.js'
 import { useLocaleMatcher } from '../../react/useLocale.js'
@@ -685,6 +686,7 @@ export function ComboboxInput({
       value={box.text}
       className={cn(
         inWell ? comboboxWellInputClass : comboboxInputClass,
+        inWell && !box.text && !props.placeholder && comboboxWellIdleInputClass,
         controlMetrics({ controlSize: box.controlSize }),
         className
       )}
