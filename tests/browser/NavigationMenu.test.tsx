@@ -100,6 +100,8 @@ const viewport = (host: HTMLElement) =>
 const content = (host: HTMLElement, index = 0) =>
   host.querySelectorAll<HTMLDivElement>('[data-slot~="navigation-menu-content"]')[index]!
 const open = (host: HTMLElement) => !viewport(host).hidden
+// Long enough that hover intent never fires while a slow runner moves the pointer for a click.
+const clickOnly = 60_000
 
 test('SSR hydration preserves native navigation, actual hosts, names, IDs and caller refs', async () => {
   const nav = createRef<HTMLElement>(),
@@ -337,6 +339,7 @@ test('consumer cancellation wins; pending keeps a native focusable trigger and d
     { host, render } = await mount(
       <Sample
         onValueChange={changes}
+        openDelay={clickOnly}
         trigger={{ onClick: event => event.preventDefault() }}
       />
     )
@@ -346,6 +349,7 @@ test('consumer cancellation wins; pending keeps a native focusable trigger and d
   await render(
     <Sample
       onValueChange={changes}
+      openDelay={clickOnly}
       trigger={{ pending: true }}
     />
   )
@@ -561,13 +565,21 @@ test('foreign document keyboard dismissal uses the actual owner and pending hove
   const changes = vi.fn(),
     { host, render } = await mount(
       <Sample
-        openDelay={80}
+        openDelay={200}
         onValueChange={changes}
       />
     )
-  await act(async () => userEvent.hover(trigger(host)))
+  await act(async () => {
+    trigger(host).dispatchEvent(
+      new PointerEvent('pointerover', {
+        bubbles: true,
+        pointerType: 'mouse',
+        relatedTarget: document.body
+      })
+    )
+  })
   await render(<></>)
-  await pause(110)
+  await pause(250)
   expect(changes).not.toHaveBeenCalled()
 })
 
@@ -577,7 +589,7 @@ test('native fragment navigation moves focus and the menu reopens on a fresh hov
     const { host } = await mount(
       <>
         <SiteSections
-          openDelay={20}
+          openDelay={150}
           closeDelay={20}
         />
         <p
@@ -600,7 +612,7 @@ test('native fragment navigation moves focus and the menu reopens on a fresh hov
     const destination = document.getElementById(decodeURIComponent(location.hash.slice(1)))
     expect(destination).toHaveFocus()
     await act(async () => userEvent.hover(project))
-    await pause(60)
+    await pause(200)
     expect(project.getAttribute('aria-expanded')).toBe('true')
     await act(async () => userEvent.hover(host.querySelector('a[href="#overview"]')!))
     await pause(60)
