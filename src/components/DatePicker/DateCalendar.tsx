@@ -1,6 +1,5 @@
 'use client'
 import { useRef, type RefObject } from 'react'
-import { cn } from 'cn'
 import { CalendarRoot } from '../Calendar/Calendar.js'
 import { PopoverTrigger, PopoverContentRoot } from '../Popover/Popover.js'
 import { inlineActionClass } from '../shared/actionStyles.js'
@@ -30,7 +29,7 @@ export function DateCalendarTrigger({
       aria-label={label}
       aria-haspopup="dialog"
       data-slot="date-picker-trigger"
-      className={cn(inlineActionClass, 'ms-1')}
+      className={inlineActionClass}
     >
       <StandardIcon
         name="calendar"

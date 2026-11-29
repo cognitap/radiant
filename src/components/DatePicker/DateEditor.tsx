@@ -5,7 +5,8 @@ import {
   useRef,
   useState,
   type ReactNode,
-  type ComponentProps
+  type ComponentProps,
+  type KeyboardEvent
 } from 'react'
 import { cn } from 'cn'
 import { useField, useFieldControl, WithoutField } from '../Field/Field.js'
@@ -77,6 +78,7 @@ export function DateEditor({
 
   const language = useLocale(locale)
   const format = useMemo(() => dateSegments(language, calendar), [language, calendar])
+  const { order } = format
   const [draft, setDraft] = useState<{
     revision: number
     owner: string | null
@@ -97,36 +99,83 @@ export function DateEditor({
   // displayed and submitted dates together until the user makes another edit.
   if (draft && !invalid && parsed !== value) setDraft(null)
   const firstInput = useRef<HTMLInputElement>(null)
+  const steppedInput = useRef<HTMLInputElement>(null)
   const firstRef = useComposedRefs(firstInput, ref)
-  const order = format.parts
-    .map(p => p.type)
-    .filter((p): p is Segment => p === 'year' || p === 'month' || p === 'day')
 
   useLayoutEffect(() => {
     const input = firstInput.current
     input?.setCustomValidity(invalid ? 'Enter a valid, available date.' : '')
     return () => input?.setCustomValidity('')
   }, [invalid, format])
+  useLayoutEffect(() => {
+    const input = steppedInput.current
+    steppedInput.current = null
+    if (input && input.ownerDocument.activeElement === input) input.select()
+  })
   useFormReset(firstInput, () => {
     onFormReset?.()
     setDraft(null)
   })
 
-  function edit(segment: Segment, input: HTMLInputElement) {
-    const text = format.ascii(input.value)
-    const limit = segment === 'year' ? format.maxYearDigits : 2
-    if (!/^\d*$/.test(text) || text.length > limit) return
-    const updated = { ...parts, [segment]: text }
+  function edit(updated: Segments) {
     const next = format.parse(updated)
     const commit = next !== undefined && (next === null || allowed(next))
     setDraft({ revision, owner: commit ? next : value, format, parts: updated })
     if (commit) onValueChange(next)
-    if (text.length === limit) {
-      const nextPart = order[order.indexOf(segment) + 1]
-      if (nextPart)
-        input.parentElement
-          ?.querySelector<HTMLInputElement>('[data-segment="' + nextPart + '"]')
-          ?.focus()
+  }
+
+  function moveFocus(
+    input: HTMLInputElement,
+    segment: Segment,
+    direction: 1 | -1,
+    caret?: 'start' | 'end'
+  ) {
+    const next = order[order.indexOf(segment) + direction]
+    if (!next) return
+    const target = input.parentElement?.querySelector<HTMLInputElement>(
+      '[data-segment="' + next + '"]'
+    )
+    if (!target) return
+    target.focus()
+    if (caret) {
+      const offset = caret === 'start' ? 0 : target.value.length
+      target.setSelectionRange(offset, offset)
+    }
+  }
+
+  function editNumber(segment: Segment, input: HTMLInputElement) {
+    const text = format.ascii(input.value)
+    const limit = segment === 'year' ? String(format.ranges.year.max).length : 2
+    if (!/^\d*$/.test(text) || text.length > limit) return
+    edit({ ...parts, [segment]: text })
+    if (text.length === limit && input.selectionEnd === input.value.length)
+      moveFocus(input, segment, 1)
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>, segment: Segment) {
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return
+    const { key, currentTarget: input } = event
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const rtl = input.ownerDocument.defaultView?.getComputedStyle(input).direction === 'rtl'
+      const forward = (key === 'ArrowRight') !== rtl
+      const edge = forward ? input.value.length : 0
+      if (!readOnly && (input.selectionStart !== edge || input.selectionEnd !== edge)) return
+      event.preventDefault()
+      moveFocus(input, segment, forward ? 1 : -1, forward ? 'start' : 'end')
+    } else if (!readOnly && (key === 'ArrowUp' || key === 'ArrowDown')) {
+      event.preventDefault()
+      const updated = format.step(parts, segment, key === 'ArrowUp' ? 1 : -1)
+      if (updated === parts) return
+      steppedInput.current = input
+      edit(updated)
     }
   }
 
@@ -138,28 +187,31 @@ export function DateEditor({
       role="group"
       aria-label={label}
       aria-labelledby={labelledBy}
-      className={cn('w-fit max-w-full gap-0', className)}
+      className={cn(
+        'min-h-(--_rad-date-height) w-fit max-w-full gap-1 px-[3px]',
+        '[--_rad-date-height:var(--rad-input-height,var(--_rad-control-height))] [--_rad-date-inset:calc(var(--rad-input-group-border-width,var(--rad-control-border-width,1px))_+_3px)]',
+        '[--_rad-date-segment-height:calc(var(--_rad-date-height)_-_var(--_rad-date-inset)_-_var(--_rad-date-inset))]',
+        '[--_rad-date-segment-radius:max(0px,calc(min(var(--rad-input-group-radius,var(--_rad-input-group-default-radius)),calc(var(--_rad-date-height)/2))_-_var(--_rad-date-inset)))]',
+        className
+      )}
     >
       <WithoutField>
-        {format.parts.map((part, index) => {
-          if (part.type !== 'day' && part.type !== 'month' && part.type !== 'year')
-            return (
-              <span
-                key={index}
-                aria-hidden="true"
-              >
-                {part.value}
-              </span>
-            )
-          const segment = part.type
+        {order.map(segment => {
           const first = segment === order[0]
           const year = segment === 'year'
+          const { min, max } = format.ranges[segment]
+          const number = Number(parts[segment])
           return (
             <InputGroupInput
               key={segment}
               ref={first ? firstRef : undefined}
               id={first ? control.id : undefined}
               data-segment={segment}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Localized digits need text entry with per-segment spinbutton semantics.
+              role="spinbutton"
+              aria-valuemin={min}
+              aria-valuemax={max}
+              aria-valuenow={number >= min && number <= max ? number : undefined}
               inputMode="numeric"
               autoComplete="off"
               aria-label={format.names.of(segment)}
@@ -171,12 +223,18 @@ export function DateEditor({
               form={form}
               placeholder={year ? 'yyyy' : segment === 'month' ? 'mm' : 'dd'}
               className={cn(
-                'flex-none text-center tabular-nums focus-visible:underline',
-                year ? 'w-[5ch]' : 'w-[2.7ch]'
+                'h-(--_rad-date-segment-height) flex-none rounded-(--_rad-date-segment-radius) text-center tabular-nums [corner-shape:inherit]',
+                'bg-[color-mix(in_oklch,var(--rad-color-foreground,currentColor)_7%,transparent)] focus:bg-[color-mix(in_oklch,var(--rad-color-accent,currentColor)_22%,transparent)] disabled:[background:color-mix(in_oklch,var(--rad-color-foreground,currentColor)_5%,transparent)]',
+                'forced-colors:[border-width:1px] forced-colors:border-[CanvasText] forced-colors:focus:border-[Highlight]',
+                'selection:bg-transparent selection:text-[color:color-mix(in_oklab,var(--rad-input-color,var(--rad-color-foreground))_70%,var(--rad-color-accent)_30%)] forced-colors:selection:bg-[Highlight] forced-colors:selection:text-[HighlightText]',
+                year
+                  ? 'w-[max(var(--_rad-date-segment-height),6ch)]'
+                  : 'w-[max(var(--_rad-date-segment-height),3.5ch)]'
               )}
               value={format.localize(parts[segment])}
               onFocus={event => event.currentTarget.select()}
-              onChange={event => edit(segment, event.currentTarget)}
+              onChange={event => editNumber(segment, event.currentTarget)}
+              onKeyDown={event => handleKeyDown(event, segment)}
             />
           )
         })}
