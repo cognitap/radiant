@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- NavigationMenu Storybook shows one site menu with two panels and a direct link.
+- NavigationMenu closes when hovering a top-level link. Its compact viewport and button-styled rows use matching inset corners.
+- NavigationMenu opens and closes faster on hover, and submenu highlights fade in more quickly.
+
 ## 0.2.16
 
 - Tag Storybook uses one example for removing and restoring labels.
