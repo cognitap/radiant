@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.5.6
+
 - Carousel highlights the current slide number with the theme’s selected button style.
 - Carousel Storybook shows a single example with navigation and playback controls.
 
