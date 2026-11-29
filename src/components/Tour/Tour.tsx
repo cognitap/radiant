@@ -207,11 +207,11 @@ export function Tour({
               <>
                 <p
                   data-slot="tour-progress"
-                  className="text-xs [color:var(--rad-color-muted-foreground)]"
+                  className="m-0 text-xs [color:var(--rad-color-muted-foreground)]"
                 >
                   {formatProgress(position + 1, ready!.length)}
                 </p>
-                <p className="text-sm font-semibold">{step.title}</p>
+                <p className="m-0 text-sm font-semibold">{step.title}</p>
                 {step.description && <div className="text-sm">{step.description}</div>}
                 <div
                   className="flex flex-wrap gap-2"

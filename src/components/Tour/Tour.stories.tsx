@@ -4,11 +4,15 @@ import { Tour, TourTrigger, type TourStep } from './Tour.js'
 
 const steps: TourStep[] = [
   {
-    target: '#tour-search',
+    target: '[data-tour-point="projects"]',
     title: 'Find a project',
-    description: 'Search projects by name or owner.'
+    description: 'Search by project name or owner.'
   },
-  { target: '#tour-share', title: 'Invite your team', description: 'Send a workspace invitation.' }
+  {
+    target: '[data-tour-point="invite"]',
+    title: 'Invite your team',
+    description: 'Send an invitation to this workspace.'
+  }
 ]
 
 const meta = {
@@ -18,21 +22,21 @@ const meta = {
   render: args => (
     <Tour
       {...args}
-      className="grid max-w-sm gap-4"
+      className="grid justify-items-start gap-4"
     >
       <TourTrigger>Start tour</TourTrigger>
       <div className="flex flex-wrap gap-2">
         <Button
-          id="tour-search"
+          data-tour-point="projects"
           variant="outline"
         >
-          Search projects
+          Projects
         </Button>
         <Button
-          id="tour-share"
+          data-tour-point="invite"
           variant="outline"
         >
-          Invite teammates
+          Invite
         </Button>
       </div>
     </Tour>
@@ -42,10 +46,3 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-export const OnboardAGuest: Story = {
-  args: {
-    steps: [steps[0], { target: '#tour-billing', title: 'Manage subscription' }, steps[1]],
-    formatProgress: (index, count) => `${index} of ${count} workspace tips`,
-    doneLabel: 'Start working'
-  }
-}

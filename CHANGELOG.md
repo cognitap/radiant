@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.5.4
+
+- Tour keeps the same step spacing on pages without a CSS reset.
+- Tour Storybook shows one two-step walkthrough.
+
 ## 0.5.3
 
 - The DatePicker and DateRangePicker calendar triggers match the date segments, and their popups keep the Calendar panel's corners and fit narrow screens.
