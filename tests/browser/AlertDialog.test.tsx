@@ -440,6 +440,7 @@ test('async example holds the decision open while pending, then closes on succes
   await expect.poll(() => p.panel.open).toBe(false)
   expect(host.textContent).toContain('Access revoked')
   expect(p.trigger.disabled).toBe(true)
+  expect(document.activeElement).toBe(host.querySelector('p'))
 })
 
 test('controlled example opens from an outside button and reports the decision', async () => {

@@ -80,19 +80,27 @@ export function DeleteProjectExample() {
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 
 export function AsyncActionExample({
-  defaultOpen = false,
   revoke = () => wait(1500)
 }: {
-  defaultOpen?: boolean
   revoke?: () => Promise<void>
 }) {
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [revoked, setRevoked] = useState(false)
+  const summary = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    if (revoked) summary.current?.focus()
+  }, [revoked])
 
   return (
     <div className="grid max-w-md justify-items-start gap-4">
-      <p>{revoked ? 'Access revoked for Ana Lopez.' : 'Ana Lopez can edit Summer launch.'}</p>
+      <p
+        ref={summary}
+        tabIndex={-1}
+      >
+        {revoked ? 'Access revoked for Ana Lopez.' : 'Ana Lopez can edit Summer launch.'}
+      </p>
       <AlertDialog
         open={open}
         onOpenChange={setOpen}
@@ -105,12 +113,12 @@ export function AsyncActionExample({
         >
           Revoke access
         </AlertDialogTrigger>
-        <AlertDialogContent>
+        <AlertDialogContent style={{ '--rad-dialog-width': '24rem' }}>
           <AlertDialogTitle>Revoke Ana’s access?</AlertDialogTitle>
           <AlertDialogDescription>
             Ana loses access to Summer launch immediately. You can invite her again later.
           </AlertDialogDescription>
-          <div className="flex flex-wrap justify-end gap-3">
+          <div className="flex flex-wrap justify-end gap-2">
             <AlertDialogCancel
               variant="outline"
               tone="neutral"
