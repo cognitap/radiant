@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.6.6
+
+- FileInput uses the error color for the focused trigger's border and outline when invalid.
+- FileInput Storybook shows single and multiple file selection.
+
 ## 0.6.5
 
 - Reveal Storybook shows manual navigation and optional playback in one responsive example.
