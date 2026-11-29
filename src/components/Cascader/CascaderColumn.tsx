@@ -180,14 +180,12 @@ export function CascaderColumn({
                 {branch && (
                   <span
                     aria-hidden="true"
-                    className="grid size-3.5 shrink-0 place-items-center"
+                    className="grid size-3.5 shrink-0 place-items-center rtl:rotate-180"
                   >
                     <StandardIcon
                       name="chevronRight"
-                      className="size-full rtl:rotate-180"
-                      fallback={
-                        <FontAwesomeChevronDown className="size-full -rotate-90 rtl:rotate-90" />
-                      }
+                      className="size-full"
+                      fallback={<FontAwesomeChevronDown className="size-full -rotate-90" />}
                     />
                   </span>
                 )}
