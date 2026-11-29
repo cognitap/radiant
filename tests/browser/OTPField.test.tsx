@@ -137,6 +137,33 @@ test('full paste filters before the native length limit and replaces the selecte
   expect(node.value).toBe('1986')
   expect(node.selectionStart).toBe(3)
 })
+
+test.each(['ltr', 'rtl'] as const)(
+  'between-slot clicks choose the nearest slot in %s',
+  async dir => {
+    const { host } = await mount(
+      <Code
+        dir={dir}
+        defaultValue="123456"
+      />
+    )
+    const node = input(host)
+    const target = slots(host)[2]!
+    const box = target.getBoundingClientRect()
+    await act(async () => {
+      node.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          clientX: dir === 'ltr' ? box.left - 1 : box.right + 1
+        })
+      )
+    })
+    expect(document.activeElement).toBe(node)
+    expect(node.selectionStart).toBe(2)
+    expect(target.hasAttribute('data-active')).toBe(true)
+  }
+)
 test('alphanumeric mode preserves case and submits exactly one original native form value', async () => {
   const { host } = await mount(
     <form>
