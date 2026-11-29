@@ -1,6 +1,6 @@
 import { act, createRef } from 'react'
 import { expect, test, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { DatePicker, Field, LocaleProvider } from '../../src/index.js'
 import { click, key, mount, pause } from './familyHarness.js'
 
@@ -60,6 +60,10 @@ test('Calendar opens on the current day, Escape and selecting a day both restore
     />
   )
   const trigger = host.querySelector<HTMLButtonElement>('[data-slot~="date-picker-trigger"]')!
+  expect(trigger.offsetHeight).toBe(segment(host, 'month').offsetHeight)
+  expect(getComputedStyle(trigger).borderRadius).toBe(
+    getComputedStyle(segment(host, 'month')).borderRadius
+  )
   await click(trigger)
   expect(document.activeElement?.getAttribute('data-date')).toBe('2028-02-29')
   await key('{ArrowRight}{Escape}')
@@ -98,6 +102,28 @@ test('an empty DatePicker can focus a booking date and then reopen on its select
   expect(new FormData(form).get('inspection')).toBe('2028-04-01')
   await click(trigger)
   expect(document.activeElement?.getAttribute('data-date')).toBe('2028-04-01')
+})
+
+test('the popup fits its calendar without horizontal scrolling on a narrow screen', async () => {
+  const width = innerWidth
+  const height = innerHeight
+  await page.viewport(320, 480)
+  try {
+    const { host } = await mount(
+      <DatePicker
+        aria-label="Departure"
+        today="2028-03-06"
+      />
+    )
+    await click(host.querySelector<HTMLButtonElement>('[data-slot~="date-picker-trigger"]')!)
+    const popup = host.querySelector<HTMLElement>(':popover-open')!
+    expect(popup.scrollWidth).toBeLessThanOrEqual(popup.clientWidth)
+    const { left, right } = popup.getBoundingClientRect()
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(right).toBeLessThanOrEqual(innerWidth)
+  } finally {
+    await page.viewport(width, height)
+  }
 })
 
 test('Buddhist years and Thai digits edit an ISO value, with bounds and date restrictions enforced', async () => {

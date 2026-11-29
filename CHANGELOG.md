@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.5.3
+
+- The DatePicker and DateRangePicker calendar triggers match the date segments, and their popups keep the Calendar panel's corners and fit narrow screens.
+- DatePicker Storybook focuses on an empty date, available dates, and Hungarian date entry.
+
 ## 0.5.2
 
 - HoverCard Storybook focuses on a contributor preview with a working destination link.
