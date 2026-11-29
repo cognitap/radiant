@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.20
+
 - ThemeScope Storybook shows nested themes and mode overrides alongside a compact preset comparison.
 
 ## 0.2.19
