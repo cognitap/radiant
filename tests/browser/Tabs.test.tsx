@@ -4,6 +4,9 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import {
+  Button,
+  Input,
+  Switch,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -12,10 +15,8 @@ import {
   defineTheme,
   useTabs
 } from '../../src/index.js'
-import {
-  TabsOverflowExample,
-  TabsWorkspaceExample
-} from '../../.storybook/examples/TabsExamples.js'
+import { TabsOverflowExample } from '../../.storybook/examples/TabsExamples.js'
+import type {} from './touchCommands.js'
 import '../../.storybook/styles.css'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -127,6 +128,52 @@ test('the selected trigger carries a boolean data-selected that drives its styli
   expect(getComputedStyle(tabs[2]).borderTopColor).not.toBe(idle)
   expect(getComputedStyle(tabs[0]).borderTopColor).toBe(idle)
   expect(panels.map(panel => panel.hidden)).toEqual([true, true, false, true])
+})
+
+test('selected tabs share pressed button ink and get a separate keyboard focus outline', async () => {
+  const theme = defineTheme({
+    id: 'tabs-selection',
+    name: 'Tabs selection',
+    tokens: { color: { accent: 'blue', focus: 'deepskyblue' } }
+  })
+  const { host } = await mount(
+    <ThemeScope theme={theme}>
+      <button type="button">Outside</button>
+      <Fixture />
+      <Button defaultPressed>Pressed</Button>
+    </ThemeScope>
+  )
+  const { tabs } = parts(host)
+  const tab = tabs[2]!
+  const outside = host.querySelector('button')!
+  const pressed = host.querySelector('[aria-pressed=true]')!
+  const idleFill = getComputedStyle(tab).backgroundColor
+  await act(async () => {
+    await userEvent.click(tab)
+    await userEvent.click(outside)
+  })
+  const style = getComputedStyle(tab)
+  const selectedEdge = style.borderTopColor
+  expect(tab.getAttribute('aria-selected')).toBe('true')
+  expect(style.fontWeight).toBe('400')
+  expect(style.backgroundColor).not.toBe(idleFill)
+  expect(style.outlineStyle).toBe('none')
+  expect(style.getPropertyValue('--_rad-action-selection-ink').trim()).toBe(
+    getComputedStyle(pressed).getPropertyValue('--tw-inset-ring-color').trim()
+  )
+
+  await act(async () => {
+    await userEvent.keyboard('{Tab}')
+  })
+  expect(tab).toHaveFocus()
+  expect(style.outlineStyle).toBe('solid')
+  expect(style.borderTopColor).toBe('rgb(0, 0, 255)')
+
+  await act(async () => {
+    await userEvent.click(outside)
+  })
+  expect(style.outlineStyle).toBe('none')
+  expect(style.borderTopColor).toBe(selectedEdge)
 })
 
 for (const dir of ['ltr', 'rtl'] as const) {
@@ -563,22 +610,113 @@ test('forced colors and reduced motion preserve selected/focus cues and keyboard
   expect(getComputedStyle(tabs[2]).borderTopColor).not.toBe('rgba(0, 0, 0, 0)')
 })
 
-test('workspace settings retain hidden fields, submit once and leave selection unchanged on form reset', async () => {
-  const { host } = await mount(<TabsWorkspaceExample />)
+test('panels match the list corners and accept a radius override', async () => {
+  const theme = defineTheme({
+    id: 'tabs-corners',
+    name: 'Tabs corners',
+    tokens: {
+      control: { radius: '9999px', cornerShape: 'superellipse(1.5)', medium: { height: '32px' } },
+      surface: { radius: '6px', cornerShape: 'round' }
+    },
+    components: { tabs: { listPadding: '4px' } }
+  })
+  const { host } = await mount(
+    <ThemeScope theme={theme}>
+      <Tabs defaultValue="overview">
+        <TabsList aria-label="Project sections">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="files">Files</TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="overview"
+          style={{ minHeight: '120px' }}
+        >
+          Project details
+        </TabsContent>
+        <TabsContent
+          value="files"
+          style={{ '--rad-tabs-content-radius': '10px' }}
+        >
+          Project files
+        </TabsContent>
+      </Tabs>
+    </ThemeScope>
+  )
+  const { list, panels, tabs } = parts(host)
+  const listStyle = getComputedStyle(list)
+  const triggerStyle = getComputedStyle(tabs[0]!)
+  const panelStyle = getComputedStyle(panels[0]!)
+  expect(listStyle.borderTopLeftRadius).toBe('20px')
+  expect(panelStyle.borderTopLeftRadius).toBe(listStyle.borderTopLeftRadius)
+  expect(listStyle.getPropertyValue('corner-shape')).toBe('superellipse(1.5)')
+  expect(panelStyle.getPropertyValue('corner-shape')).toBe(
+    listStyle.getPropertyValue('corner-shape')
+  )
+  expect(triggerStyle.getPropertyValue('corner-shape')).toBe(
+    panelStyle.getPropertyValue('corner-shape')
+  )
+  expect(parseFloat(triggerStyle.borderTopLeftRadius)).toBe(
+    20 - parseFloat(listStyle.paddingTop) - parseFloat(listStyle.borderTopWidth)
+  )
+
+  await act(async () => {
+    await userEvent.click(tabs[1]!)
+  })
+  expect(getComputedStyle(panels[1]!).borderTopLeftRadius).toBe('10px')
+})
+
+test('mounted panels retain form fields and reset leaves the selected tab unchanged', async () => {
+  const submit = vi.fn()
+  const { host } = await mount(
+    <form
+      onSubmit={event => {
+        event.preventDefault()
+        submit(Object.fromEntries(new FormData(event.currentTarget)))
+      }}
+    >
+      <Tabs defaultValue="general">
+        <TabsList aria-label="Settings">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="general"
+          keepMounted
+        >
+          <Input
+            aria-label="Workspace"
+            name="workspace"
+            defaultValue="Studio"
+          />
+        </TabsContent>
+        <TabsContent
+          value="notifications"
+          keepMounted
+        >
+          <Switch
+            aria-label="Desktop notifications"
+            name="desktop"
+            value="enabled"
+            defaultChecked
+          />
+        </TabsContent>
+      </Tabs>
+      <button type="submit">Save</button>
+      <button type="reset">Reset</button>
+    </form>
+  )
   const { tabs } = parts(host)
   const name = host.querySelector<HTMLInputElement>('input[name=workspace]')!
   await act(async () => {
     await userEvent.fill(name, 'Atelier')
     await userEvent.click(tabs[1])
   })
-  expect(host.querySelector('output')!.textContent).toBe('No changes saved')
+  expect(submit).not.toHaveBeenCalled()
   await act(async () => {
     await userEvent.click(host.querySelector('input[name=desktop]')!)
     await userEvent.click(host.querySelector('button[type=submit]')!)
   })
-  expect(host.querySelector('output')!.textContent).toBe(
-    'Saved locally: Atelier; desktop notifications off.'
-  )
+  expect(submit).toHaveBeenCalledExactlyOnceWith({ workspace: 'Atelier' })
   await act(async () => {
     await userEvent.click(host.querySelector('button[type=reset]')!)
   })
@@ -622,21 +760,17 @@ function overflow(list: HTMLElement) {
   return {
     start: list.hasAttribute('data-overflow-start'),
     end: list.hasAttribute('data-overflow-end'),
-    mask: getComputedStyle(list).maskImage
+    overflowing: list.hasAttribute('data-overflowing')
   }
 }
-// Visible means inside the list and clear of any edge fade.
 function insideList(list: HTMLElement, tab: HTMLElement) {
   const box = list.getBoundingClientRect()
   const rect = tab.getBoundingClientRect()
-  const rtl = getComputedStyle(list).direction === 'rtl'
-  const fade = (side: 'start' | 'end') => (list.hasAttribute(`data-overflow-${side}`) ? 24 : 0)
-  const left = fade(rtl ? 'end' : 'start')
-  const right = fade(rtl ? 'start' : 'end')
-  return rect.left >= box.left + left - 1 && rect.right <= box.right - right + 1
+  const left = box.left + list.clientLeft
+  return rect.left >= left - 1 && rect.right <= left + list.clientWidth + 1
 }
 
-test('six tabs in a 360px column fade the edge that hides more tabs, but not in forced colors or when they fit', async () => {
+test('a crowded list keeps tabs clickable and hides the scrollbar outside forced colors', async () => {
   const { host, render } = await mount(
     <div style={{ width: 360 }}>
       <TabsOverflowExample />
@@ -647,8 +781,11 @@ test('six tabs in a 360px column fade the edge that hides more tabs, but not in 
   expect(list.getBoundingClientRect().width).toBeLessThanOrEqual(360)
   expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
   expect(insideList(list, tabs[5])).toBe(false)
-  expect(overflow(list)).toMatchObject({ start: false, end: true })
-  expect(overflow(list).mask).toContain('to right')
+  expect(overflow(list)).toEqual({ start: false, end: true, overflowing: true })
+  expect(getComputedStyle(list).maskImage).toBe('none')
+  expect(getComputedStyle(list).scrollbarWidth).toBe('none')
+  expect(getComputedStyle(list).cursor).toBe('grab')
+  expect(getComputedStyle(tabs[0]!).cursor).toBe('pointer')
 
   list.scrollLeft = list.scrollWidth
   await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: false })
@@ -656,29 +793,47 @@ test('six tabs in a 360px column fade the edge that hides more tabs, but not in 
   await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: true })
 
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'no-preference' })
-  expect(overflow(list)).toEqual({ start: true, end: true, mask: 'none' })
+  expect(getComputedStyle(list).scrollbarWidth).toBe('auto')
 
   await render(
     <div style={{ width: 360 }}>
       <TabsOverflowExample months={['January', 'February']} />
     </div>
   )
-  await expect.poll(() => overflow(list)).toEqual({ start: false, end: false, mask: 'none' })
+  await expect.poll(() => overflow(list)).toEqual({ start: false, end: false, overflowing: false })
+  expect(getComputedStyle(list).cursor).not.toBe('grab')
+  expect(getComputedStyle(tabs[0]!).cursor).toBe('pointer')
 })
 
-test('rtl: the fade starts on the left edge and moves to the right after scrolling', async () => {
-  const { host } = await mount(
-    <div style={{ width: 360 }}>
-      <TabsOverflowExample dir="rtl" />
-    </div>
-  )
-  const { list, tabs } = parts(host)
-  expect(tabs[5].getBoundingClientRect().left).toBeLessThan(list.getBoundingClientRect().left)
-  expect(overflow(list)).toMatchObject({ start: false, end: true })
-  expect(overflow(list).mask).toContain('to left')
-  list.scrollLeft = -list.scrollWidth
-  await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: false })
-})
+for (const dir of ['ltr', 'rtl'] as const) {
+  test(`${dir}: dragging across a tab scrolls without selecting it, and the next click selects`, async () => {
+    const { host } = await mount(
+      <div
+        id="overflow-drag-example"
+        style={{ width: 360 }}
+      >
+        <TabsOverflowExample dir={dir} />
+      </div>
+    )
+    const { list, tabs, panels } = parts(host)
+    await act(async () => {
+      await commands.dragHandle(
+        '#overflow-drag-example [role=tab][data-value=March]',
+        dir === 'ltr' ? -150 : 150,
+        false,
+        false
+      )
+    })
+    expect(list.scrollLeft * (dir === 'ltr' ? 1 : -1)).toBeGreaterThan(100)
+    expect(list.hasAttribute('data-dragging')).toBe(false)
+    expect(getComputedStyle(tabs[5]!).cursor).toBe('pointer')
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
+    expect(panels[0]!.hidden).toBe(false)
+    await act(async () => userEvent.click(tabs[5]!))
+    expect(tabs[5]).toHaveAttribute('aria-selected', 'true')
+    expect(panels[5]!.hidden).toBe(false)
+  })
+}
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   for (const dir of ['ltr', 'rtl'] as const) {
@@ -709,7 +864,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   }
 }
 
-test('tabbing into a tab under the fade scrolls it clear', async () => {
+test('tabbing to a clipped tab scrolls it into view', async () => {
   const { host } = await mount(
     <div style={{ width: 360 }}>
       <button type="button">Before</button>
@@ -717,11 +872,8 @@ test('tabbing into a tab under the fade scrolls it clear', async () => {
     </div>
   )
   const { list, tabs } = parts(host)
-  list.scrollLeft = 4
+  list.scrollLeft = 12
   await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: true })
-  expect(tabs[0].getBoundingClientRect().left).toBeGreaterThanOrEqual(
-    list.getBoundingClientRect().left
-  )
   expect(insideList(list, tabs[0])).toBe(false)
   await act(async () => host.querySelector('button')!.focus())
   await act(async () => userEvent.tab())

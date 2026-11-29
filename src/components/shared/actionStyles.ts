@@ -24,6 +24,9 @@ export const actionTone = cva('', {
   defaultVariants: { tone: 'accent' }
 })
 
+export const actionSelectionInkClass =
+  '[--_rad-action-selection-ink:var(--rad-control-selected-border-color,color-mix(in_oklab,var(--rad-color-accent,currentColor)_50%,transparent))]'
+
 export const actionVariants = cva(
   [
     'relative box-border inline-flex shrink-0 select-none items-center justify-center [border-style:var(--rad-button-border-style,var(--rad-control-border-style,solid))] [border-width:var(--rad-button-border-width,var(--rad-control-border-width,1px))] [border-color:var(--_btn-selected-edge,var(--rad-button-border-color,var(--_btn-edge)))] text-center font-[family-name:var(--rad-button-font-family,var(--rad-control-action-font-family,var(--rad-typography-roles-ui-label-family,system-ui,sans-serif)))] [text-transform:var(--rad-button-text-transform,var(--rad-control-action-text-transform,none))] antialiased',
