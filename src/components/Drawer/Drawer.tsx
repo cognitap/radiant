@@ -50,6 +50,8 @@ export type DrawerTitleProps = DialogTitleProps
 export type DrawerDescriptionProps = DialogDescriptionProps
 export type DrawerContentProps = DialogContentProps & {
   side?: DrawerSide
+  /** Adds space at both ends of the attached edge. */
+  inset?: boolean
   /** The native scrolling area inside the actual dialog. */
   parts?: { viewport?: PartStyle }
 }
@@ -138,15 +140,16 @@ export function DrawerDescription(props: DrawerDescriptionProps) {
 
 const surface = [
   'open:fixed open:m-0 open:block open:overflow-hidden open:p-0 open:gap-0 open:max-h-none open:max-w-none',
-  // Only the edges facing the page round; the attached edges stay flush with the viewport.
-  '[--_rad-drawer-radius:var(--rad-surface-radius,0.75rem)] rounded-none rounded-tl-(--_rad-drawer-radius) rounded-bl-(--_rad-drawer-radius)',
+  // Keep the attached edge square and the border on the exposed edges.
+  'data-[physical-side=top]:border-t-0 data-[physical-side=right]:border-r-0 data-[physical-side=bottom]:border-b-0 data-[physical-side=left]:border-l-0',
+  '[--_rad-drawer-radius:var(--rad-dialog-radius,var(--rad-surface-radius,0.75rem))] rounded-none rounded-tl-(--_rad-drawer-radius) rounded-bl-(--_rad-drawer-radius)',
   'data-[physical-side=left]:rounded-tl-none data-[physical-side=left]:rounded-bl-none data-[physical-side=left]:rounded-tr-(--_rad-drawer-radius) data-[physical-side=left]:rounded-br-(--_rad-drawer-radius)',
   'data-[physical-side=top]:rounded-tl-none data-[physical-side=top]:rounded-bl-(--_rad-drawer-radius) data-[physical-side=top]:rounded-br-(--_rad-drawer-radius)',
   'data-[physical-side=bottom]:rounded-bl-none data-[physical-side=bottom]:rounded-tr-(--_rad-drawer-radius)',
-  'open:inset-auto open:top-0 open:right-0 open:h-dvh open:w-[min(var(--rad-drawer-size,24rem),100dvw)]',
+  'open:inset-auto open:top-(--_rad-drawer-inset) open:right-0 open:h-[calc(100dvh_-_2_*_var(--_rad-drawer-inset))] open:w-[min(var(--rad-drawer-size,24rem),100dvw)]',
   'data-[physical-side=left]:open:left-0 data-[physical-side=left]:open:right-auto',
-  'data-[physical-side=top]:open:left-0 data-[physical-side=top]:open:right-auto data-[physical-side=top]:open:w-dvw data-[physical-side=top]:open:h-[min(var(--rad-drawer-size,24rem),100dvh)]',
-  'data-[physical-side=bottom]:open:left-0 data-[physical-side=bottom]:open:top-auto data-[physical-side=bottom]:open:bottom-0 data-[physical-side=bottom]:open:w-dvw data-[physical-side=bottom]:open:h-[min(var(--rad-drawer-size,24rem),100dvh)]',
+  'data-[physical-side=top]:open:top-0 data-[physical-side=top]:open:left-(--_rad-drawer-inset) data-[physical-side=top]:open:right-auto data-[physical-side=top]:open:w-[calc(100dvw_-_2_*_var(--_rad-drawer-inset))] data-[physical-side=top]:open:h-[min(var(--rad-drawer-size,24rem),100dvh)]',
+  'data-[physical-side=bottom]:open:left-(--_rad-drawer-inset) data-[physical-side=bottom]:open:top-auto data-[physical-side=bottom]:open:bottom-0 data-[physical-side=bottom]:open:w-[calc(100dvw_-_2_*_var(--_rad-drawer-inset))] data-[physical-side=bottom]:open:h-[min(var(--rad-drawer-size,24rem),100dvh)]',
   '[translate:var(--_rad-drawer-shift,0%)_0]',
   'data-[physical-side=top]:[translate:0_var(--_rad-drawer-shift,0%)] data-[physical-side=bottom]:[translate:0_var(--_rad-drawer-shift,0%)]'
 ]
@@ -161,6 +164,7 @@ const viewport = [
 ]
 export function DrawerContent({
   side = 'end',
+  inset = false,
   motion = 'inherit',
   parts,
   ref,
@@ -182,7 +186,13 @@ export function DrawerContent({
       {...props}
       ref={host}
       motion="off"
-      className={cn(surface, className)}
+      className={cn(
+        surface,
+        inset
+          ? '[--_rad-drawer-inset:var(--rad-drawer-inset,var(--rad-spacing-group-gap,0.75rem))]'
+          : '[--_rad-drawer-inset:0px]',
+        className
+      )}
       data-side={side}
       data-physical-side={undefined}
       data-dragging={undefined}

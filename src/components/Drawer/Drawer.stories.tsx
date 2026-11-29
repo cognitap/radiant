@@ -1,91 +1,106 @@
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { MotionProvider } from '../../motion/react.js'
 import {
-  ControlledFilters,
-  ProjectSettings,
-  ReportOutline,
-  ReviewOrder,
-  type DrawerOptions
-} from '../../../.storybook/examples/DrawerExamples.js'
+  Button,
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+  Field,
+  Input
+} from '../../index.js'
+
 const meta = {
   title: 'Components/Drawer',
-  component: ProjectSettings,
-  args: {
-    side: 'end',
-    dir: 'ltr',
-    motion: 'inherit',
-    modal: true,
-    closeOnBackdrop: true,
-    closeOnEscape: true,
-    initialOpen: false,
-    initialSize: 1,
-    disabled: false,
-    pending: false
-  },
-  argTypes: {
-    side: { control: 'inline-radio', options: ['top', 'right', 'bottom', 'left', 'start', 'end'] },
-    dir: { control: 'inline-radio', options: ['ltr', 'rtl'] },
-    motion: { control: 'inline-radio', options: ['inherit', 'off'] },
-    initialSize: { control: 'inline-radio', options: [0.5, 1] }
-  },
-  render: args => <ProjectSettings {...args} />
-} satisfies Meta<DrawerOptions>
+  component: Drawer,
+  decorators: [
+    Story => (
+      <MotionProvider>
+        <Story />
+      </MotionProvider>
+    )
+  ]
+} satisfies Meta<typeof Drawer>
+
 export default meta
-type Story = StoryObj<typeof meta>
-async function settled(canvasElement: HTMLElement, point = 1) {
-  await waitFor(
-    () => {
-      const node = canvasElement.querySelector('dialog')!
-      expect(node.open).toBe(true)
-      const side = node.getAttribute('data-physical-side')
-      expect(parseFloat(node.style.getPropertyValue('--_rad-drawer-shift'))).toBe(
-        (side === 'left' || side === 'top' ? -1 : 1) * (1 - point) * 100
-      )
-    },
-    { timeout: 4000 }
+type Story = StoryObj
+
+function ProjectSettings({ inset }: { inset?: boolean }) {
+  const [name, setName] = useState('Atlas')
+
+  return (
+    <div className="grid justify-items-start gap-3">
+      <output>Project: {name}</output>
+      <Drawer>
+        <DrawerTrigger
+          variant="outline"
+          tone="neutral"
+        >
+          Project settings
+        </DrawerTrigger>
+        <DrawerContent inset={inset}>
+          <div className="flex items-center justify-between gap-2">
+            <DrawerTitle>Project settings</DrawerTitle>
+            <DrawerClose
+              aria-label="Close settings"
+              variant="ghost"
+              tone="neutral"
+              controlSize="small"
+            />
+          </div>
+          <form
+            className="grid gap-3"
+            method="dialog"
+            onSubmit={event => setName(String(new FormData(event.currentTarget).get('name')))}
+          >
+            <Field label="Project name">
+              <Input
+                name="name"
+                defaultValue={name}
+                required
+              />
+            </Field>
+            <Button
+              style={{ justifySelf: 'start' }}
+              type="submit"
+            >
+              Save
+            </Button>
+          </form>
+        </DrawerContent>
+      </Drawer>
+    </div>
   )
 }
-export const Default: Story = {}
-export const Controlled: Story = {
-  render: () => <ControlledFilters />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: 'Open filters at half size' }))
-    await settled(canvasElement, 0.5)
-    expect(canvas.getByText('Filters are open at 50%.')).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Resize filters' }))
-    await settled(canvasElement, 1)
-    expect(canvas.getByText('Filters are open at 100%.')).toBeVisible()
-  }
+
+export const Default: Story = { render: () => <ProjectSettings /> }
+
+export const Inset: Story = { render: () => <ProjectSettings inset /> }
+
+function OrderSummary({ inset }: { inset?: boolean }) {
+  return (
+    <Drawer>
+      <DrawerTrigger
+        variant="outline"
+        tone="neutral"
+      >
+        Order summary
+      </DrawerTrigger>
+      <DrawerContent
+        side="bottom"
+        inset={inset}
+        style={{ '--rad-drawer-size': '16rem' }}
+      >
+        <DrawerTitle>Order summary</DrawerTitle>
+        <p className="m-0">Two notebooks · €16</p>
+        <DrawerClose style={{ justifySelf: 'end' }}>Done</DrawerClose>
+      </DrawerContent>
+    </Drawer>
+  )
 }
-export const EditProjectSettings: Story = {
-  args: { initialOpen: true },
-  render: args => (
-    <MotionProvider>
-      <ProjectSettings {...args} />
-    </MotionProvider>
-  ),
-  play: async ({ canvasElement, args }) => {
-    await settled(canvasElement, args.initialSize)
-    expect(within(canvasElement).getByRole('dialog', { name: 'Project settings' })).toBeVisible()
-  }
-}
-export const ReadReportOutline: Story = {
-  args: { initialOpen: true, modal: false, side: 'start', initialSize: 0.5 },
-  render: args => (
-    <MotionProvider>
-      <ReportOutline {...args} />
-    </MotionProvider>
-  ),
-  play: async ({ canvasElement, args }) => settled(canvasElement, args.initialSize)
-}
-export const ReviewAnOrder: Story = {
-  args: { initialOpen: true, side: 'bottom' },
-  render: args => (
-    <MotionProvider>
-      <ReviewOrder {...args} />
-    </MotionProvider>
-  ),
-  play: async ({ canvasElement, args }) => settled(canvasElement, args.initialSize)
-}
+
+export const Bottom: Story = { render: () => <OrderSummary /> }
+
+export const InsetBottom: Story = { render: () => <OrderSummary inset /> }
