@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Drawer Storybook compares flush and inset side and bottom panels.
+- Drawer supports inset spacing, uses Dialog’s theme radius at its exposed corners, and borders only the exposed edges.
+
 ## 0.2.40
 
 - Indicator Storybook shows a capped inbox count and an availability dot.

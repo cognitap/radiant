@@ -153,25 +153,35 @@ test('Drawer hydrates in StrictMode on its actual native dialog and restores foc
   expect(document.activeElement).toBe(trigger)
 })
 test('every physical edge and logical RTL edge has native keyboard snapping and dismissal', async () => {
-  for (const [side, dir, physical, increase, decrease] of [
-    ['top', 'ltr', 'top', 'ArrowDown', 'ArrowUp'],
-    ['bottom', 'ltr', 'bottom', 'ArrowUp', 'ArrowDown'],
-    ['left', 'ltr', 'left', 'ArrowRight', 'ArrowLeft'],
-    ['right', 'ltr', 'right', 'ArrowLeft', 'ArrowRight'],
-    ['start', 'rtl', 'right', 'ArrowLeft', 'ArrowRight'],
-    ['end', 'rtl', 'left', 'ArrowRight', 'ArrowLeft']
+  for (const [side, dir, physical, increase, decrease, corners] of [
+    ['top', 'ltr', 'top', 'ArrowDown', 'ArrowUp', ['0px', '0px', '20px', '20px']],
+    ['bottom', 'ltr', 'bottom', 'ArrowUp', 'ArrowDown', ['20px', '20px', '0px', '0px']],
+    ['left', 'ltr', 'left', 'ArrowRight', 'ArrowLeft', ['0px', '20px', '20px', '0px']],
+    ['right', 'ltr', 'right', 'ArrowLeft', 'ArrowRight', ['20px', '0px', '0px', '20px']],
+    ['start', 'rtl', 'right', 'ArrowLeft', 'ArrowRight', ['20px', '0px', '0px', '20px']],
+    ['end', 'rtl', 'left', 'ArrowRight', 'ArrowLeft', ['0px', '20px', '20px', '0px']]
   ] as const) {
     const { host } = await mount(
       <div dir={dir}>
         <Fixture
           defaultOpen
           defaultSnapPoint={0.5}
-          content={{ side, motion: 'off' }}
+          content={{ side, motion: 'off', style: { '--rad-dialog-radius': '20px' } }}
         />
       </div>
     )
     const { dialog, handle } = parts(host)
     expect(dialog.getAttribute('data-physical-side')).toBe(physical)
+    const style = getComputedStyle(dialog)
+    for (const edge of ['top', 'right', 'bottom', 'left']) {
+      expect(style.getPropertyValue(`border-${edge}-width`)).toBe(edge === physical ? '0px' : '1px')
+    }
+    expect([
+      style.borderTopLeftRadius,
+      style.borderTopRightRadius,
+      style.borderBottomRightRadius,
+      style.borderBottomLeftRadius
+    ]).toEqual(corners)
     await user.click(handle)
     expect(host.textContent).toContain('100%')
     await user.keyboard('{Home}')
@@ -187,6 +197,38 @@ test('every physical edge and logical RTL edge has native keyboard snapping and 
     expect(dialog.open).toBe(false)
   }
 })
+test('inset adds space at both ends of the attached edge', async () => {
+  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+    const drawer = (inset: boolean) => (
+      <Fixture
+        defaultOpen
+        content={{ side, inset, motion: 'off', style: { '--rad-drawer-inset': '16px' } }}
+      />
+    )
+    const { host, render } = await mount(drawer(true))
+    const { dialog } = parts(host)
+    const offsets = () => {
+      const box = dialog.getBoundingClientRect()
+      return {
+        top: box.top,
+        right: window.innerWidth - box.right,
+        bottom: window.innerHeight - box.bottom,
+        left: box.left
+      }
+    }
+    const gapSides =
+      side === 'top' || side === 'bottom'
+        ? (['left', 'right'] as const)
+        : (['top', 'bottom'] as const)
+    expect(offsets()[side]).toBeCloseTo(0)
+    expect(getComputedStyle(dialog).getPropertyValue(`border-${side}-width`)).toBe('0px')
+    for (const gapSide of gapSides) expect(offsets()[gapSide]).toBeCloseTo(16)
+    await render(drawer(false))
+    expect(offsets()[side]).toBeCloseTo(0)
+    for (const gapSide of gapSides) expect(offsets()[gapSide]).toBeCloseTo(0)
+  }
+})
+
 test('controlled owners may refuse pointer and keyboard size/close requests without false committed state', async () => {
   const size = vi.fn(),
     close = vi.fn(),
