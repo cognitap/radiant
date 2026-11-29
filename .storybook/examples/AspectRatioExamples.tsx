@@ -5,7 +5,3 @@ export const mediaStyle = {
   height: '100%',
   objectFit: 'cover'
 } as const
-export const videoSource =
-  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
-export const embeddedDocument =
-  '<!doctype html><html lang="en"><head><title>Studio notes</title><style>body{margin:0;padding:24px;background:#143d34;color:#fff;font:16px/1.5 system-ui}h1{font-size:24px}p{max-width:36ch}</style></head><body><h1>Studio notes</h1><p>Make room for the work. This embedded document keeps its own content inside a responsive frame.</p></body></html>'
