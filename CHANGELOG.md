@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- Popover Storybook uses a short delivery example with separate stories for a form, controlled state, and nesting.
 - Separator Storybook examples focus on horizontal, vertical, and decorative rules.
 
 ## 0.2.22
