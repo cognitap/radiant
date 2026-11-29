@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.5.0
+
 - **Breaking** DateField, DatePicker and DateRangePicker previously exposed their date segments as textboxes. Query them by their localized names with the `spinbutton` role.
 - Date editors use three rounded boxes in locale order and support caret movement, segment navigation and adjustment with the arrow keys.
 - DateField Storybook shows an empty date, a French day-first date, and a Hungarian year-first date.
