@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.19
+
 - TagsInput focuses the textbox when you click a tag label.
 - TagsInput keeps its corner radius when tags wrap onto another row.
 - TagsInput Storybook shows basic editing and one controlled example.
