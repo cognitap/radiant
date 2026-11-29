@@ -1,104 +1,79 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { LocaleProvider } from './LocaleProvider.js'
 import { getLocaleAttributes } from '../../internal/locale.js'
+import { Field } from '../Field/Field.js'
 import { NumberField } from '../NumberField/NumberField.js'
 import { NumberFormatter } from '../NumberFormatter/NumberFormatter.js'
-import { Field } from '../Field/Field.js'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../Tabs/Tabs.js'
+import { LocaleProvider } from './LocaleProvider.js'
+
+const amountLabels: Record<string, { label: string; increment: string; decrement: string }> = {
+  'en-GB': { label: 'Amount', increment: 'Increase amount', decrement: 'Decrease amount' },
+  'fr-FR': { label: 'Montant', increment: 'Augmenter le montant', decrement: 'Réduire le montant' },
+  'ar-EG': { label: 'المبلغ', increment: 'زيادة المبلغ', decrement: 'تقليل المبلغ' }
+}
+
+function AmountField({ locale }: { locale: string }) {
+  const { label, increment, decrement } = amountLabels[locale] ?? amountLabels['en-GB']
+  return (
+    <Field label={label}>
+      <NumberField
+        defaultValue={1234.5}
+        incrementLabel={increment}
+        decrementLabel={decrement}
+      />
+    </Field>
+  )
+}
 
 const meta = {
   component: LocaleProvider,
   args: { locale: 'en-GB' },
+  argTypes: { locale: { control: 'select', options: Object.keys(amountLabels) } },
+  parameters: { controls: { include: ['locale'] } },
   render: args => (
     <LocaleProvider {...args}>
-      <Field label="Amount">
-        <NumberField defaultValue={1234.5} />
-      </Field>
+      <AmountField locale={args.locale ?? 'en-GB'} />
     </LocaleProvider>
   )
 } satisfies Meta<typeof LocaleProvider>
+
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
 export const CompareRegionalAmounts: Story = {
+  name: 'Nested locales',
+  parameters: { controls: { disable: true } },
   render: () => (
     <LocaleProvider locale="ar-EG">
-      <Field label="المبلغ">
-        <NumberField
-          defaultValue={1234.5}
-          incrementLabel="زيادة القيمة"
-          decrementLabel="تقليل القيمة"
-        />
-      </Field>
-      <LocaleProvider locale="fr-FR">
-        <LocaleProvider>
-          <Field label="Montant">
-            <NumberField
-              defaultValue={1234.5}
-              incrementLabel="Augmenter"
-              decrementLabel="Diminuer"
-            />
-          </Field>
+      <div className="grid gap-4">
+        <AmountField locale="ar-EG" />
+        <LocaleProvider locale="fr-FR">
+          <AmountField locale="fr-FR" />
         </LocaleProvider>
-      </LocaleProvider>
+      </div>
     </LocaleProvider>
   )
 }
 
 export const PublishAPriceList: Story = {
+  name: 'Document scope',
+  parameters: { controls: { disable: true } },
   render: () => {
     const locale = 'de-DE'
-    const options = { style: 'currency', currency: 'EUR' } as const
     return (
-      <ul {...getLocaleAttributes(locale)}>
+      <p {...getLocaleAttributes(locale)}>
         <LocaleProvider
           locale={locale}
           scope="document"
         >
-          <li>
-            Monatsabo:{' '}
-            <NumberFormatter
-              value={14.9}
-              options={options}
-            />
-          </li>
-          <li>
-            Jahresabo:{' '}
-            <NumberFormatter
-              value={149}
-              options={options}
-            />
-          </li>
+          Preis{' '}
+          <NumberFormatter
+            value={1234.5}
+            options={{ style: 'currency', currency: 'EUR' }}
+          />
         </LocaleProvider>
-      </ul>
+      </p>
     )
   }
-}
-
-export const ReadABilingualReport: Story = {
-  render: () => (
-    <LocaleProvider locale="he-IL">
-      <Tabs defaultValue="overview">
-        <TabsList aria-label="דוח מחקר">
-          <TabsTrigger value="overview">סקירה</TabsTrigger>
-          <TabsTrigger value="notes">הערות</TabsTrigger>
-        </TabsList>
-        <TabsContent value="overview">
-          <LocaleProvider locale="fr-FR">
-            <Tabs defaultValue="summary">
-              <TabsList aria-label="Rapport de recherche">
-                <TabsTrigger value="summary">Résumé</TabsTrigger>
-                <TabsTrigger value="history">Historique</TabsTrigger>
-              </TabsList>
-              <TabsContent value="summary">Les entretiens sont terminés.</TabsContent>
-              <TabsContent value="history">Le rapport a été mis à jour.</TabsContent>
-            </Tabs>
-          </LocaleProvider>
-        </TabsContent>
-        <TabsContent value="notes">הצוות סיים את הראיונות.</TabsContent>
-      </Tabs>
-    </LocaleProvider>
-  )
 }
