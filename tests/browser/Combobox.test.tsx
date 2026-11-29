@@ -497,6 +497,49 @@ test('popup has anchor width from first visible frame and remains inside viewpor
   }
 })
 
+test('popup matches the field corners and gives the first and last rows room to move', async () => {
+  const { host } = await mount(
+    <ThemeScope
+      theme={defineTheme({
+        id: 'city-corners',
+        name: 'City corners',
+        tokens: { control: { radius: '9999px', cornerShape: 'superellipse(1.5)' } }
+      })}
+    >
+      <Combobox
+        aria-label="City"
+        items={Array.from({ length: 40 }, (_, index) => ({
+          value: String(index),
+          label: `City ${index + 1}`
+        }))}
+      />
+    </ThemeScope>
+  )
+  await click(input(host))
+  const panel = popup(host)
+  const list = panel.querySelector<HTMLElement>('[role="listbox"]')!
+  const fieldStyle = getComputedStyle(input(host))
+  const panelStyle = getComputedStyle(panel)
+  expect(parseFloat(panelStyle.borderTopLeftRadius)).toBe(input(host).offsetHeight / 2)
+  expect(panelStyle.getPropertyValue('corner-top-left-shape')).toBe(
+    fieldStyle.getPropertyValue('corner-top-left-shape')
+  )
+  expect(panelStyle.overflow).toBe('visible')
+  expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+  const first = options(host)[0].getBoundingClientRect()
+  const listRect = list.getBoundingClientRect()
+  expect(first.left - listRect.left).toBeGreaterThanOrEqual(10)
+  expect(listRect.right - first.right).toBeGreaterThanOrEqual(10)
+  expect(first.top - listRect.top).toBeGreaterThanOrEqual(10)
+  await keys('{ArrowUp}')
+  await expect.poll(() => list.scrollTop).toBeGreaterThan(0)
+  expect(
+    list.getBoundingClientRect().bottom - options(host).at(-1)!.getBoundingClientRect().bottom
+  ).toBeGreaterThanOrEqual(10)
+  await keys('{Enter}')
+  expect(input(host).value).toBe('City 40')
+})
+
 test('local portal preserves theme and modal ancestry, dismisses before Dialog Escape', async () => {
   const { host } = await mount(
     <Dialog defaultOpen>

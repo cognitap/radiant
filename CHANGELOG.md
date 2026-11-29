@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+- Multiple Combobox focuses the textbox on tag-label clicks and keeps its corners consistent as tags wrap.
+- Combobox Storybook focuses on single, multiple, and server-filtered selection.
+- The Combobox popup matches the field corners and gives options room to animate.
+- The multiple Combobox chevron stays centered as selected tags wrap.
+
 ## 0.2.21
 
 - Tabs panels match the tab list’s corner radius and shape by default.
