@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Separator Storybook examples focus on horizontal, vertical, and decorative rules.
+
 ## 0.2.21
 
 - Tabs panels match the tab list’s corner radius and shape by default.
