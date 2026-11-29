@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.21
+
 - Tabs panels match the tab list’s corner radius and shape by default.
 - Tabs use regular-weight labels. Selected tabs and pressed buttons use a softer theme accent, with a separate keyboard focus outline.
 - Drag or swipe an overflowing tab strip to see more tabs.
