@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Separator Storybook examples focus on horizontal, vertical, and decorative rules.
+
 ## 0.2.22
 
 - Multiple Combobox focuses the textbox on tag-label clicks and keeps its corners consistent as tags wrap.
