@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- **Breaking** DateField, DatePicker and DateRangePicker previously exposed their date segments as textboxes. Query them by their localized names with the `spinbutton` role.
+- Date editors use three rounded boxes in locale order and support caret movement, segment navigation and adjustment with the arrow keys.
+- DateField Storybook shows an empty date, a French day-first date, and a Hungarian year-first date.
+
 ## 0.4.0
 
 - **Breaking** Stepper’s `step` and `indicator` parts previously styled separate elements. Both now style the marker button. Target `[data-slot~="stepper-item"]` for layout around the whole step.
