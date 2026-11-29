@@ -9,6 +9,7 @@ import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import { useField } from '../Field/Field.js'
 import { FileInput, type FileInputProps } from '../FileInput/FileInput.js'
+import { controlMetrics } from '../shared/controlStyles.js'
 import { focusWithinRingClass } from '../shared/focusStyles.js'
 
 export type DropzoneRejection = {
@@ -59,6 +60,7 @@ export function Dropzone({
   multiple,
   maxSize,
   maxFiles,
+  controlSize = 'medium',
   chooseLabel = multiple ? 'Choose files or drop them here' : 'Choose a file or drop it here',
   description,
   emptyText,
@@ -135,8 +137,10 @@ export function Dropzone({
       data-state={state}
       data-disabled={disabled ? '' : undefined}
       className={cn(
-        'relative box-border grid min-w-0 w-full gap-1 rounded-[var(--rad-control-radius,0.5rem)] [corner-shape:var(--rad-control-corner-shape,round)] border-2 border-dashed border-[var(--rad-color-border)] bg-[var(--rad-color-surface)] px-4 py-5 text-center [color:var(--rad-color-foreground)]',
-        'has-[input:enabled]:hover:bg-[var(--rad-color-neutral)] data-[state=drag-over]:border-[var(--rad-color-accent)] data-[state=drag-over]:bg-[var(--rad-color-neutral)] data-[state=rejected]:border-[var(--rad-color-invalid)] data-disabled:opacity-60 forced-colors:border-[CanvasText] forced-colors:data-[state=drag-over]:border-[Highlight]',
+        controlMetrics({ controlSize }),
+        'relative box-border grid min-w-0 w-full gap-1 rounded-[min(var(--rad-control-radius,0.5rem),calc(var(--_rad-control-height)/2))] [corner-shape:var(--rad-control-corner-shape,round)] border-2 border-dashed border-[var(--_rad-invalid-border,var(--rad-color-border))] bg-[var(--rad-color-surface)] px-4 py-5 text-center [color:var(--rad-color-foreground)]',
+        'has-[input:enabled]:hover:bg-[var(--rad-color-neutral)] data-[state=drag-over]:border-[var(--rad-color-accent)] data-[state=drag-over]:bg-[var(--rad-color-neutral)] data-disabled:opacity-60 forced-colors:border-[CanvasText] forced-colors:data-[state=drag-over]:border-[Highlight]',
+        '[&:is([data-state=rejected],:has(input[data-invalid]))]:[--_rad-invalid-border:var(--rad-color-invalid,oklch(0.56_0.19_25))] focus-within:border-solid',
         focusWithinRingClass,
         className
       )}
@@ -170,6 +174,7 @@ export function Dropzone({
       <FileInput
         {...props}
         ref={inputRef}
+        controlSize={controlSize}
         multiple={multiple}
         accept={accept}
         aria-label={ariaLabel}

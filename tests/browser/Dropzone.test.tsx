@@ -15,6 +15,7 @@ test('mixed drops retain accepted files for native submission and reset the stat
           multiple
           maxFiles={1}
           maxSize={4}
+          style={{ '--rad-control-radius': '9999px' }}
           onFilesChange={selected}
         />
       </Field>
@@ -24,6 +25,8 @@ test('mixed drops retain accepted files for native submission and reset the stat
   const form = host.querySelector('form')!
   const input = host.querySelector('input')!
   const target = host.querySelector('[data-slot="dropzone"]')!
+  const radius = getComputedStyle(target).borderTopLeftRadius
+  expect(radius).toBe('20px')
   expect(input).toHaveAccessibleName('Attachments')
   const transfer = new DataTransfer()
   transfer.items.add(new File(['ok'], 'notes.TXT'))
@@ -42,6 +45,13 @@ test('mixed drops retain accepted files for native submission and reset the stat
     )
   })
   expect(target).toHaveAttribute('data-state', 'rejected')
+  input.focus()
+  const focus = getComputedStyle(target)
+  expect(focus.outlineStyle).toBe('solid')
+  expect(focus.borderTopLeftRadius).toBe(radius)
+  expect(focus.getPropertyValue('--_rad-focus-edge-color').trim()).toBe(
+    focus.getPropertyValue('--rad-color-invalid').trim()
+  )
   expect(
     selected.mock.calls[0][0].rejected.map((entry: { reason: string }) => entry.reason)
   ).toEqual(['count', 'size', 'type'])
@@ -66,4 +76,25 @@ test('the native chooser accepts files and uses the visible prompt as its name',
   await act(async () => userEvent.upload(input, [file]))
   expect(host.querySelector('[data-slot="dropzone"]')).toHaveAttribute('data-state', 'accepted')
   expect(host.querySelector('[role="status"]')).toHaveTextContent('report.txt')
+})
+
+test('the focus outline uses the Field error color before any selection', async () => {
+  const { host } = await mount(
+    <Field
+      label="Attachments"
+      error="Choose at least one file."
+      required
+    >
+      <Dropzone />
+    </Field>
+  )
+  const input = host.querySelector('input')!
+  const target = host.querySelector('[data-slot="dropzone"]')!
+  input.focus()
+  expect(input).toHaveAttribute('aria-invalid', 'true')
+  expect(target).toHaveAttribute('data-state', 'idle')
+  const focus = getComputedStyle(target)
+  expect(focus.getPropertyValue('--_rad-focus-edge-color').trim()).toBe(
+    focus.getPropertyValue('--rad-color-invalid').trim()
+  )
 })

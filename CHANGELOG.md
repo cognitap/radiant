@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.7.2
+
+- Match Dropzone's focused border and outline to the error color for invalid fields and rejected files.
+- Keep Dropzone's corners the same size as its file feedback grows.
+
 ## 0.7.1
 
 - Stack Storybook uses one responsive action layout with orientation, spacing, and wrapping controls.
