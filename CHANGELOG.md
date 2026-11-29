@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Autocomplete Storybook shows free text with suggestions and labels that differ from the inserted value.
+
 ## 0.2.26
 
 - Simplify the Menu stories, give menu rows room to move, and close submenus when the pointer leaves the opener and panel.
