@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Accordion Storybook shows single, controlled, and multiple selection with shipping and returns.
+
 ## 0.5.7
 
 - DatePicker and DateRangePicker show an outlined calendar button outside their date editors.
