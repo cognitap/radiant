@@ -4,7 +4,7 @@ import type { ComponentProps, ReactElement } from 'react'
 import { Children, Fragment, isValidElement, type ReactNode } from 'react'
 import { callerOwnsPress, springPressClass, offPressClass } from '../../motion/pressPolicy.js'
 import { usePressHost } from '../../motion/host.js'
-import { actionVariants } from '../shared/actionStyles.js'
+import { actionSelectionInkClass, actionVariants } from '../shared/actionStyles.js'
 import type { ButtonVariant, ControlSize, Tone } from '../../presentation.js'
 import { Spinner } from '../Spinner/Spinner.js'
 import { cn } from 'cn'
@@ -159,8 +159,9 @@ export function Button({
     'data-control-size': controlSize,
     className: cn(
       actionVariants({ variant, tone, controlSize, iconOnly, fullWidth }),
+      actionSelectionInkClass,
       'max-w-full',
-      'aria-pressed:inset-ring-2 aria-pressed:inset-ring-[color:var(--rad-control-selected-border-color,currentColor)] forced-colors:aria-pressed:underline forced-colors:aria-pressed:decoration-double',
+      'aria-pressed:inset-ring-2 aria-pressed:inset-ring-[color:var(--_rad-action-selection-ink)] forced-colors:aria-pressed:underline forced-colors:aria-pressed:decoration-double',
       spatial && springPressClass,
       motionOff && !callerOwnsScale && offPressClass,
       className
