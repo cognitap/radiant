@@ -31,8 +31,6 @@ const dialogVariants = cva([
   scrollbarClass,
   'open:max-h-[min(40rem,calc(100dvh-2rem))]',
   'open:w-[min(calc(100%-2rem),var(--rad-dialog-width,32rem))]',
-  'open:gap-[var(--rad-dialog-gap,var(--rad-surface-gap,1rem))]',
-  'open:p-[var(--rad-dialog-padding,var(--rad-surface-padding,1.5rem))]',
   'rounded-[var(--rad-dialog-radius,var(--rad-surface-radius,0.75rem))]',
   '[corner-shape:var(--rad-dialog-corner-shape,var(--rad-surface-corner-shape,round))]',
   '[border-width:var(--rad-dialog-border-width,var(--rad-surface-border-width,1px))]',
@@ -286,7 +284,13 @@ export function DialogContent({
       aria-modal={family === 'alert-dialog' ? true : props['aria-modal']}
       aria-describedby={joinIds(dialog.descriptionId, props['aria-describedby'])}
       aria-labelledby={props['aria-label'] ? props['aria-labelledby'] : dialog.titleId}
-      className={cn(dialogVariants(), className)}
+      className={cn(
+        dialogVariants(),
+        dialog.modal
+          ? 'open:gap-[var(--rad-dialog-gap,var(--rad-surface-gap,1rem))] open:p-[var(--rad-dialog-padding,var(--rad-surface-padding,1.5rem))]'
+          : 'open:gap-[var(--rad-dialog-gap,var(--rad-spacing-tight,0.5rem))] open:p-[var(--rad-dialog-padding,var(--rad-spacing-group-gap,0.75rem))]',
+        className
+      )}
       data-slot={joinIds(
         'dialog-content',
         family === 'dialog' ? undefined : `${family}-content`,
@@ -371,18 +375,16 @@ export function DialogClose(props: DialogCloseProps) {
         <StandardIcon
           name="close"
           fallback={
+            // Font Awesome Free 6.7.2 by Fonticons, Inc. (https://fontawesome.com).
+            // CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Square viewport centered on the glyph.
             <svg
               aria-hidden="true"
               width="16"
               height="16"
-              viewBox="0 0 16 16"
-              fill="none"
+              viewBox="0 64 384 384"
+              fill="currentColor"
             >
-              <path
-                d="m5 5 6 6m0-6-6 6"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
+              <path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z" />
             </svg>
           }
         />
