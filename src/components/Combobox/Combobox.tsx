@@ -856,7 +856,7 @@ export function ComboboxTrigger({
       render={resolved => {
         const native = {
           ...resolved,
-          className: cn(comboboxActionClass, inWell && wellActionClass, className)
+          className: cn(comboboxActionClass, inWell && 'absolute inset-y-1 end-1 w-8', className)
         }
         return render ? render(native) : <button {...native} />
       }}
@@ -942,7 +942,7 @@ export function ComboboxClear({
       render={resolved => {
         const native = {
           ...resolved,
-          className: cn(comboboxActionClass, inWell && wellActionClass, className)
+          className: cn(comboboxActionClass, inWell && 'self-stretch px-2', className)
         }
         return render ? render(native) : <button {...native} />
       }}
@@ -1077,7 +1077,9 @@ function ComboboxResults({
         className={cn(
           'min-h-0 overflow-y-auto overscroll-contain',
           scrollbarClass,
-          !inline && 'max-h-[calc(var(--_rad-combobox-max-height,100dvh)-0.5rem)]'
+          // The scrollport needs padding of its own so it can show an option's motion.
+          !inline &&
+            'overflow-x-hidden p-[var(--_rad-combobox-content-padding)] scroll-p-[var(--_rad-combobox-content-padding)] empty:p-0'
         )}
       >
         {children ??
@@ -1088,7 +1090,7 @@ function ComboboxResults({
             />
           ))}
       </div>
-      <ComboboxStatus />
+      <ComboboxStatus className={inline ? undefined : 'shrink-0'} />
     </>
   )
 }
@@ -1255,7 +1257,6 @@ export function ComboboxTags({
 }
 
 const WellContext = createContext(false)
-const wellActionClass = 'self-stretch px-2'
 export type ComboboxControlProps = Omit<ComponentProps<'div'>, 'style'> & {
   style?: ThemeStyle
   'data-slot'?: string
@@ -1279,13 +1280,23 @@ export function ComboboxControl({ className, onPointerDown, ...props }: Combobox
           onPointerDown?.(event)
           if (
             event.defaultPrevented ||
-            event.target !== event.currentTarget ||
             event.button !== 0 ||
             !event.isPrimary ||
             !box.input ||
-            box.input.disabled
+            box.input.matches(':disabled')
           )
             return
+          const { currentTarget: well, target } = event
+          const view = well.ownerDocument.defaultView
+          if (!view || !(target instanceof view.Element)) return
+          if (target !== well) {
+            const tags = target.closest('[data-slot~="combobox-tags"]')
+            if (tags?.closest('[data-slot~="combobox-control"]') !== well) return
+            const interactive = target.closest(
+              'button,a[href],input,textarea,select,summary,label,iframe,audio[controls],video[controls],[tabindex],[contenteditable]:not([contenteditable="false"])'
+            )
+            if (interactive && tags.contains(interactive)) return
+          }
           // A pointer convenience only: the native input remains the keyboard target.
           event.preventDefault()
           box.input.focus()

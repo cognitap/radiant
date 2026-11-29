@@ -393,7 +393,12 @@ test('MultiSelect draws one field well around its chips and editor', async () =>
       new PointerEvent('pointerdown', { bubbles: true, cancelable: true, isPrimary: true })
     )
   })
-  expect(document.activeElement).toBe(well.querySelector('[data-slot~="multi-select-input"]'))
+  const input = well.querySelector<HTMLInputElement>('[data-slot~="multi-select-input"]')!
+  expect(document.activeElement).toBe(input)
+  await act(async () => input.blur())
+  await click(well.querySelector('[data-slot~="multi-select-tag"] > span')!)
+  expect(document.activeElement).toBe(input)
+  expect(button(well, 'Remove Alpha')).toBeTruthy()
 })
 test('TagsInput commits Enter, desktop/mobile separators and native Backspace/removal', async () => {
   const change = vi.fn(),
@@ -762,23 +767,39 @@ test('live root read-only changes update every multiple selection affordance and
   await render(tree(true))
   expect(host.querySelector('form')!.checkValidity()).toBe(true)
 })
-test('the open popup follows the field well when committed tags wrap it onto new rows', async () => {
+test('the popup follows the field and the chevron stays centered as selected tags wrap', async () => {
+  const theme = defineTheme({
+    id: 'round-multi-select',
+    name: 'Round MultiSelect',
+    tokens: { control: { radius: '9999px' } }
+  })
   const { host } = await mount(
-    <div style={{ width: 190 }}>
-      <Field label="Projects">
-        <MultiSelect
-          items={items}
-          defaultOpen
-        />
-      </Field>
-    </div>
+    <ThemeScope theme={theme}>
+      <div style={{ width: 190 }}>
+        <Field label="Projects">
+          <MultiSelect
+            items={items}
+            defaultOpen
+          />
+        </Field>
+      </div>
+    </ThemeScope>
   )
   const well = host.querySelector<HTMLElement>('[data-slot~="multi-select-control"]')!,
     popup = host.querySelector<HTMLElement>('[data-slot~="combobox-content"]')!
-  const before = well.getBoundingClientRect().bottom
+  const trigger = well.querySelector<HTMLButtonElement>('[data-slot~="combobox-trigger"]')!
+  const before = well.getBoundingClientRect()
+  const trailingInset = before.right - trigger.getBoundingClientRect().right
+  const singleRowHeight = well.offsetHeight
   await click(host.querySelector('[data-value="a"]')!)
   await click(host.querySelector('[data-value="b"]')!)
-  expect(well.getBoundingClientRect().bottom).toBeGreaterThan(before + 20)
+  const wrapped = well.getBoundingClientRect()
+  const triggerRect = trigger.getBoundingClientRect()
+  expect(wrapped.bottom).toBeGreaterThan(before.bottom + 20)
+  expect(triggerRect.top + triggerRect.height / 2).toBeCloseTo(wrapped.top + wrapped.height / 2, 0)
+  expect(wrapped.right - triggerRect.right).toBeCloseTo(trailingInset, 0)
+  expect(combo(host).getBoundingClientRect().right).toBeLessThanOrEqual(triggerRect.left)
+  expect(parseFloat(getComputedStyle(well).borderTopLeftRadius)).toBeCloseTo(singleRowHeight / 2)
   await act(async () => {
     await vi.waitFor(() =>
       expect(

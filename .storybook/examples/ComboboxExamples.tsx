@@ -1,15 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  Button,
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  Combobox,
-  Field,
-  type ComboboxOption
-} from '../../src/index.js'
+import { Combobox, Field, type ComboboxOption, type ComboboxProps } from '../../src/index.js'
 
 export const cityOptions: ComboboxOption[] = [
   { value: 'amsterdam', label: 'Amsterdam' },
@@ -25,54 +15,13 @@ export const cityOptions: ComboboxOption[] = [
   { value: 'vienna', label: 'Vienna' }
 ]
 
-export function ComboboxTravelExample() {
-  const [feedback, setFeedback] = useState('Your next chapter starts somewhere.')
-  return (
-    <Card className="w-[28rem] max-w-full">
-      <CardHeader>
-        <CardTitle>A change of scenery</CardTitle>
-        <CardDescription>Find a place for the next team gathering.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          className="grid gap-6"
-          onSubmit={event => {
-            event.preventDefault()
-            const data = new FormData(event.currentTarget)
-            setFeedback(`Destination saved: ${data.get('city')}.`)
-          }}
-          onReset={() => setFeedback('Destination reset.')}
-        >
-          <Field
-            label="Destination"
-            description="Search for a city, then choose a result."
-            required
-          >
-            <Combobox
-              items={cityOptions}
-              name="city"
-              defaultValue="budapest"
-            />
-          </Field>
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit">Save destination</Button>
-            <Button
-              type="reset"
-              variant="outline"
-              tone="neutral"
-            >
-              Reset
-            </Button>
-          </div>
-          <output>{feedback}</output>
-        </form>
-      </CardContent>
-    </Card>
-  )
-}
-
 /** The application owns request timing, cancellation, response ordering and the selected label. */
-export function ComboboxAsyncExample() {
+export type ComboboxExampleOptions = Pick<
+  ComboboxProps,
+  'controlSize' | 'disabled' | 'readOnly' | 'required'
+>
+
+export function ComboboxAsyncExample(options: ComboboxExampleOptions) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<ComboboxOption | undefined>(cityOptions[2])
   const [result, setResult] = useState<{
@@ -109,12 +58,13 @@ export function ComboboxAsyncExample() {
     }
   }, [query])
   return (
-    <div className="grid w-80 max-w-full gap-4">
+    <div style={{ width: 'min(24rem,100%)' }}>
       <Field
         label="City"
-        description="Search remote results. Try “error” to see a failed request."
+        description="Search for a city, or type “error” to see a failed request."
       >
         <Combobox
+          {...options}
           items={result.items}
           filter={null}
           query={query}
@@ -128,57 +78,6 @@ export function ComboboxAsyncExample() {
           errorText={result.query === query ? result.error : undefined}
         />
       </Field>
-      <p>Selected: {selected?.label ?? 'None'}</p>
     </div>
-  )
-}
-
-export function ComboboxControlledExample() {
-  const [value, setValue] = useState<string | null>('oslo')
-  return (
-    <div className="grid w-80 max-w-full gap-4">
-      <Field label="City">
-        <Combobox
-          items={cityOptions}
-          value={value}
-          onValueChange={setValue}
-        />
-      </Field>
-      <output>Selected: {value ?? 'none'}</output>
-      <Button
-        variant="ghost"
-        onClick={() => setValue(null)}
-      >
-        Clear selection
-      </Button>
-    </div>
-  )
-}
-
-export function ComboboxMultipleExample() {
-  const [feedback, setFeedback] = useState('')
-  return (
-    <form
-      className="grid w-80 max-w-full gap-4"
-      onSubmit={event => {
-        event.preventDefault()
-        const cities = new FormData(event.currentTarget).getAll('cities')
-        setFeedback(`Shortlist: ${cities.join(', ') || 'none'}.`)
-      }}
-    >
-      <Field
-        label="Shortlisted cities"
-        description="Choose every city the team would consider."
-      >
-        <Combobox
-          type="multiple"
-          items={cityOptions}
-          name="cities"
-          defaultValue={['oslo', 'rome']}
-        />
-      </Field>
-      <Button type="submit">Save shortlist</Button>
-      <output>{feedback}</output>
-    </form>
   )
 }
