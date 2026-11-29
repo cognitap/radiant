@@ -114,7 +114,9 @@ test('SSR hydration keeps real Separator/div refs, relationship IDs and independ
   expect(node.dataset.slot).toBe('separator resizable-handle')
   expect(node.getAttribute('aria-controls')).toBe(panel.current?.id)
   expect(node.getBoundingClientRect().width).toBe(12)
-  expect(getComputedStyle(node).borderInlineStartColor).toBe('rgb(255, 0, 0)')
+  const divider = getComputedStyle(node, '::before')
+  expect(divider.borderLeftColor).toBe('rgb(255, 0, 0)')
+  expect(divider.left).toBe('6px')
   await click(host.querySelector('button')!)
   await key('{Tab}')
   expect(document.activeElement).toBe(node)
@@ -124,6 +126,20 @@ test('SSR hydration keeps real Separator/div refs, relationship IDs and independ
     host.querySelector('hr:not([data-slot~="resizable-handle"])')!.hasAttribute('tabindex')
   ).toBe(false)
   expect(calls).toEqual([])
+})
+
+test('a pointer press clears keyboard focus styling while the handle keeps focus', async () => {
+  const { host } = await mount(<Sample />)
+  const node = handle(host)
+  await click(host.querySelector('button')!)
+  await key('{Tab}')
+  expect(getComputedStyle(node).outlineStyle).not.toBe('none')
+  await click(node)
+  expect(document.activeElement).toBe(node)
+  expect(getComputedStyle(node).outlineStyle).toBe('none')
+  await key('{ArrowRight}')
+  expect(size(node)).toBe(31)
+  expect(getComputedStyle(node).outlineStyle).not.toBe('none')
 })
 
 test('keyboard bounds, collapse history, physical RTL arrows and vertical orientation retain the one layout owner', async () => {

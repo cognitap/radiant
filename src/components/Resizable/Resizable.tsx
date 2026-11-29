@@ -417,6 +417,7 @@ export function ResizableHandle({
     max = ranges.at(-1)?.[1] ?? min
   const disabled = context.state.disabled || min === max,
     drag = useRef<Drag | null>(null)
+  const [focusSource, setFocusSource] = useState<'pointer' | 'keyboard'>()
   const registerHandle = context.registerHandle,
     finishGesture = context.finish
   const register = useCallback(
@@ -450,6 +451,7 @@ export function ResizableHandle({
       aria-controls={context.id + '-panel-' + encodeURIComponent(value)}
       aria-disabled={disabled || undefined}
       data-disabled={disabled ? '' : undefined}
+      data-focus-source={focusSource}
       aria-valuenow={context.state.value[index]}
       aria-valuemin={min}
       aria-valuemax={max}
@@ -458,21 +460,26 @@ export function ResizableHandle({
       data-panel={value}
       data-dragging={context.dragging === value ? '' : undefined}
       className={cn(
-        'touch-none select-none m-0 bg-[var(--rad-resizable-handle-background,transparent)] [border-color:var(--rad-resizable-handle-color,var(--rad-color-border,oklch(0.885_0.005_286)))]',
+        'relative touch-none select-none m-0 border-0 bg-[var(--rad-resizable-handle-background,transparent)]',
+        // Draw the divider independently of the hit area and its Physis background.
+        'before:pointer-events-none before:absolute before:border-0 before:[border-style:var(--rad-separator-style,var(--rad-surface-border-style,solid))] before:[border-color:var(--rad-resizable-handle-color,var(--rad-color-border,oklch(0.885_0.005_286)))] forced-colors:before:[border-color:CanvasText]',
         'hover:bg-[var(--rad-resizable-handle-hover-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))] data-dragging:bg-[var(--rad-resizable-handle-active-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))]',
         'not-aria-disabled:hover:[box-shadow:var(--rad-control-track-shadow,none)] data-dragging:[box-shadow:var(--rad-control-track-shadow,none)]',
-        'aria-disabled:cursor-not-allowed aria-disabled:bg-[var(--rad-resizable-handle-background,transparent)] forced-colors:border-[CanvasText]',
+        'aria-disabled:cursor-not-allowed aria-disabled:bg-[var(--rad-resizable-handle-background,transparent)]',
         focusRingClass,
-        'focus-visible:[--_rad-focus-color:var(--rad-resizable-focus-color)] focus-visible:[--_rad-focus-width:var(--rad-resizable-focus-width)] focus-visible:[--_rad-focus-offset:var(--rad-resizable-focus-offset,calc(0px_-_var(--_rad-focus-width,var(--rad-focus-width,2px))))] focus-visible:[--_rad-focus-style:var(--rad-resizable-focus-style)]',
+        'data-[focus-source=pointer]:focus-visible:outline-none',
+        'focus:data-[focus-source=keyboard]:[outline-width:var(--_rad-focus-width,var(--rad-focus-width,2px))] focus:data-[focus-source=keyboard]:[outline-offset:var(--_rad-focus-offset)] focus:data-[focus-source=keyboard]:[outline-style:var(--_rad-focus-style,var(--rad-focus-style,solid))] focus:data-[focus-source=keyboard]:rad-focus-edge forced-colors:focus:data-[focus-source=keyboard]:outline-[Highlight]',
+        'focus:[--_rad-focus-color:var(--rad-resizable-focus-color)] focus:[--_rad-focus-width:var(--rad-resizable-focus-width)] focus:[--_rad-focus-offset:var(--rad-resizable-focus-offset,calc(0px_-_var(--_rad-focus-width,var(--rad-focus-width,2px))))] focus:[--_rad-focus-style:var(--rad-resizable-focus-style)]',
         context.orientation === 'horizontal'
-          ? 'h-auto w-[length:var(--rad-resizable-handle-size,0.5rem)] cursor-col-resize'
-          : 'w-auto h-[length:var(--rad-resizable-handle-size,0.5rem)] cursor-row-resize',
+          ? 'h-auto w-[length:var(--rad-resizable-handle-size,0.5rem)] cursor-col-resize before:inset-y-0 before:left-1/2 before:-translate-x-1/2 before:border-l-[length:var(--rad-separator-thickness,1px)]'
+          : 'w-auto h-[length:var(--rad-resizable-handle-size,0.5rem)] cursor-row-resize before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:border-t-[length:var(--rad-separator-thickness,1px)]',
         className
       )}
       onKeyDown={event => {
         onKeyDown?.(event)
         if (event.defaultPrevented || disabled || event.altKey || event.ctrlKey || event.metaKey)
           return
+        setFocusSource('keyboard')
         if (event.key === 'Enter') {
           event.preventDefault()
           context.state.toggle(value)
@@ -508,6 +515,7 @@ export function ResizableHandle({
           token = room > 0 ? context.begin(value) : null
         if (!token) return
         event.preventDefault()
+        setFocusSource('pointer')
         event.currentTarget.focus({ preventScroll: true })
         try {
           event.currentTarget.setPointerCapture(event.pointerId)
@@ -575,6 +583,7 @@ export function ResizableHandle({
       }}
       onBlur={event => {
         onBlur?.(event)
+        setFocusSource(undefined)
         finish()
       }}
     />

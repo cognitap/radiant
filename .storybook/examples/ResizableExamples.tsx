@@ -97,28 +97,46 @@ function SizingActions({ panel, label }: { panel: string; label: string }) {
     </div>
   )
 }
-const splitItems: ResizableItem[] = [
-  { value: 'start', min: 20, max: 80 },
-  { value: 'end', min: 20, max: 80 }
-]
+const splitItems: ResizableItem[] = [{ value: 'files', min: 20, max: 80 }, { value: 'preview' }]
+const splitPanel = {
+  display: 'grid',
+  placeItems: 'center',
+  padding: '0.5rem',
+  overflowWrap: 'anywhere'
+} as const
+const splitFrame = {
+  ...layout,
+  height: '9rem',
+  maxWidth: '36rem',
+  borderRadius: 'var(--rad-dialog-radius, var(--rad-surface-radius))',
+  cornerShape: 'var(--rad-dialog-corner-shape, var(--rad-surface-corner-shape, round))',
+  background: 'var(--rad-color-surface)'
+}
+
 export function SplitPanels(options: ResizableTaskOptions) {
   return (
     <Resizable
       {...rootOptions(options)}
       items={splitItems}
       defaultValue={[50, 50]}
-      style={{ ...layout, height: '12rem', ...options.style }}
+      style={{ ...splitFrame, ...options.style }}
     >
-      <ResizablePanel value="start">
-        <div style={pane}>Start panel</div>
+      <ResizablePanel
+        value="files"
+        style={splitPanel}
+      >
+        Files
       </ResizablePanel>
       <ResizableHandle
-        value="start"
-        aria-label="Start panel"
+        value="files"
+        aria-label="Files"
         {...handleOptions(options)}
       />
-      <ResizablePanel value="end">
-        <div style={pane}>End panel</div>
+      <ResizablePanel
+        value="preview"
+        style={splitPanel}
+      >
+        Preview
       </ResizablePanel>
     </Resizable>
   )
