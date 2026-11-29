@@ -769,7 +769,7 @@ test('live root read-only changes update every multiple selection affordance and
 })
 test.each(entryPoints)('%s hides the empty editor row on blur', async (_name, Reviewers) => {
   const { host } = await mount(
-    <div style={{ width: 220 }}>
+    <div style={{ width: 220, minHeight: 240, display: 'grid', alignContent: 'center' }}>
       <Reviewers defaultValue={['a', 'b']} />
       <button type="button">Continue</button>
     </div>
@@ -789,6 +789,13 @@ test.each(entryPoints)('%s hides the empty editor row on blur', async (_name, Re
   await keys('{Shift>}{Tab}{/Shift}')
   expect(document.activeElement).toBe(input)
   expect(well.offsetHeight).toBeGreaterThan(singleRow)
+  await keys('{Tab}')
+  const remove = button(well, 'Remove Alpha')
+  await click(remove)
+  expect(remove.isConnected).toBe(false)
+  expect(document.activeElement).toBe(input)
+  await fill(input, 'alpha')
+  await keys('{ArrowDown}{Enter}')
   await fill(input, 'any')
   await keys('{ArrowDown}{Enter}')
   await keys('{Tab}')

@@ -70,4 +70,4 @@ export const comboboxWellInputClass = [
 
 // Keep the editor focusable without reserving a row beside the selected tags.
 export const comboboxWellIdleInputClass =
-  '[[data-slot~=multi-select-control]:not(:focus-within):has(>[data-slot~=multi-select-tags]:not(:empty))>&]:sr-only'
+  '[[data-slot~=multi-select-control]:has(>[data-slot~=multi-select-tags]:not(:empty))>&:not(:focus)]:sr-only'
