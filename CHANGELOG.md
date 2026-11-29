@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.5.2
+
+- HoverCard Storybook focuses on a contributor preview with a working destination link.
+
 ## 0.5.1
 
 - Tooltip uses the theme’s tight vertical spacing and group spacing horizontally.
