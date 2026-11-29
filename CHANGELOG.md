@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.29
+
 - ContextMenu Storybook focuses on file actions and a controlled menu.
 
 ## 0.2.28
