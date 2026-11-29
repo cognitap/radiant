@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.27
+
 - Autocomplete Storybook shows free text with suggestions and labels that differ from the inserted value.
 
 ## 0.2.26
