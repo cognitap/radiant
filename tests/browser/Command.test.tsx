@@ -374,6 +374,52 @@ test('consumer shortcuts are scoped to their application and registered action h
   expect(second.querySelector('h3')!.textContent).toBe('Workspace settings')
   expect(document.activeElement).toBe(second.querySelector('h3'))
 })
+test('the palette fits its corners and result rows around the search field', async () => {
+  const theme = defineTheme({
+    id: 'command-corners',
+    name: 'Command corners',
+    tokens: { control: { radius: '9999px', cornerShape: 'superellipse(1.5)' } }
+  })
+  const { host } = await mount(
+    <ThemeScope theme={theme}>
+      <Palette
+        items={items}
+        defaultOpen
+        onAction={() => {}}
+      />
+    </ThemeScope>
+  )
+  const dialog = host.querySelector('dialog')!
+  const input = host.querySelector('input')!
+  const title = dialog.querySelector('h2')!
+  const description = dialog.querySelector('[data-slot~="command-description"]')!
+  const [row, secondRow, thirdRow] = Array.from(host.querySelectorAll('[role="option"]'))
+  const [groupLabel, secondGroupLabel] = Array.from(
+    host.querySelectorAll('[data-slot="command-group-label"]')
+  )
+  const dialogStyle = getComputedStyle(dialog)
+  expect(dialogStyle.padding).toBe('12px')
+  expect(dialogStyle.gap).toBe('12px')
+  expect(dialogStyle.borderTopLeftRadius).toBe('33px')
+  expect(dialogStyle.getPropertyValue('corner-top-left-shape')).toBe('superellipse(1.5)')
+  expect(getComputedStyle(row).borderTopLeftRadius).toBe('20px')
+  expect(row.getBoundingClientRect().left).toBe(input.getBoundingClientRect().left)
+  expect(row.getBoundingClientRect().right).toBe(input.getBoundingClientRect().right)
+  const textStart = (node: Element) =>
+    node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).paddingLeft)
+  expect(textStart(title)).toBe(textStart(row))
+  expect(textStart(description)).toBe(textStart(row))
+  expect(getComputedStyle(title).paddingTop).toBe('8px')
+  const gapBetween = (first: Element, second: Element) =>
+    second.getBoundingClientRect().top - first.getBoundingClientRect().bottom
+  expect(gapBetween(description, input)).toBe(12)
+  expect(gapBetween(input, groupLabel)).toBe(12)
+  expect(gapBetween(groupLabel, row)).toBe(4)
+  expect(gapBetween(row, secondRow)).toBe(4)
+  expect(gapBetween(secondRow, secondGroupLabel)).toBe(8)
+  expect(gapBetween(secondGroupLabel, thirdRow)).toBe(4)
+})
+
 test('short modal bounds retain a full-size search and visible results with native scrolling to the close action', async () => {
   const { host } = await mount(
     <Palette
@@ -387,6 +433,7 @@ test('short modal bounds retain a full-size search and visible results with nati
     input = host.querySelector('input')!,
     list = host.querySelector<HTMLElement>('[role="listbox"]')!
   expect(getComputedStyle(dialog).overflowY).toBe('auto')
+  expect(getComputedStyle(list).padding).toBe('8px')
   expect(input.getBoundingClientRect().height).toBeGreaterThanOrEqual(39)
   expect(list.clientHeight).toBeGreaterThanOrEqual(39)
   expect(dialog.scrollHeight).toBeGreaterThan(dialog.clientHeight)

@@ -1077,11 +1077,11 @@ function ComboboxResults({
         aria-busy={box.loading || undefined}
         data-slot={componentSlot(box.multiple, !!box.textInput, 'combobox-listbox', !!box.command)}
         className={cn(
-          'min-h-0 overflow-y-auto overscroll-contain',
-          scrollbarClass,
           // The scrollport needs padding of its own so it can show an option's motion.
-          !inline &&
-            'overflow-x-hidden p-[var(--_rad-combobox-content-padding)] scroll-p-[var(--_rad-combobox-content-padding)] empty:p-0'
+          'min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain p-[var(--_rad-combobox-content-padding)] scroll-p-[var(--_rad-combobox-content-padding)] empty:p-0',
+          inline &&
+            '[&>*+*]:mt-[var(--rad-spacing-tight,0.5rem)] [&>[role=option]+[role=option]]:mt-1',
+          scrollbarClass
         )}
       >
         {children ??
@@ -1111,7 +1111,7 @@ export function ComboboxInlineContent({
       ref={contentRef}
       data-slot={joinIds('combobox-content', 'command-list', props['data-slot'])}
       className={cn(
-        'flex min-h-0 min-w-0 flex-col overflow-hidden',
+        'flex min-h-0 min-w-0 flex-col overflow-hidden [--_rad-combobox-content-padding:var(--rad-spacing-tight,0.5rem)]',
         controlMetrics({ controlSize: box.controlSize }),
         className
       )}

@@ -33,7 +33,7 @@ import { requireAccessibleName, type AccessibleName } from '../../internal/acces
 import { WithoutField } from '../Field/Field.js'
 import { Kbd, KbdGroup } from '../Kbd/Kbd.js'
 import { cn } from 'cn'
-import { itemGroupLabelClass } from '../shared/controlStyles.js'
+import { controlMetrics, itemGroupLabelClass } from '../shared/controlStyles.js'
 import { useControllableState } from '../../react/useControllableState.js'
 import type { ControlSize } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
@@ -192,20 +192,41 @@ export function CommandClose(props: CommandCloseProps) {
 }
 export function CommandContent({ className, ...props }: CommandContentProps) {
   useCommandContext()
+  const box = useCommandParts()
   return (
     <DialogContent
       {...props}
-      className={cn('open:flex open:flex-col', className)}
+      className={cn(
+        'open:flex open:flex-col',
+        controlMetrics({ controlSize: box.controlSize }),
+        '[--_rad-command-padding:var(--rad-dialog-padding,var(--rad-spacing-group-gap,0.75rem))] [--_rad-command-search-radius:min(var(--rad-combobox-radius,var(--rad-control-radius,0.5rem)),calc(var(--rad-combobox-height,var(--_rad-control-height))/2))]',
+        'open:p-[var(--_rad-command-padding)] open:gap-[var(--rad-dialog-gap,var(--rad-spacing-group-gap,0.75rem))]',
+        // Extend the search corner by the inset. Limit the extension for compact or square corners.
+        'rounded-[calc(var(--_rad-command-search-radius)_+_min(var(--_rad-command-search-radius),calc(var(--_rad-command-padding)_+_var(--rad-dialog-border-width,var(--rad-surface-border-width,1px)))))] [corner-shape:var(--rad-combobox-corner-shape,var(--rad-control-corner-shape,round))]',
+        className
+      )}
     />
   )
 }
-export function CommandTitle(props: CommandTitleProps) {
+const commandTextInset = 'px-[var(--_rad-control-padding,1rem)]'
+
+export function CommandTitle({ className, ...props }: CommandTitleProps) {
   useCommandContext()
-  return <DialogTitle {...props} />
+  return (
+    <DialogTitle
+      {...props}
+      className={cn(commandTextInset, 'pt-[var(--rad-spacing-tight,0.5rem)]', className)}
+    />
+  )
 }
-export function CommandDescription(props: CommandDescriptionProps) {
+export function CommandDescription({ className, ...props }: CommandDescriptionProps) {
   useCommandContext()
-  return <DialogDescription {...props} />
+  return (
+    <DialogDescription
+      {...props}
+      className={cn(commandTextInset, className)}
+    />
+  )
 }
 export function CommandInput({ className, ...props }: CommandInputProps) {
   useCommandContext()
@@ -234,6 +255,8 @@ export function CommandList({ children, className, ...props }: CommandListProps)
       {...props}
       className={cn(
         'min-h-[var(--_rad-control-height,2.5rem)] max-h-[min(50dvh,var(--rad-command-results-max-height,24rem))]',
+        // The scrollport extends into the inset to align rows with the search field.
+        '-m-[var(--_rad-combobox-content-padding)] [--_rad-item-radius:var(--_rad-command-search-radius)] [--_rad-item-corner-shape:var(--rad-combobox-corner-shape,var(--rad-control-corner-shape,round))]',
         className
       )}
     >
@@ -252,10 +275,11 @@ export function CommandList({ children, className, ...props }: CommandListProps)
               role="group"
               aria-label={group}
               data-slot="command-group"
+              className="grid gap-1"
             >
               <p
                 aria-hidden="true"
-                className={cn(itemGroupLabelClass, 'px-[var(--_rad-control-padding,1rem)]')}
+                className={cn(itemGroupLabelClass, commandTextInset, 'py-0')}
                 data-slot="command-group-label"
               >
                 {group}
