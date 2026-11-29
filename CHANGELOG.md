@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- ThemeScope Storybook shows nested themes and mode overrides alongside a compact preset comparison.
+
 ## 0.2.19
 
 - TagsInput focuses the textbox when you click a tag label.
