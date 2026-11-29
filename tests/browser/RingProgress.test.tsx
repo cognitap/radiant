@@ -35,9 +35,14 @@ test('hydrates native progress and meter semantics, with an accessible total for
   expect(meter.min).toBe(10)
   expect(meter.max).toBe(30)
   expect(meter.value).toBe(20)
-  expect(meter.parentElement?.querySelectorAll('[data-slot="ring-progress-segment"]')).toHaveLength(
-    2
+  const arcs = meter.parentElement!.querySelectorAll<SVGCircleElement>(
+    '[data-slot="ring-progress-segment"]'
   )
+  expect(arcs).toHaveLength(2)
+  const [, firstEnd] = arcs[0]!.dataset.radRingArc!.split(' ').map(Number)
+  const [nextStart] = arcs[1]!.dataset.radRingArc!.split(' ').map(Number)
+  expect(nextStart).toBe(30)
+  expect(firstEnd).toBeGreaterThanOrEqual(nextStart!)
   expect(host.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
 })
 
