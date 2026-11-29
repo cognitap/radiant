@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.3.5
+
 - Alert uses the theme’s normal spacing for its padding.
 - Alert Storybook shows a static notice and draft feedback with live announcements.
 
