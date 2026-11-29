@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Meter Storybook shows a storage reading and its three threshold states.
+- Meter fills the full track height in Chromium.
+
 ## 0.2.27
 
 - Autocomplete Storybook shows free text with suggestions and labels that differ from the inserted value.

@@ -4,11 +4,6 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { Button, Meter, ThemeScope, defineTheme } from '../../src/index.js'
-import {
-  ManageRecordingStorage,
-  ChooseRecorder,
-  ChooseStudyRoom
-} from '../../.storybook/examples/MeterExamples.js'
 import '../../.storybook/styles.css'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const mounted: { root: Root; host: HTMLDivElement }[] = []
@@ -37,10 +32,6 @@ afterEach(async () => {
 const click = (node: Element) =>
   act(async () => {
     await userEvent.click(node)
-  })
-const choose = (node: HTMLSelectElement, value: string) =>
-  act(async () => {
-    await userEvent.selectOptions(node, value)
   })
 test('native gauge hydrates with its label, exact ref, measured range and units', async () => {
   const ref = createRef<HTMLMeterElement>()
@@ -159,45 +150,26 @@ test('meter styles target its native host and remain isolated from Progress over
   expect(style.getPropertyValue('--_rad-meter-fill').trim()).toBe('green')
   expect(style.getPropertyValue('--rad-meter-warning-color').trim()).toBe('orange')
 })
-test('archiving and allocating actual files updates storage totals and prevents exceeding capacity', async () => {
-  const { host } = await mount(<ManageRecordingStorage />),
-    meter = host.querySelector('meter')!,
-    buttons = host.querySelectorAll('button')
-  expect(meter.value).toBe(7.2)
-  expect(meter.dataset.tone).toBe('warning')
-  await click(buttons[0]!)
-  await click(buttons[0]!)
-  expect(meter.value).toBe(8.8)
-  expect(meter.dataset.tone).toBe('danger')
-  await click(buttons[0]!)
-  expect(meter.value).toBe(9.6)
-  expect(buttons[0]?.disabled).toBe(true)
-  await click(buttons[1]!)
-  expect(meter.value).toBe(5.4)
-  expect(meter.dataset.tone).toBe('accent')
-  expect(buttons[1]?.disabled).toBe(true)
-  expect(host.querySelector('output')?.textContent).toBe('Archived interview recordings.')
-  expect(host.textContent).not.toContain('Interview recordings:')
-})
-test('recorder and room choices update meaningful measurements and record details', async () => {
-  const recorder = await mount(<ChooseRecorder />),
-    battery = recorder.host.querySelector('meter')!
-  await choose(recorder.host.querySelector('select')!, 'spare')
-  expect(battery.value).toBe(35)
-  expect(battery.dataset.tone).toBe('warning')
-  await choose(recorder.host.querySelector('select')!, 'travel')
-  expect(battery.value).toBe(10)
-  expect(battery.dataset.tone).toBe('danger')
-  expect(recorder.host.textContent).toContain('20 minutes estimated recording time')
-  const room = await mount(<ChooseStudyRoom />),
-    temperature = room.host.querySelector('meter')!
-  await choose(room.host.querySelector('select')!, 'studio')
-  expect(temperature.value).toBe(28)
-  expect(temperature.dataset.tone).toBe('warning')
-  expect(temperature.getAttribute('aria-valuetext')).toContain(
-    'outside the configured comfort band'
+test('the same gauge reflects each storage threshold as the measurement changes', async () => {
+  const tree = (value: number) => (
+    <Meter
+      aria-label="Storage used"
+      value={value}
+      max={10}
+      low={6}
+      high={8.5}
+      optimum={0}
+    />
   )
-  expect(room.host.textContent).toContain('4 seats')
+  const { host, render } = await mount(tree(3))
+  const meter = host.querySelector('meter')!
+  expect(meter.dataset.tone).toBe('accent')
+  await render(tree(7))
+  expect(meter.value).toBe(7)
+  expect(meter.dataset.tone).toBe('warning')
+  await render(tree(9))
+  expect(meter.value).toBe(9)
+  expect(meter.dataset.tone).toBe('danger')
 })
 test('forced colors retain the gauge boundary and measured value under reduced motion', async () => {
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'reduce' })
