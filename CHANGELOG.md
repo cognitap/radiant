@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.5.5
+
 - DatePicker and DateRangePicker show an outlined calendar button outside their date editors.
 - Field borders use the same resting color as neutral outline buttons.
 - DateRangePicker Storybook focuses on an empty range, presets, and Hungarian date entry.
