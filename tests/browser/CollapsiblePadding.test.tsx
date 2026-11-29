@@ -1,6 +1,7 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, test, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import {
   Accordion,
   AccordionContent,
@@ -115,3 +116,62 @@ for (const { name, render } of families) {
     })
   })
 }
+
+test('the closed border fits its trigger and the open panel includes the themed gap', async () => {
+  const host = await mount(
+    <Collapsible
+      motion="off"
+      style={{ '--rad-collapsible-gap': '18px' }}
+    >
+      <CollapsibleTrigger>Shipping</CollapsibleTrigger>
+      <CollapsibleContent>Ships in two days.</CollapsibleContent>
+    </Collapsible>
+  )
+  const root = host.querySelector('details')!
+  const trigger = host.querySelector('summary')!
+  const panel = host.querySelector('[data-slot~=collapsible-content]')!
+  const border = parseFloat(getComputedStyle(root).borderBottomWidth)
+
+  expect(root.getBoundingClientRect().bottom - trigger.getBoundingClientRect().bottom).toBeCloseTo(
+    border
+  )
+
+  await act(async () => trigger.click())
+  expect(root.open).toBe(true)
+  expect(
+    panel.getBoundingClientRect().top +
+      parseFloat(getComputedStyle(panel).paddingTop) -
+      trigger.getBoundingClientRect().bottom
+  ).toBeCloseTo(18)
+})
+
+test('the trigger keeps its hover fill and rounded corners while opening and closing', async () => {
+  const host = await mount(
+    <Collapsible
+      motion="off"
+      style={{ '--rad-collapsible-radius': '20px', '--rad-motion-color-duration': '0ms' }}
+    >
+      <CollapsibleTrigger>Shipping</CollapsibleTrigger>
+      <CollapsibleContent>Ships in two days.</CollapsibleContent>
+    </Collapsible>
+  )
+  const surface = host.querySelector('details')!
+  const trigger = host.querySelector('summary')!
+  const idle = getComputedStyle(surface).backgroundColor
+
+  await userEvent.hover(trigger)
+  const hover = getComputedStyle(trigger).backgroundColor
+  expect(hover).not.toBe('rgba(0, 0, 0, 0)')
+  expect(getComputedStyle(surface).backgroundColor).toBe(idle)
+
+  await act(async () => trigger.click())
+  expect(getComputedStyle(surface).backgroundColor).toBe(idle)
+  const style = getComputedStyle(trigger)
+  expect(style.backgroundColor).toBe(hover)
+  expect(style.borderBottomLeftRadius).toBe(style.borderTopLeftRadius)
+  expect(style.borderBottomRightRadius).toBe(style.borderTopRightRadius)
+
+  await act(async () => trigger.click())
+  expect(getComputedStyle(surface).backgroundColor).toBe(idle)
+  expect(getComputedStyle(trigger).backgroundColor).toBe(hover)
+})

@@ -1,154 +1,56 @@
 import { useId, useState } from 'react'
-import { ShipmentTracking } from '../../../.storybook/examples/ShipmentTracking.js'
-import {
-  CollapsibleSettingsExample,
-  CollapsibleHeightExample
-} from '../../../.storybook/examples/CollapsibleExamples.js'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-  type ThemeStyle
-} from '../../index.js'
-import { themes } from '../../examples/index.js'
+import { Button } from '../Button/Button.js'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './Collapsible.js'
 
-function ExclusiveGroup() {
-  const name = useId()
+function OrderNotes() {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+
   return (
-    <div
-      style={{
-        display: 'grid',
-        gap: '0.75rem',
-        width: 'min(24rem, calc(100vw - 2rem))',
-        maxWidth: '100%'
-      }}
-    >
-      <Collapsible
-        defaultOpen
-        name={name}
+    <div style={{ display: 'grid', gap: 'var(--rad-spacing-normal)', justifyItems: 'start' }}>
+      <Button
+        aria-controls={id}
+        aria-expanded={open}
+        onClick={() => setOpen(value => !value)}
       >
-        <CollapsibleTrigger>Shipping</CollapsibleTrigger>
-        <CollapsibleContent>Ships in two days.</CollapsibleContent>
-      </Collapsible>
-      <Collapsible name={name}>
-        <CollapsibleTrigger>Returns</CollapsibleTrigger>
-        <CollapsibleContent>Returns are free for 30 days.</CollapsibleContent>
+        {open ? 'Hide order notes' : 'Show order notes'}
+      </Button>
+      <Collapsible
+        id={id}
+        open={open}
+        onOpenChange={setOpen}
+      >
+        <CollapsibleTrigger>Order notes</CollapsibleTrigger>
+        <CollapsibleContent>Leave the package at the side door.</CollapsibleContent>
       </Collapsible>
     </div>
-  )
-}
-
-function NestedSections() {
-  return (
-    <Collapsible>
-      <CollapsibleTrigger>Account</CollapsibleTrigger>
-      <CollapsibleContent>
-        <Collapsible>
-          <CollapsibleTrigger>Password</CollapsibleTrigger>
-          <CollapsibleContent>Use at least 10 characters.</CollapsibleContent>
-        </Collapsible>
-      </CollapsibleContent>
-    </Collapsible>
-  )
-}
-
-function HeldOpen() {
-  const [open, setOpen] = useState(false)
-  return (
-    <Collapsible
-      onOpenChange={setOpen}
-      open={open}
-    >
-      <CollapsibleTrigger>Details</CollapsibleTrigger>
-      <CollapsibleContent>Shown only while open is true.</CollapsibleContent>
-    </Collapsible>
   )
 }
 
 const meta = {
   title: 'Components/Collapsible',
   component: Collapsible,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'A native `<details>` root with CollapsibleTrigger as `<summary>` and CollapsibleContent as its panel. Root className/style/ref target details; part props target their host elements. Slots are collapsible, collapsible-trigger and collapsible-content. open/onOpenChange control state; defaultOpen initializes it, name uses native exclusive grouping, and motion="off" turns off height and marker motion.'
-      }
-    }
-  }
+  parameters: { controls: { disable: true } },
+  decorators: [
+    Story => (
+      <div style={{ width: 'min(24rem, calc(100vw - 2rem))', maxWidth: '100%' }}>
+        <Story />
+      </div>
+    )
+  ]
 } satisfies Meta<typeof Collapsible>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj
 
 export const Default: Story = {
   render: () => (
     <Collapsible>
-      <CollapsibleTrigger>Shipping</CollapsibleTrigger>
-      <CollapsibleContent>
-        <ShipmentTracking />
-      </CollapsibleContent>
+      <CollapsibleTrigger>Shipping details</CollapsibleTrigger>
+      <CollapsibleContent>Standard delivery in two days.</CollapsibleContent>
     </Collapsible>
   )
 }
 
-export const OpenByDefault: Story = {
-  render: () => (
-    <Collapsible defaultOpen>
-      <CollapsibleTrigger>Shipping</CollapsibleTrigger>
-      <CollapsibleContent>Ships in two days.</CollapsibleContent>
-    </Collapsible>
-  )
-}
-
-export const Controlled: Story = {
-  render: () => <HeldOpen />
-}
-
-export const InsideAForm: Story = {
-  render: (_, { globals }) => (
-    <CollapsibleSettingsExample
-      theme={themes.find(theme => theme.id === globals.theme)}
-      mode={globals.mode === 'light' || globals.mode === 'dark' ? globals.mode : 'system'}
-    />
-  )
-}
-
-export const Exclusive: Story = {
-  render: () => <ExclusiveGroup />
-}
-
-export const Nested: Story = {
-  render: () => <NestedSections />
-}
-
-export const Motion: Story = {
-  render: (_, { globals }) => (
-    <CollapsibleHeightExample
-      theme={themes.find(theme => theme.id === globals.theme)}
-      mode={globals.mode === 'light' || globals.mode === 'dark' ? globals.mode : 'system'}
-    />
-  )
-}
-
-export const Customisation: Story = {
-  render: () => {
-    const local: ThemeStyle = {
-      '--rad-collapsible-trigger-padding': '0.75rem',
-      '--rad-collapsible-content-padding': '2rem'
-    }
-    return (
-      <Collapsible
-        defaultOpen
-        style={local}
-      >
-        <CollapsibleTrigger>Compact trigger, roomier content</CollapsibleTrigger>
-        <CollapsibleContent>
-          Trigger and content padding are set separately. Without them, both follow
-          --rad-collapsible-padding.
-        </CollapsibleContent>
-      </Collapsible>
-    )
-  }
-}
+export const Controlled: Story = { render: () => <OrderNotes /> }

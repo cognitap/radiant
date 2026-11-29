@@ -62,7 +62,7 @@ export function Spoiler({
     <CollapsibleRoot
       {...props}
       data-slot={joinIds('spoiler', props['data-slot'])}
-      className={cn('gap-0 [&::details-content]:row-start-1', className)}
+      className={cn('[&::details-content]:row-start-1', className)}
       open={!clipped}
       onOpenChange={state.request}
       motion={overflows === null ? 'off' : motion}

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Collapsible keeps its rounded trigger and hover color when opening and closing.
+- Closed Collapsible and Accordion panels no longer leave an empty strip beneath their triggers.
+- Collapsible Storybook shows a shipping disclosure and order notes controlled from a button.
+
 ## 0.5.4
 
 - Tour keeps the same step spacing on pages without a CSS reset.
