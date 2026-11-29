@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.25
+
 - MultiSelect Storybook shows basic selection and a controlled selection limit.
 - MultiSelect and multiple Combobox collapse the empty editor row when focus leaves the field.
 
