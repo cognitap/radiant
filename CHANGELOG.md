@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.16
+
 - Tag Storybook uses one example for removing and restoring labels.
 - Tag aligns the remove button with the outer corner and uses a centered close icon.
 
