@@ -1,7 +1,14 @@
 import { act } from 'react'
 import { expect, test, vi } from 'vitest'
 import { page } from 'vitest/browser'
-import { Cascader, Field, LocaleProvider, type TreeItem } from '../../src/index.js'
+import {
+  Cascader,
+  defineTheme,
+  Field,
+  LocaleProvider,
+  ThemeScope,
+  type TreeItem
+} from '../../src/index.js'
 import { click, key, mount, shown } from './familyHarness.js'
 
 const destinations: readonly TreeItem[] = [
@@ -80,9 +87,17 @@ test('linked listboxes keep keyboard focus and commit a leaf through a native fo
 
   await key('{ArrowRight}{ArrowDown}{ArrowRight}')
   expect(columns()).toHaveLength(3)
+  expect(columns().map(column => column.previousElementSibling?.textContent)).toEqual([
+    'Country',
+    'Region',
+    'City'
+  ])
   expect(columns()[1]).toHaveAccessibleName('Region')
+  expect(columns()[1]).toHaveAccessibleDescription('Canada')
   expect(columns()[2]).toHaveAccessibleName('City')
+  expect(columns()[2]).toHaveAccessibleDescription('Ontario')
   expect(columns()[2]).toHaveFocus()
+  expect(option('ca')).toHaveAttribute('aria-selected', 'true')
   expect(option('on')).toHaveAttribute('aria-selected', 'true')
   expect(active(columns()[2])).toBe('toronto')
   expect(change).not.toHaveBeenCalled()
@@ -248,6 +263,40 @@ test('a Cascader in a narrow panel opens wide columns past the panel on a wide v
   expect(optionPadding(popup)).not.toBe('8px')
 })
 
+test('popup follows the trigger corners and dividers reach the popup border', async () => {
+  const { host } = await mount(
+    <ThemeScope
+      theme={defineTheme({
+        id: 'cascader-corners',
+        name: 'Cascader corners',
+        tokens: {
+          control: { radius: '9999px', cornerShape: 'superellipse(1.5)' },
+          surface: { radius: '0.875rem', cornerShape: 'round' }
+        }
+      })}
+    >
+      <Cascader
+        aria-label="Destination"
+        items={destinations}
+        defaultValue="ottawa"
+        columnLabels={['Country', 'Region', 'City']}
+        className="w-60"
+      />
+    </ThemeScope>
+  )
+  const { trigger, popup, columns } = picker(host)
+  await click(trigger)
+  const popupStyle = getComputedStyle(popup)
+  expect(parseFloat(popupStyle.borderTopLeftRadius)).toBe(trigger.offsetHeight / 2)
+  expect(popupStyle.getPropertyValue('corner-top-left-shape')).toBe(
+    getComputedStyle(trigger).getPropertyValue('corner-top-left-shape')
+  )
+  const panel = popup.getBoundingClientRect()
+  const divider = columns()[0].parentElement!.getBoundingClientRect()
+  expect(divider.top - panel.top).toBeCloseTo(parseFloat(popupStyle.borderTopWidth))
+  expect(panel.bottom - divider.bottom).toBeCloseTo(parseFloat(popupStyle.borderBottomWidth))
+})
+
 test('columns compact when the viewport itself is narrow', async () => {
   const size = [innerWidth, innerHeight]
   await page.viewport(360, 800)
@@ -266,6 +315,14 @@ test('columns compact when the viewport itself is narrow', async () => {
     await expect.poll(() => popup.getBoundingClientRect().width).toBeLessThanOrEqual(360)
     fitsViewport(popup)
     expect(optionPadding(popup)).toBe('8px')
+    const viewport = popup.querySelector<HTMLElement>('[data-slot~="select-viewport"]')!
+    const current = columns()[2]!
+    const edge = viewport.getBoundingClientRect()
+    const column = current.getBoundingClientRect()
+    expect(viewport.scrollWidth).toBeGreaterThan(viewport.clientWidth)
+    expect(column.left).toBeGreaterThanOrEqual(edge.left - 1)
+    expect(column.right).toBeLessThanOrEqual(edge.right + 1)
+    expect(getComputedStyle(current).paddingInlineStart).toBe('12px')
   } finally {
     await page.viewport(size[0], size[1])
   }

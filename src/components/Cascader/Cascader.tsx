@@ -12,9 +12,10 @@ import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { Button } from '../Button/Button.js'
 import { useField, useFieldControl } from '../Field/Field.js'
+import { FontAwesomeChevronDown, StandardIcon } from '../IconProvider/IconProvider.js'
 import { SelectIcon, SelectViewport } from '../Select/Select.js'
 import { SelectPopup } from '../Select/SelectPopup.js'
-import { selectTriggerClass } from '../Select/selectStyles.js'
+import { selectPopupShapeClass, selectTriggerClass } from '../Select/selectStyles.js'
 import { controlMetrics } from '../shared/controlStyles.js'
 import { useTreeCollection } from '../Tree/Tree.js'
 import { treePath, type TreeItem, type TreeNode } from '../Tree/treeModel.js'
@@ -148,7 +149,8 @@ export function Cascader({
       '[data-slot="cascader-column"][tabindex="0"]'
     )
     if (!column?.matches(':focus')) column?.focus({ preventScroll: true })
-    const target = column?.querySelector('[data-active]') ?? column
+    column?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const target = column?.querySelector('[data-active]')
     target?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [shown, depth, cursor.value, model])
 
@@ -219,7 +221,13 @@ export function Cascader({
         >
           {pathText || selection.value || placeholder}
         </span>
-        <SelectIcon data-slot="cascader-icon" />
+        <SelectIcon data-slot="cascader-icon">
+          <StandardIcon
+            name="chevronDown"
+            className="block size-3.5"
+            fallback={<FontAwesomeChevronDown className="block size-3.5" />}
+          />
+        </SelectIcon>
       </Button>
       {trigger && (
         <SelectPopup
@@ -242,7 +250,11 @@ export function Cascader({
           position="popper"
           width="content"
           data-slot="cascader-content"
-          className={cn('[--_rad-cascader-column-width:12rem]', parts?.content?.className)}
+          className={cn(
+            selectPopupShapeClass,
+            'flex-col p-0 open:flex [--_rad-cascader-column-width:12rem] [--_rad-select-viewport-max-height:none]',
+            parts?.content?.className
+          )}
           style={parts?.content?.style}
           onKeyDown={event => {
             if (event.defaultPrevented) return
