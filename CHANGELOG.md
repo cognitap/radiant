@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.2.15
+
+- Spinner Storybook examples show loading text, a standalone indicator, sizes, pending buttons, motion off, and a replacement icon.
+
 ## 0.2.14
 
 - NativeSelect selection highlights follow the listbox corner shape and inset radius.
