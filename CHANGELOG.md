@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.30
+
 - Select popup corners match the trigger, with room for options to animate.
 - Select Storybook focuses on basic selection and grouped options.
 
