@@ -571,14 +571,22 @@ test('foreign document keyboard dismissal uses the actual owner and pending hove
   expect(changes).not.toHaveBeenCalled()
 })
 
-test('the Storybook example follows native destinations and reopens on a fresh hover', async () => {
+test('native fragment navigation moves focus and the menu reopens on a fresh hover', async () => {
   const original = location.href
   try {
     const { host } = await mount(
-      <SiteSections
-        openDelay={20}
-        closeDelay={20}
-      />,
+      <>
+        <SiteSections
+          openDelay={20}
+          closeDelay={20}
+        />
+        <p
+          id="getting-started"
+          tabIndex={-1}
+        >
+          Getting started destination
+        </p>
+      </>,
       true
     )
     const learn = trigger(host)
@@ -594,7 +602,7 @@ test('the Storybook example follows native destinations and reopens on a fresh h
     await act(async () => userEvent.hover(project))
     await pause(60)
     expect(project.getAttribute('aria-expanded')).toBe('true')
-    await act(async () => userEvent.hover(host.querySelector('a[href$="-overview"]')!))
+    await act(async () => userEvent.hover(host.querySelector('a[href="#overview"]')!))
     await pause(60)
     expect(open(host)).toBe(false)
   } finally {
