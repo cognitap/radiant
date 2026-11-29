@@ -135,7 +135,7 @@ export function NavLinkGroup({ className, 'data-slot': slot, ...props }: NavLink
       {...props}
       data-slot={joinIds('nav-link-group', slot)}
       className={cn(
-        'gap-0 rounded-none [border-width:0px] bg-transparent [box-shadow:none] [backdrop-filter:none] [&::details-content]:overflow-clip [&::details-content]:[overflow-clip-margin:0.375rem]',
+        'rounded-none [border-width:0px] bg-transparent [box-shadow:none] [backdrop-filter:none] [&::details-content]:overflow-clip [&::details-content]:[overflow-clip-margin:0.375rem]',
         className
       )}
     />
@@ -163,12 +163,7 @@ export function NavLinkGroupTrigger({
       {...native}
       data-slot={joinIds('nav-link-group-trigger', slot)}
       data-control-size={controlSize}
-      className={cn(
-        controlMetrics({ controlSize }),
-        itemClass,
-        '[details[open]>&]:rounded-b-[var(--rad-nav-link-radius,var(--rad-control-radius,0.5rem))]',
-        className
-      )}
+      className={cn(controlMetrics({ controlSize }), itemClass, className)}
     >
       <Content {...{ icon, description, parts, children }} />
     </CollapsibleTrigger>
