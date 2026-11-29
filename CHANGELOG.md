@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.23
+
 - Separator Storybook examples focus on horizontal, vertical, and decorative rules.
 
 ## 0.2.22
