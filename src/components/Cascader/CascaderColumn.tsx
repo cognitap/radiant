@@ -7,6 +7,7 @@ import { cn } from 'cn'
 import { matchSelectText, moveSelectFocus } from '../../internal/select.js'
 import { useLocaleMatcher } from '../../react/useLocale.js'
 import type { PartStyle } from '../../presentation.js'
+import { FontAwesomeChevronDown, StandardIcon } from '../IconProvider/IconProvider.js'
 import { selectItemClass } from '../Select/selectStyles.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 import type { TreeNode } from '../Tree/treeModel.js'
@@ -101,11 +102,19 @@ export function CascaderColumn({
   }
 
   return (
-    <div className="@container/cascader-column [contain-intrinsic-inline-size:var(--_rad-cascader-column-width)] w-[length:var(--_rad-cascader-column-width)] min-w-28 flex-1 border-e border-[var(--rad-color-border)] last:border-e-0">
+    <div className="@container/cascader-column [contain-intrinsic-inline-size:var(--_rad-cascader-column-width)] w-[length:var(--_rad-cascader-column-width)] min-w-32 flex-1 border-e border-[var(--rad-color-border)] last:border-e-0">
+      {heading && label && (
+        <span
+          id={id + '-parent'}
+          hidden
+        >
+          {label}
+        </span>
+      )}
       {heading && (
         <div
           id={id + '-heading'}
-          className="px-2 py-1.5 text-xs font-semibold [color:var(--rad-color-muted-foreground)] @min-[10rem]/cascader-column:px-3"
+          className="px-[calc(0.75rem_+_var(--_rad-control-padding,1rem))] pt-3 text-xs leading-none font-semibold [color:var(--rad-color-muted-foreground)] @max-[10rem]/cascader-column:px-5"
         >
           {heading}
         </div>
@@ -115,11 +124,12 @@ export function CascaderColumn({
         tabIndex={focused ? 0 : -1}
         aria-label={heading ? undefined : label}
         aria-labelledby={heading ? id + '-heading' : labelledBy}
+        aria-describedby={heading && label ? id + '-parent' : undefined}
         aria-activedescendant={activeId}
         aria-busy={pending || undefined}
         data-slot="cascader-column"
         className={cn(
-          'group/cascader max-h-[min(18rem,calc(100dvh-4rem))] overflow-y-auto overscroll-contain px-1 focus:outline-none',
+          'group/cascader max-h-[min(18rem,calc(100dvh-4rem))] overflow-y-auto overscroll-contain p-3 scroll-p-3 focus:outline-none',
           scrollbarClass,
           part?.className
         )}
@@ -154,6 +164,7 @@ export function CascaderColumn({
                 data-active={item.value === active?.value ? '' : undefined}
                 className={cn(
                   selectItemClass,
+                  'data-selected:font-semibold data-selected:not-focus:[background:var(--rad-control-selected-background,var(--rad-color-neutral))] forced-colors:data-selected:underline',
                   '@max-[10rem]/cascader-column:gap-1 @max-[10rem]/cascader-column:px-2 not-data-disabled:cursor-pointer not-data-disabled:hover:bg-[var(--rad-color-neutral)] group-focus-visible/cascader:data-active:outline-2 group-focus-visible/cascader:data-active:outline-solid group-focus-visible/cascader:data-active:outline-offset-[-2px] group-focus-visible/cascader:data-active:rad-focus-edge group-focus-visible/cascader:forced-colors:data-active:outline-[Highlight]'
                 )}
               >
@@ -169,9 +180,15 @@ export function CascaderColumn({
                 {branch && (
                   <span
                     aria-hidden="true"
-                    className="shrink-0 rtl:rotate-180"
+                    className="grid size-3.5 shrink-0 place-items-center"
                   >
-                    ›
+                    <StandardIcon
+                      name="chevronRight"
+                      className="size-full rtl:rotate-180"
+                      fallback={
+                        <FontAwesomeChevronDown className="size-full -rotate-90 rtl:rotate-90" />
+                      }
+                    />
                   </span>
                 )}
               </div>
