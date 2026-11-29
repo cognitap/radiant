@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.22
+
 - Multiple Combobox focuses the textbox on tag-label clicks and keeps its corners consistent as tags wrap.
 - Combobox Storybook focuses on single, multiple, and server-filtered selection.
 - The Combobox popup matches the field corners and gives options room to animate.
