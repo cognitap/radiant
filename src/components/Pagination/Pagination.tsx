@@ -10,6 +10,8 @@ import { cn } from 'cn'
 import { joinIds } from '../../internal/ids.js'
 import { requireAccessibleName, type AccessibleName } from '../../internal/accessibleName.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
+import type { ControlSize } from '../../presentation.js'
+import { actionVariants } from '../shared/actionStyles.js'
 type Part<Host extends 'nav' | 'ol' | 'li' | 'span'> = Omit<
   ComponentProps<Host>,
   'style' | 'role'
@@ -24,10 +26,12 @@ export type PaginationNextProps = PaginationPreviousProps
 export type PaginationButtonProps = DistributiveOmit<ButtonProps, 'aria-current' | 'role'> & {
   current?: boolean
 }
-export type PaginationUnavailableProps = Omit<Part<'span'>, 'aria-disabled' | 'tabIndex'>
+export type PaginationUnavailableProps = Omit<Part<'span'>, 'aria-disabled' | 'tabIndex'> & {
+  controlSize?: ControlSize
+}
 export type PaginationEllipsisProps = Omit<Part<'span'>, 'aria-hidden' | 'tabIndex'>
 const itemClass =
-  'min-w-[var(--rad-pagination-item-min-width,2rem)] rounded-[var(--rad-pagination-radius,var(--rad-control-radius,0.5rem))]'
+  'min-w-[var(--rad-pagination-item-min-width,2rem)] rounded-[var(--rad-pagination-radius,var(--rad-control-radius,0.5rem))] tabular-nums'
 export function Pagination({ className, ...props }: PaginationProps) {
   requireAccessibleName('Pagination', props)
   const nativeProps = { ...props, role: undefined }
@@ -122,7 +126,11 @@ export function PaginationButton({
     />
   )
 }
-export function PaginationUnavailable({ className, ...props }: PaginationUnavailableProps) {
+export function PaginationUnavailable({
+  controlSize = 'medium',
+  className,
+  ...props
+}: PaginationUnavailableProps) {
   const nativeProps = { ...props, role: undefined, tabIndex: undefined }
   return (
     <span
@@ -130,8 +138,9 @@ export function PaginationUnavailable({ className, ...props }: PaginationUnavail
       aria-disabled="true"
       data-slot={joinIds('pagination-unavailable', props['data-slot'])}
       className={cn(
+        actionVariants({ variant: 'ghost', tone: 'neutral', controlSize }),
         itemClass,
-        'inline-flex items-center justify-center px-2 py-1 [color:var(--rad-color-muted-foreground)] font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)] text-[length:var(--rad-typography-roles-ui-body-size,0.875rem)] leading-[var(--rad-typography-roles-ui-body-line-height,1.5)]',
+        'pointer-events-none cursor-default opacity-[var(--rad-button-disabled-opacity,var(--rad-state-disabled-opacity,0.5))] forced-colors:border-[GrayText] forced-colors:text-[GrayText] forced-colors:opacity-100',
         className
       )}
     />

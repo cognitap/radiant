@@ -7,6 +7,7 @@ import {
   PaginationList,
   PaginationItem,
   PaginationLink,
+  PaginationPrevious,
   PaginationNext,
   PaginationButton,
   PaginationUnavailable,
@@ -210,5 +211,32 @@ test('page links and buttons default to the medium control size shared with Butt
   for (const page of [link!, button!]) {
     expect(page.dataset.controlSize).toBe('medium')
     expect(page.getBoundingClientRect().height).toBe(reference!.getBoundingClientRect().height)
+  }
+})
+
+test('unavailable boundaries keep the same space as links at each control size', async () => {
+  const { host } = await mount(
+    <Pagination aria-label="Pagination">
+      <PaginationList>
+        {(['small', 'medium', 'large'] as const).map(controlSize => (
+          <PaginationItem key={controlSize}>
+            <PaginationPrevious
+              controlSize={controlSize}
+              href="#previous"
+            />
+            <PaginationUnavailable controlSize={controlSize}>Previous</PaginationUnavailable>
+          </PaginationItem>
+        ))}
+      </PaginationList>
+    </Pagination>
+  )
+  for (const item of host.querySelectorAll('li')) {
+    const link = item.querySelector('a')!.getBoundingClientRect()
+    const unavailable = item.querySelector('span')!
+    const bounds = unavailable.getBoundingClientRect()
+    expect(bounds.width).toBe(link.width)
+    expect(bounds.height).toBe(link.height)
+    expect(unavailable.getAttribute('aria-disabled')).toBe('true')
+    expect(unavailable.tabIndex).toBe(-1)
   }
 })

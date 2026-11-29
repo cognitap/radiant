@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Pagination,
@@ -11,142 +11,60 @@ import {
   PaginationUnavailable,
   PaginationEllipsis
 } from '../../index.js'
+
 const meta = {
   title: 'Components/Pagination',
-  component: Pagination,
-  args: { 'aria-label': 'Pagination' },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Named native navigation with URL links or application-owned action buttons. Current page is explicit; unavailable URL boundaries are text, while actions use native disabled buttons. Apps own page labels, routing, page counts, data and focus after content changes. No router or fetching engine is included.'
-      }
-    }
-  }
+  component: Pagination
 } satisfies Meta<typeof Pagination>
+
 export default meta
-type Story = StoryObj<typeof meta>
-export const Default: Story = {
-  render: () => (
-    <Pagination aria-label="Pagination">
-      <PaginationList>
-        <PaginationItem>
-          <PaginationPrevious href="?page=1" />
-        </PaginationItem>
-        {[1, 2, 3].map(page => (
-          <PaginationItem key={page}>
-            <PaginationLink
-              href={`?page=${page}`}
-              current={page === 2}
-              aria-label={`Page ${page}`}
-            >
-              {page}
-            </PaginationLink>
-          </PaginationItem>
-        ))}
-        <PaginationItem>
-          <PaginationNext href="?page=3" />
-        </PaginationItem>
-      </PaginationList>
-    </Pagination>
-  )
-}
-export const FirstAndLastPages: Story = {
-  render: () => (
-    <div style={{ display: 'grid', gap: '1rem' }}>
-      <Pagination aria-label="Search result pages, first page">
-        <PaginationList>
-          <PaginationItem>
-            <PaginationUnavailable>Previous</PaginationUnavailable>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink
-              href="?page=1"
-              current
-              aria-label="Page 1"
-            >
-              1
-            </PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationEllipsis />
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink
-              href="?page=10"
-              aria-label="Page 10"
-            >
-              10
-            </PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationNext href="?page=2" />
-          </PaginationItem>
-        </PaginationList>
-      </Pagination>
-      <Pagination aria-label="Search result pages, last page">
-        <PaginationList>
-          <PaginationItem>
-            <PaginationPrevious href="?page=9" />
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink
-              href="?page=1"
-              aria-label="Page 1"
-            >
-              1
-            </PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationEllipsis />
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink
-              href="?page=10"
-              current
-              aria-label="Page 10"
-            >
-              10
-            </PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationUnavailable>Next</PaginationUnavailable>
-          </PaginationItem>
-        </PaginationList>
-      </Pagination>
-    </div>
-  )
-}
-function ClientSideExample() {
+type Story = StoryObj
+
+const pages = [1, 2, 3]
+
+function LocalPages() {
   const [page, setPage] = useState(1)
+  const numbered = useRef<(HTMLButtonElement | null)[]>([])
+  const lastPage = pages.length
+
+  function step(next: number) {
+    setPage(next)
+    if (next === 1 || next === lastPage) numbered.current[next]?.focus()
+  }
+
   return (
-    <div>
-      <p>Showing page {page} of 3</p>
-      <Pagination aria-label="Local record pages">
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <output>
+        Page {page} of {lastPage}
+      </output>
+      <Pagination aria-label="Result pages">
         <PaginationList>
           <PaginationItem>
             <PaginationButton
               disabled={page === 1}
-              onClick={() => setPage(page - 1)}
+              onClick={() => step(page - 1)}
             >
               Previous
             </PaginationButton>
           </PaginationItem>
-          {[1, 2, 3].map(n => (
-            <PaginationItem key={n}>
+          {pages.map(number => (
+            <PaginationItem key={number}>
               <PaginationButton
-                current={page === n}
-                aria-label={`Page ${n}`}
-                onClick={() => setPage(n)}
+                ref={button => {
+                  numbered.current[number] = button
+                }}
+                current={page === number}
+                aria-label={`Page ${number}`}
+                onClick={() => setPage(number)}
               >
-                {n}
+                {number}
               </PaginationButton>
             </PaginationItem>
           ))}
           <PaginationItem>
             <PaginationButton
-              disabled={page === 3}
-              onClick={() => setPage(page + 1)}
+              disabled={page === lastPage}
+              onClick={() => step(page + 1)}
             >
               Next
             </PaginationButton>
@@ -156,72 +74,83 @@ function ClientSideExample() {
     </div>
   )
 }
-export const ClientSidePages: Story = { render: () => <ClientSideExample /> }
-export const SharedControlSizes: Story = {
-  render: () => (
-    <div style={{ display: 'grid', gap: '1rem' }}>
-      {(['small', 'medium', 'large'] as const).map(controlSize => (
-        <Pagination
-          key={controlSize}
-          aria-label={`${controlSize} pages`}
-        >
-          <PaginationList>
-            <PaginationItem>
-              <PaginationPrevious
-                href="?page=1"
-                controlSize={controlSize}
-              />
-            </PaginationItem>
-            {[1, 2, 3].map(page => (
-              <PaginationItem key={page}>
-                <PaginationLink
-                  href={`?page=${page}`}
-                  controlSize={controlSize}
-                  current={page === 2}
-                  aria-label={`Page ${page}`}
-                >
-                  {page}
-                </PaginationLink>
-              </PaginationItem>
-            ))}
-            <PaginationItem>
-              <PaginationNext
-                href="?page=3"
-                controlSize={controlSize}
-              />
-            </PaginationItem>
-          </PaginationList>
-        </Pagination>
-      ))}
-    </div>
+
+function LinkedPages() {
+  const prefix = `${useId()}-page-`
+  const [page, setPage] = useState(1)
+  const lastPage = 8
+  const nearby = [...new Set([1, page - 1, page, page + 1, lastPage])].filter(
+    number => number >= 1 && number <= lastPage
   )
-}
-export const Customisation: Story = {
-  render: () => (
-    <Pagination
-      aria-label="Pagination"
-      style={{
-        width: '14rem',
-        '--rad-pagination-gap': '.75rem',
-        '--rad-pagination-radius': '999px',
-        '--rad-pagination-item-min-width': '2.5rem'
-      }}
-    >
+  const shown = nearby.flatMap((number, index) => {
+    const previous = nearby[index - 1] ?? number
+    return number - previous === 2 ? [previous + 1, number] : [number]
+  })
+
+  useEffect(() => {
+    function readPage() {
+      const hash = window.location.hash
+      const next = hash.startsWith(`#${prefix}`) ? Number(hash.slice(prefix.length + 1)) : 1
+      setPage(Number.isInteger(next) && next >= 1 && next <= lastPage ? next : 1)
+    }
+
+    readPage()
+    window.addEventListener('hashchange', readPage)
+    return () => window.removeEventListener('hashchange', readPage)
+  }, [prefix])
+
+  return (
+    <Pagination aria-label="Result page links">
       <PaginationList>
-        {[1, 2, 3].map(page => (
-          <PaginationItem key={page}>
-            <PaginationLink
-              href={`?page=${page}`}
-              controlSize="large"
-              variant={page === 2 ? 'outline' : 'soft'}
-              current={page === 2}
-              aria-label={`Page ${page}`}
-            >
-              {page}
-            </PaginationLink>
-          </PaginationItem>
+        <PaginationItem>
+          {page === 1 ? (
+            <PaginationUnavailable>Previous</PaginationUnavailable>
+          ) : (
+            <PaginationPrevious href={`#${prefix}${page - 1}`} />
+          )}
+        </PaginationItem>
+        {shown.map((number, index) => (
+          <Fragment key={number}>
+            {number - (shown[index - 1] ?? number) > 1 && (
+              <PaginationItem>
+                <PaginationEllipsis>
+                  {/* Font Awesome Free 6.7.2 by Fonticons, Inc. (https://fontawesome.com), CC BY 4.0. */}
+                  <svg
+                    viewBox="0 0 448 512"
+                    width="16"
+                    height="16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M8 256a56 56 0 1 1 112 0A56 56 0 1 1 8 256zm160 0a56 56 0 1 1 112 0 56 56 0 1 1 -112 0zm216-56a56 56 0 1 1 0 112 56 56 0 1 1 0-112z" />
+                  </svg>
+                </PaginationEllipsis>
+              </PaginationItem>
+            )}
+            <PaginationItem>
+              <PaginationLink
+                id={`${prefix}${number}`}
+                href={`#${prefix}${number}`}
+                current={page === number}
+                aria-label={`Page ${number}`}
+              >
+                {number}
+              </PaginationLink>
+            </PaginationItem>
+          </Fragment>
         ))}
+        <PaginationItem>
+          {page === lastPage ? (
+            <PaginationUnavailable>Next</PaginationUnavailable>
+          ) : (
+            <PaginationNext href={`#${prefix}${page + 1}`} />
+          )}
+        </PaginationItem>
       </PaginationList>
     </Pagination>
   )
 }
+
+export const Default: Story = { render: () => <LocalPages /> }
+export const PageLinks: Story = { render: () => <LinkedPages /> }
