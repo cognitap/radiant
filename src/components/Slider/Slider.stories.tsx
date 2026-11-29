@@ -1,127 +1,56 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Field, Slider } from '../../index.js'
-import {
-  SliderControlledExample,
-  SliderSettingsExample,
-  SliderSizeComparison,
-  SliderStepsExample
-} from '../../../.storybook/examples/SliderExamples.js'
+import { useState } from 'react'
+import { Field, Slider, type SliderProps } from '../../index.js'
+
+type SliderExampleProps = Pick<
+  SliderProps,
+  'orientation' | 'controlSize' | 'step' | 'snapOnRelease'
+>
+
+function SliderExample(args: SliderExampleProps) {
+  const [volume, setVolume] = useState(40)
+  const displayed = Math.round(volume * 10) / 10
+  return (
+    <Field
+      style={{ width: '100%', maxWidth: '24rem' }}
+      label={
+        <span style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+          {args.orientation === 'vertical' ? 'Microphone gain' : 'Volume'}
+          <span
+            aria-hidden="true"
+            style={{ fontVariantNumeric: 'tabular-nums' }}
+          >
+            {displayed}%
+          </span>
+        </span>
+      }
+    >
+      <Slider
+        {...args}
+        min={0}
+        max={100}
+        value={volume}
+        onValueChange={setVolume}
+        aria-valuetext={`${displayed} percent`}
+      />
+    </Field>
+  )
+}
 
 const meta = {
   title: 'Components/Slider',
-  component: Slider,
-  args: { 'aria-label': 'Volume', defaultValue: 40, min: 0, max: 100, step: 5 },
+  component: SliderExample,
+  args: { controlSize: 'medium', step: 5, snapOnRelease: true },
   argTypes: {
     controlSize: { control: 'inline-radio', options: ['small', 'medium', 'large'] },
-    orientation: { control: 'inline-radio', options: ['horizontal', 'vertical'] }
+    step: { control: 'inline-radio', options: [5, 'any'] }
   },
-  parameters: {
-    layout: 'padded',
-    docs: {
-      description: {
-        component:
-          'Single-thumb numeric adjustment using a native range input. Field supplies its label, ID, help, error and inherited disabled state. Choose defaultValue or numeric value with onValueChange(value: number); native onChange still receives the event. Pointer input, bounds, step and form payloads use the range input. Horizontal arrow keys follow visual direction in RTL. Native reset restores uncontrolled defaults; controlled values reset in the form owner. Vertical sliders increase bottom to top. aria-valuetext supplies application-owned formatting. Root className/style/ref reach the input; components.slider styles the track and thumb independently. Range always has a value, so required and readOnly do not apply.'
-      }
-    }
-  }
-} satisfies Meta<typeof Slider>
+  parameters: { layout: 'padded' }
+} satisfies Meta<typeof SliderExample>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-export const WithField: Story = {
-  args: { 'aria-label': undefined },
-  render: args => (
-    <Field
-      label="Notification volume"
-      description="Choose a comfortable level."
-      error="Lower the volume to continue."
-    >
-      <Slider
-        {...args}
-        name="volume"
-      />
-    </Field>
-  )
-}
-export const Controlled: Story = {
-  parameters: { controls: { disable: true } },
-  render: () => <SliderControlledExample />
-}
-export const Steps: Story = {
-  parameters: { controls: { disable: true } },
-  render: () => <SliderStepsExample />
-}
-export const States: Story = {
-  render: () => (
-    <div style={{ display: 'grid', gap: '1.5rem', maxWidth: '32rem' }}>
-      <Field label="Volume">
-        <Slider defaultValue={50} />
-      </Field>
-      <Field
-        label="Unavailable volume"
-        disabled
-      >
-        <Slider defaultValue={30} />
-      </Field>
-      <Field
-        label="Output level"
-        error="Lower the level to avoid clipping."
-      >
-        <Slider defaultValue={90} />
-      </Field>
-    </div>
-  )
-}
-export const Vertical: Story = {
-  render: () => (
-    <Field
-      label="Microphone gain"
-      description="Higher values are at the top."
-    >
-      <Slider
-        name="gain"
-        defaultValue={40}
-        orientation="vertical"
-      />
-    </Field>
-  )
-}
-export const RightToLeft: Story = {
-  render: () => (
-    <div
-      dir="rtl"
-      style={{ maxWidth: '32rem' }}
-    >
-      <Field label="مستوى الصوت">
-        <Slider
-          name="volume"
-          defaultValue={40}
-        />
-      </Field>
-    </div>
-  )
-}
-export const Customisation: Story = {
-  args: {
-    style: {
-      '--rad-slider-track-size': '.5rem',
-      '--rad-slider-track-radius': '999px',
-      '--rad-slider-thumb-width': '.75rem',
-      '--rad-slider-thumb-height': '1.75rem',
-      '--rad-slider-thumb-radius': '.25rem',
-      '--rad-slider-thumb-border-width': '2px',
-      '--rad-slider-thumb-border-style': 'double',
-      '--rad-slider-thumb-shadow': '0 2px 4px #0003'
-    }
-  }
-}
-export const ListeningPreferences: Story = {
-  parameters: { controls: { disable: true } },
-  render: () => <SliderSettingsExample />
-}
-export const SharedControlSizes: Story = {
-  parameters: { controls: { disable: true } },
-  render: () => <SliderSizeComparison />
-}
+export const Vertical: Story = { args: { orientation: 'vertical' } }
+export const Continuous: Story = { args: { step: 'any' } }
