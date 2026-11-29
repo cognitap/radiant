@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.5.1
+
 - Tooltip uses the theme’s tight vertical spacing and group spacing horizontally.
 - Initially open tooltips appear in WebKit even when their trigger still needs layout at mount.
 - Tooltip Storybook shows a save action and an icon button.
