@@ -28,6 +28,16 @@ export const selectContentClass = [
   'outline-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]'
 ].join(' ')
 
+/** Select owns these styles while TreeSelect keeps the shared popup defaults. */
+export const selectListContentClass = [
+  '[--_rad-select-popup-radius:var(--rad-select-content-radius,min(var(--rad-select-radius,var(--rad-control-radius,0.5rem)),calc(var(--rad-select-height,var(--_rad-control-height))/2)))] rounded-[var(--_rad-select-popup-radius)]',
+  '[--_rad-item-corner-shape:var(--rad-select-corner-shape,var(--rad-control-corner-shape,round))] [corner-shape:var(--_rad-item-corner-shape)]',
+  '[--_rad-select-popup-padding:var(--rad-select-content-padding,0.75rem)] p-[var(--_rad-select-popup-padding)] [--_rad-item-radius:calc(var(--_rad-select-popup-radius)-min(var(--_rad-select-popup-padding),var(--_rad-select-popup-radius)/2))]',
+  // Put the clearance inside the overflow boundary to keep the option motion visible.
+  'flex-col open:has-[>[data-slot~=select-viewport]]:flex has-[>[data-slot~=select-viewport]]:overflow-visible has-[>[data-slot~=select-viewport]]:p-0',
+  'has-[>[data-slot~=select-viewport]]:[--_rad-select-viewport-padding:var(--_rad-select-popup-padding)] has-[>[data-slot~=select-viewport]]:[--_rad-select-viewport-max-height:none]'
+].join(' ')
+
 export const selectItemClass = [
   'relative flex min-w-0 cursor-default select-none items-center gap-2 break-words rounded-[var(--rad-select-item-radius,var(--_rad-item-radius,var(--rad-control-radius,0.5rem)))] [corner-shape:var(--_rad-item-corner-shape,var(--rad-control-corner-shape,round))]',
   'min-h-[var(--_rad-control-height,2.5rem)] px-[var(--_rad-control-padding,1rem)] py-2 outline-none',
