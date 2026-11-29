@@ -115,12 +115,13 @@ test('Sharp 3D paints one themed track while both slider inputs own pointer and 
   expect(fill.style.insetInlineEnd).toBe('25%')
   const thumbs = [...host.querySelectorAll<HTMLInputElement>('input[type=range]')]
   for (const thumb of thumbs) {
-    expect(getComputedStyle(thumb).getPropertyValue('--_rad-slider-track-border').trim()).toBe(
-      '0px'
-    )
+    const style = getComputedStyle(thumb)
+    expect(style.getPropertyValue('--_rad-slider-track-border').trim()).toBe('0px')
+    expect(style.getPropertyValue('--_rad-slider-thumb-motion').trim()).toBe('1')
     expect(thumb.className).not.toMatch(/slider-runnable-track\]:\[box-shadow:/)
   }
   thumbs[0].focus()
   await key('{ArrowRight}')
+  expect(getComputedStyle(thumbs[0]).outlineStyle).toBe('none')
   expect(fill.style.insetInlineStart).toBe('26%')
 })

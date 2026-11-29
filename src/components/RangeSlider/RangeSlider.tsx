@@ -10,7 +10,7 @@ import { useControllableState } from '../../react/useControllableState.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import { useField, useFieldControl, WithoutField } from '../Field/Field.js'
-import { SliderControl } from '../Slider/Slider.js'
+import { SliderControl, sliderTrackVariables } from '../Slider/Slider.js'
 import { controlMetrics } from '../shared/controlStyles.js'
 
 export type RangeSliderValue = readonly [lower: number, upper: number]
@@ -46,8 +46,8 @@ const thumbClass = [
   'pointer-events-none absolute inset-0 w-full',
   '[&::-webkit-slider-thumb]:pointer-events-auto [&::-moz-range-thumb]:pointer-events-auto',
   'focus-visible:z-10 focus-visible:outline-none',
-  'focus-visible:[&::-webkit-slider-thumb]:outline-2 focus-visible:[&::-webkit-slider-thumb]:outline-solid focus-visible:[&::-webkit-slider-thumb]:outline-offset-0 focus-visible:[&::-webkit-slider-thumb]:rad-focus-edge',
-  'focus-visible:[&::-moz-range-thumb]:outline-2 focus-visible:[&::-moz-range-thumb]:outline-solid focus-visible:[&::-moz-range-thumb]:outline-offset-0 focus-visible:[&::-moz-range-thumb]:rad-focus-edge',
+  'focus-visible:[&::-webkit-slider-thumb]:outline-[length:var(--_rad-focus-width,var(--rad-focus-width,2px))] focus-visible:[&::-webkit-slider-thumb]:[outline-style:var(--_rad-focus-style,var(--rad-focus-style,solid))] focus-visible:[&::-webkit-slider-thumb]:outline-offset-[var(--_rad-focus-offset,var(--rad-focus-offset,0px))] focus-visible:[&::-webkit-slider-thumb]:rad-focus-edge',
+  'focus-visible:[&::-moz-range-thumb]:outline-[length:var(--_rad-focus-width,var(--rad-focus-width,2px))] focus-visible:[&::-moz-range-thumb]:[outline-style:var(--_rad-focus-style,var(--rad-focus-style,solid))] focus-visible:[&::-moz-range-thumb]:outline-offset-[var(--_rad-focus-offset,var(--rad-focus-offset,0px))] focus-visible:[&::-moz-range-thumb]:rad-focus-edge',
   'forced-colors:[&::-webkit-slider-thumb]:bg-[ButtonText] forced-colors:[&::-moz-range-thumb]:bg-[ButtonText]',
   'forced-colors:focus-visible:[&::-webkit-slider-thumb]:outline-[Highlight] forced-colors:focus-visible:[&::-moz-range-thumb]:outline-[Highlight]'
 ].join(' ')
@@ -181,10 +181,10 @@ export function RangeSlider({
       data-invalid={control['data-invalid']}
       className={cn(
         'relative m-0 border-0 p-0 h-[var(--rad-slider-height,var(--_rad-control-height))] w-[var(--rad-slider-length,100%)] min-w-0',
-        '[--_rad-range-track:var(--rad-slider-track-color,var(--rad-control-track-background,var(--rad-color-border)))]',
+        sliderTrackVariables,
         '[--_rad-range-fill:var(--rad-slider-thumb-color,var(--rad-color-accent))]',
-        'data-invalid:[--_rad-range-track:var(--rad-slider-invalid-track,var(--rad-color-invalid))]',
-        'data-disabled:[--_rad-range-track:var(--rad-slider-disabled-track,var(--rad-color-disabled-border))] data-disabled:[--_rad-range-fill:var(--rad-slider-disabled-thumb,var(--rad-color-muted-foreground))]',
+        'data-invalid:[--_rad-slider-track:var(--rad-slider-invalid-track,var(--rad-color-invalid))]',
+        'data-disabled:[--_rad-slider-track:var(--rad-slider-disabled-track,var(--rad-color-disabled-border))] data-disabled:[--_rad-range-fill:var(--rad-slider-disabled-thumb,var(--rad-color-muted-foreground))]',
         controlMetrics({ controlSize }),
         className
       )}
@@ -194,9 +194,9 @@ export function RangeSlider({
         aria-hidden="true"
         data-slot="range-slider-track"
         className={cn(
-          'pointer-events-none absolute inset-y-0 my-auto box-border h-[var(--rad-slider-track-size,0.375rem)] [inset-inline:calc(var(--rad-slider-thumb-width,var(--rad-slider-thumb-size,var(--_rad-control-indicator-size)))/2)]',
-          'rounded-[min(var(--rad-slider-track-radius,var(--rad-control-radius,0.5rem)),calc(var(--rad-slider-track-size,0.375rem)/2))] [corner-shape:var(--rad-slider-corner-shape,var(--rad-control-corner-shape,round))]',
-          'bg-[var(--_rad-range-track)] [border:var(--rad-control-track-border-width,0px)_var(--rad-control-border-style,solid)_var(--rad-color-border)] [box-shadow:var(--rad-control-track-shadow,none)]',
+          'pointer-events-none absolute inset-y-0 my-auto box-border h-[var(--_rad-slider-track-size)] [inset-inline:calc(var(--rad-slider-thumb-width,var(--rad-slider-thumb-size,var(--_rad-control-indicator-size)))/2)]',
+          'rounded-[var(--_rad-slider-track-radius)] [corner-shape:var(--_rad-slider-corner-shape)]',
+          'bg-[var(--_rad-slider-track)] [border:var(--rad-control-track-border-width,0px)_var(--rad-control-border-style,solid)_var(--rad-color-border)] [box-shadow:var(--rad-control-track-shadow,none)]',
           'forced-colors:[forced-color-adjust:none] forced-colors:bg-[CanvasText]',
           parts?.track?.className
         )}
@@ -205,7 +205,7 @@ export function RangeSlider({
         <span
           data-slot="range-slider-range"
           className={cn(
-            'absolute inset-y-0 rounded-[inherit] bg-[var(--_rad-range-fill)] forced-colors:bg-[Highlight]',
+            'absolute inset-y-0 rounded-[inherit] [corner-shape:inherit] bg-[var(--_rad-range-fill)] forced-colors:bg-[Highlight]',
             parts?.range?.className
           )}
           style={{
