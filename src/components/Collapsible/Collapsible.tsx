@@ -19,7 +19,7 @@ const colorMotionClass =
 const collapsibleVariants = cva([
   colorMotionClass,
   'font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)] tracking-[var(--rad-typography-roles-ui-body-letter-spacing,-0.011em)] text-[length:var(--rad-typography-roles-ui-body-size,0.875rem)] font-[number:var(--rad-typography-roles-ui-body-weight,400)] leading-[var(--rad-typography-roles-ui-body-line-height,1.5)]',
-  'group box-border grid w-full min-w-0 gap-[var(--rad-collapsible-gap,var(--rad-surface-gap,1rem))] text-start antialiased',
+  'group box-border grid w-full min-w-0 text-start antialiased',
   'rounded-[var(--rad-collapsible-radius,var(--rad-surface-radius,0.75rem))]',
   '[corner-shape:var(--rad-collapsible-corner-shape,var(--rad-surface-corner-shape,round))]',
   '[border-width:var(--rad-collapsible-border-width,var(--rad-surface-border-width,1px))]',
@@ -43,11 +43,11 @@ const collapsibleVariants = cva([
 const collapsibleTriggerVariants = cva([
   colorMotionClass,
   'font-[family-name:var(--rad-typography-roles-ui-label-family,system-ui,sans-serif)] text-[length:var(--rad-typography-roles-ui-label-size,0.875rem)] font-[number:var(--rad-typography-roles-ui-label-weight,550)] leading-[var(--rad-typography-roles-ui-label-line-height,1.4)] tracking-[var(--rad-typography-roles-ui-label-letter-spacing,0em)]',
-  'box-border flex w-full min-w-0 cursor-pointer break-words items-center gap-[var(--rad-collapsible-gap,var(--rad-surface-gap,1rem))]',
+  'box-border flex w-full min-w-0 cursor-pointer select-none break-words items-center gap-[var(--rad-collapsible-gap,var(--rad-surface-gap,1rem))]',
   'list-none p-[var(--rad-collapsible-trigger-padding,var(--rad-collapsible-padding,var(--rad-surface-padding,1.5rem)))]',
   '[&::-webkit-details-marker]:hidden [&::marker]:content-none',
   'rounded-[max(0px,calc(var(--rad-collapsible-radius,var(--rad-surface-radius,0.75rem))-var(--rad-collapsible-border-width,var(--rad-surface-border-width,1px))))]',
-  '[corner-shape:var(--rad-collapsible-corner-shape,var(--rad-surface-corner-shape,round))] [details[open]>&]:rounded-b-none',
+  '[corner-shape:var(--rad-collapsible-corner-shape,var(--rad-surface-corner-shape,round))]',
   'hover:bg-[color-mix(in_oklch,var(--rad-color-foreground,oklch(0.21_0.006_286))_4%,transparent)]',
   focusRingClass,
   'focus-visible:[--_rad-focus-color:var(--rad-collapsible-focus-color)] focus-visible:[--_rad-focus-width:var(--rad-collapsible-focus-width)] focus-visible:[--_rad-focus-offset:var(--rad-collapsible-focus-offset)] focus-visible:[--_rad-focus-style:var(--rad-collapsible-focus-style)]',
@@ -63,7 +63,8 @@ const collapsibleMarkerVariants = cva([
 
 const collapsibleContentVariants = cva([
   colorMotionClass,
-  'min-w-0 px-[var(--rad-collapsible-content-padding,var(--rad-collapsible-padding,var(--rad-surface-padding,1.5rem)))] pb-[var(--rad-collapsible-content-padding,var(--rad-collapsible-padding,var(--rad-surface-padding,1.5rem)))]',
+  // Include the gap in the height that collapses, so it disappears with the panel.
+  'min-w-0 pt-[var(--rad-collapsible-gap,var(--rad-surface-gap,1rem))] px-[var(--rad-collapsible-content-padding,var(--rad-collapsible-padding,var(--rad-surface-padding,1.5rem)))] pb-[var(--rad-collapsible-content-padding,var(--rad-collapsible-padding,var(--rad-surface-padding,1.5rem)))]',
   '[color:var(--rad-collapsible-content-color,var(--rad-color-foreground,oklch(0.21_0.006_286)))]',
   'text-[length:var(--rad-collapsible-content-size,var(--rad-typography-roles-ui-body-size,0.875rem))]',
   'forced-colors:text-[CanvasText]'
