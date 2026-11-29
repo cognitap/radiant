@@ -134,6 +134,41 @@ test('keyboard skips disabled actions, never executes merely on highlight and ne
   await click(host.querySelector('button')!)
   expect(input.value).toBe('Create')
 })
+test('a query highlights its first enabled match, follows the matches and Enter runs it', async () => {
+  const action = vi.fn()
+  const { host } = await mount(
+    <Palette
+      items={[
+        items[1]!,
+        items[0]!,
+        items[2]!,
+        { value: 'rename', label: 'Rename project', group: 'Projects' }
+      ]}
+      onAction={action}
+    />
+  )
+  await click(host.querySelector('button')!)
+  const input = host.querySelector('input')!
+  const highlighted = () => host.querySelector('[role="option"][aria-selected="true"]')
+  expect(input.getAttribute('aria-activedescendant')).toBeNull()
+  expect(highlighted()).toBeNull()
+  await fill(input, 'project')
+  expect(highlighted()!.getAttribute('data-value')).toBe('new')
+  expect(input.getAttribute('aria-activedescendant')).toBe(highlighted()!.id)
+  expect(highlighted()!.hasAttribute('data-highlighted')).toBe(true)
+  await key('{ArrowDown}')
+  expect(highlighted()!.getAttribute('data-value')).toBe('rename')
+  await fill(input, 'settings')
+  expect(highlighted()!.getAttribute('data-value')).toBe('settings')
+  await fill(input, 'delete')
+  expect(highlighted()).toBeNull()
+  expect(input.getAttribute('aria-activedescendant')).toBeNull()
+  await key('{Enter}')
+  expect(action).not.toHaveBeenCalled()
+  await fill(input, 'ren')
+  await key('{Enter}')
+  expect(action).toHaveBeenCalledExactlyOnceWith('rename')
+})
 test('controlled owners may refuse actions closing, query requests and native Escape; prop sync remains silent', async () => {
   const action = vi.fn(),
     query = vi.fn(),
