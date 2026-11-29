@@ -460,7 +460,7 @@ export function ResizableHandle({
       data-panel={value}
       data-dragging={context.dragging === value ? '' : undefined}
       className={cn(
-        'relative touch-none select-none m-0 bg-[var(--rad-resizable-handle-background,transparent)]',
+        'relative touch-none select-none m-0 border-0 bg-[var(--rad-resizable-handle-background,transparent)]',
         // Draw the divider independently of the hit area and its Physis background.
         'before:pointer-events-none before:absolute before:border-0 before:[border-style:var(--rad-separator-style,var(--rad-surface-border-style,solid))] before:[border-color:var(--rad-resizable-handle-color,var(--rad-color-border,oklch(0.885_0.005_286)))] forced-colors:before:[border-color:CanvasText]',
         'hover:bg-[var(--rad-resizable-handle-hover-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))] data-dragging:bg-[var(--rad-resizable-handle-active-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))]',
@@ -471,8 +471,8 @@ export function ResizableHandle({
         'focus:data-[focus-source=keyboard]:[outline-width:var(--_rad-focus-width,var(--rad-focus-width,2px))] focus:data-[focus-source=keyboard]:[outline-offset:var(--_rad-focus-offset)] focus:data-[focus-source=keyboard]:[outline-style:var(--_rad-focus-style,var(--rad-focus-style,solid))] focus:data-[focus-source=keyboard]:rad-focus-edge forced-colors:focus:data-[focus-source=keyboard]:outline-[Highlight]',
         'focus:[--_rad-focus-color:var(--rad-resizable-focus-color)] focus:[--_rad-focus-width:var(--rad-resizable-focus-width)] focus:[--_rad-focus-offset:var(--rad-resizable-focus-offset,calc(0px_-_var(--_rad-focus-width,var(--rad-focus-width,2px))))] focus:[--_rad-focus-style:var(--rad-resizable-focus-style)]',
         context.orientation === 'horizontal'
-          ? 'h-auto w-[length:var(--rad-resizable-handle-size,0.5rem)] border-s-0 cursor-col-resize before:inset-y-0 before:left-1/2 before:-translate-x-1/2 before:border-l-[length:var(--rad-separator-thickness,1px)]'
-          : 'w-auto h-[length:var(--rad-resizable-handle-size,0.5rem)] border-t-0 cursor-row-resize before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:border-t-[length:var(--rad-separator-thickness,1px)]',
+          ? 'h-auto w-[length:var(--rad-resizable-handle-size,0.5rem)] cursor-col-resize before:inset-y-0 before:left-1/2 before:-translate-x-1/2 before:border-l-[length:var(--rad-separator-thickness,1px)]'
+          : 'w-auto h-[length:var(--rad-resizable-handle-size,0.5rem)] cursor-row-resize before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:border-t-[length:var(--rad-separator-thickness,1px)]',
         className
       )}
       onKeyDown={event => {
