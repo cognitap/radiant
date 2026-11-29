@@ -9,8 +9,8 @@ import { useControllableState } from '../../react/useControllableState.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { Button } from '../Button/Button.js'
+import { FontAwesomeCheck } from '../IconProvider/IconProvider.js'
 import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
-import { focusRingClass } from '../shared/focusStyles.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 
 export type StepperStep = {
@@ -62,7 +62,7 @@ export type StepperProps = Omit<
   }
 
 const markerClass =
-  'box-border grid size-[var(--_rad-control-height)] shrink-0 place-items-center [border-width:var(--rad-control-border-width,1px)] [border-style:var(--rad-control-border-style,solid)] [border-color:var(--_rad-control-border)] rounded-[var(--rad-control-radius,0.5rem)] [corner-shape:var(--rad-control-corner-shape,round)] bg-[var(--rad-control-field-background,var(--rad-color-surface))] font-semibold tabular-nums forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]'
+  'z-10 size-[var(--_rad-control-height)] min-h-0 p-0 [--_btn-bg:var(--rad-control-field-background,var(--rad-color-surface))] [--_btn-edge:var(--_rad-control-border)] [--_btn-fg:var(--rad-color-foreground)] font-semibold tabular-nums disabled:cursor-default disabled:opacity-100 forced-colors:[--_btn-bg:Canvas] forced-colors:[--_btn-edge:CanvasText] forced-colors:[--_btn-fg:CanvasText]'
 
 function hasText(content: ReactNode) {
   return content != null && typeof content !== 'boolean' && content !== ''
@@ -148,7 +148,9 @@ export function Stepper({
               : current
                 ? 'current'
                 : 'upcoming'
+          const buttonId = id + '-step-' + index
           const labelId = id + '-label-' + index
+          const numberId = !completed && !error ? buttonId + '-number' : undefined
           const statusId = id + '-status-' + index
           const descriptionId = hasText(step.description) ? id + '-description-' + index : undefined
           const errorId = error ? id + '-error-' + index : undefined
@@ -161,10 +163,10 @@ export function Stepper({
               data-current={current ? '' : undefined}
               data-completed={completed ? '' : undefined}
               className={cn(
-                'relative min-w-0',
+                'relative grid min-w-0 content-start gap-y-1',
                 horizontal
-                  ? 'min-w-22 flex-1'
-                  : 'min-h-[calc(var(--_rad-control-height)_+_1rem)] ps-[calc(var(--_rad-control-height)_+_0.75rem)] pb-4'
+                  ? 'min-w-22 flex-1 justify-items-center'
+                  : 'grid-cols-[var(--_rad-control-height)_minmax(0,1fr)] gap-x-3 pb-4'
               )}
             >
               {index < steps.length - 1 && (
@@ -173,9 +175,10 @@ export function Stepper({
                   data-slot="stepper-connector"
                   className={cn(
                     'pointer-events-none absolute [background:var(--rad-color-border)] forced-colors:[background:CanvasText]',
+                    // Join the centers so the markers cover the ends throughout a press.
                     horizontal
-                      ? 'start-[calc(50%_+_var(--_rad-control-height)/2_+_0.375rem)] top-[calc(0.125rem_+_var(--_rad-control-height)/2)] h-px w-[calc(100%_-_var(--_rad-control-height)_-_0.75rem)]'
-                      : 'start-[calc(0.25rem_+_var(--_rad-control-height)/2)] top-[calc(var(--_rad-control-height)_+_0.5rem)] bottom-0 w-px',
+                      ? 'start-1/2 top-[calc(var(--_rad-control-height)/2_-_0.5px)] h-px w-full'
+                      : 'start-[calc(var(--_rad-control-height)/2_-_0.5px)] top-[calc(var(--_rad-control-height)/2)] bottom-[calc(var(--_rad-control-height)/-2)] w-px',
                     completed &&
                       '[background:var(--rad-control-selected-border-color,var(--rad-color-accent))]',
                     parts?.connector?.className
@@ -184,6 +187,7 @@ export function Stepper({
                 />
               )}
               <Button
+                id={buttonId}
                 type="button"
                 variant="ghost"
                 tone="neutral"
@@ -191,83 +195,77 @@ export function Stepper({
                 disabled={blocked}
                 motion="off"
                 aria-current={current ? 'step' : undefined}
-                aria-labelledby={labelId}
+                aria-labelledby={joinIds(labelId, numberId)}
                 aria-describedby={joinIds(
                   status === 'current' ? undefined : statusId,
                   descriptionId,
                   errorId
                 )}
-                data-slot="stepper-step"
+                data-slot="stepper-step stepper-indicator"
                 data-state={status}
                 data-current={current ? '' : undefined}
                 data-completed={completed ? '' : undefined}
-                style={parts?.step?.style}
-                render={resolved => (
-                  <button
-                    {...resolved}
-                    className={cn(
-                      'relative flex w-full min-w-0 [&>span]:min-w-0 rounded-[var(--rad-control-radius,0.5rem)] [corner-shape:var(--rad-control-corner-shape,round)] bg-transparent px-1 text-inherit enabled:cursor-pointer enabled:hover:[&_[data-slot=stepper-label]]:underline disabled:cursor-default',
-                      horizontal
-                        ? 'justify-center pt-[calc(var(--_rad-control-height)_+_0.625rem)] text-center'
-                        : "pt-0.5 text-start before:absolute before:end-[calc(100%_+_0.5rem)] before:top-0.5 before:size-[var(--_rad-control-height)] before:content-['']",
-                      focusRingClass,
-                      parts?.step?.className
-                    )}
-                  />
+                className={cn(
+                  markerClass,
+                  completed &&
+                    '[--_btn-bg:var(--rad-control-selected-background,var(--rad-color-neutral))] [--_btn-edge:var(--rad-control-selected-border-color,var(--rad-color-accent))] [--_btn-fg:var(--rad-control-selected-foreground,var(--rad-color-foreground))]',
+                  current &&
+                    '[--_btn-bg:var(--rad-color-accent)] [--_btn-edge:var(--rad-color-accent)] [--_btn-fg:var(--rad-color-accent-foreground)] forced-colors:[forced-color-adjust:none] forced-colors:[--_btn-bg:Highlight] forced-colors:[--_btn-edge:Highlight] forced-colors:[--_btn-fg:HighlightText]',
+                  error &&
+                    (current
+                      ? '[--_btn-bg:var(--rad-color-danger)] [--_btn-edge:var(--rad-color-danger)] [--_btn-fg:var(--rad-color-danger-foreground)]'
+                      : '[--_btn-edge:var(--rad-color-invalid)] [--_btn-fg:var(--rad-color-invalid)]'),
+                  blocked &&
+                    !current &&
+                    !completed &&
+                    !error &&
+                    '[--_btn-edge:var(--rad-color-border)] [--_btn-fg:var(--rad-color-muted-foreground)]',
+                  parts?.indicator?.className,
+                  parts?.step?.className
                 )}
+                style={{ ...parts?.indicator?.style, ...parts?.step?.style }}
                 onClick={() => selection.request(step.value)}
               >
                 <span
+                  id={numberId}
+                  aria-hidden={numberId ? undefined : true}
+                >
+                  {error ? (
+                    '!'
+                  ) : completed ? (
+                    <FontAwesomeCheck className="size-[1em]" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+              </Button>
+              <div
+                className={cn(
+                  'grid min-w-0 gap-0.5 [overflow-wrap:anywhere]',
+                  horizontal ? 'px-1 text-center' : 'pt-0.5'
+                )}
+              >
+                <label
                   id={labelId}
+                  htmlFor={buttonId}
                   data-slot="stepper-label"
                   className={cn(
-                    'min-w-0 font-semibold [overflow-wrap:anywhere]',
+                    'min-w-0 font-semibold',
+                    blocked
+                      ? !current && '[color:var(--rad-color-muted-foreground)]'
+                      : 'cursor-pointer',
                     parts?.label?.className
                   )}
                   style={parts?.label?.style}
                 >
                   {step.label}
-                </span>
-              </Button>
-              <span
-                aria-hidden="true"
-                data-slot="stepper-indicator"
-                className={cn(
-                  markerClass,
-                  'pointer-events-none absolute top-0.5',
-                  horizontal ? 'left-1/2 -translate-x-1/2' : 'start-1',
-                  completed &&
-                    'border-[color:var(--rad-control-selected-border-color,var(--rad-color-accent))] bg-[var(--rad-control-selected-background,var(--rad-color-neutral))] [color:var(--rad-control-selected-foreground,var(--rad-color-foreground))]',
-                  current &&
-                    'border-[color:var(--rad-color-accent)] bg-[var(--rad-color-accent)] [color:var(--rad-color-accent-foreground)] forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]',
-                  error &&
-                    'border-[color:var(--rad-color-invalid)] bg-[var(--rad-control-field-background,var(--rad-color-surface))] [color:var(--rad-color-invalid)] forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]',
-                  parts?.indicator?.className
-                )}
-                style={parts?.indicator?.style}
-              >
-                {error ? '!' : completed && !current ? '✓' : index + 1}
-              </span>
-              <div
-                className={cn(
-                  'grid min-w-0 gap-0.5 px-1 pt-0.5 [overflow-wrap:anywhere]',
-                  horizontal && 'text-center'
-                )}
-              >
+                </label>
                 <span
                   id={statusId}
                   data-slot="stepper-status"
-                  className={cn(
-                    'text-xs [color:var(--rad-color-muted-foreground)]',
-                    current && !error && 'font-medium [color:var(--rad-color-foreground)]',
-                    error && 'font-semibold [color:var(--rad-color-invalid)]',
-                    parts?.status?.className
-                  )}
+                  className={cn('sr-only', parts?.status?.className)}
                   style={parts?.status?.style}
                 >
-                  {current && status !== 'current' && (
-                    <span aria-hidden="true">{statusLabels?.current || statusText.current} · </span>
-                  )}
                   {statusLabels?.[status] || statusText[status]}
                 </span>
                 {descriptionId && (

@@ -578,13 +578,15 @@ test('disclosures, hierarchy, menus, navigation, stepper and timeline mirror arr
   expectRtlOrder(stepItems[0]!, stepItems[1]!)
   expectRtlOrder(stepItems[1]!, stepItems[2]!)
   const stepIndicator0 = stepItems[0]!.querySelector<HTMLElement>(
-    '[data-slot="stepper-indicator"]'
+    '[data-slot~="stepper-indicator"]'
   )!
   const stepConnector0 = stepItems[0]!.querySelector<HTMLElement>(
     '[data-slot="stepper-connector"]'
   )!
-  expect(stepConnector0.getBoundingClientRect().right).toBeLessThanOrEqual(
-    stepIndicator0.getBoundingClientRect().left + 1
+  const markerBounds = stepIndicator0.getBoundingClientRect()
+  expect(stepConnector0.getBoundingClientRect().right).toBeCloseTo(
+    markerBounds.left + markerBounds.width / 2,
+    1
   )
 
   const timelineIndicator = host.querySelector<HTMLElement>('[data-slot="timeline-indicator"]')!
