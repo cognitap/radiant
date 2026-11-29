@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.37
+
 - Avatar Storybook focuses on the image and its fallback.
 
 ## 0.2.36
