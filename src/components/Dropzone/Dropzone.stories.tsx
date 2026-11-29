@@ -1,57 +1,40 @@
-import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Field } from '../Field/Field.js'
-import { Progress } from '../Progress/Progress.js'
 import { Dropzone } from './Dropzone.js'
 
 const meta = {
   title: 'Components/Dropzone',
   component: Dropzone,
   args: {
-    description: 'Choose or drop images.',
-    accept: 'image/*',
-    multiple: true,
-    className: 'max-w-sm'
-  }
+    accept: '.pdf,.txt',
+    maxSize: 5_000_000,
+    description: 'PDF or text, up to 5 MB.'
+  },
+  render: args => (
+    <div className="w-[min(24rem,calc(100vw-2rem))] max-w-full">
+      <Dropzone {...args} />
+    </div>
+  )
 } satisfies Meta<typeof Dropzone>
 export default meta
 type Story = StoryObj<typeof meta>
+
 export const Default: Story = {}
+
 export const WithField: Story = {
-  render: () => (
+  args: {
+    name: 'attachments',
+    multiple: true,
+    maxFiles: 3,
+    description: 'Up to 3 PDF or text files, 5 MB each.'
+  },
+  render: args => (
     <Field
-      className="w-full max-w-sm"
-      label="Expense receipt"
+      className="w-[min(24rem,calc(100vw-2rem))] max-w-full grid-cols-1"
+      label="Attachments"
       required
     >
-      <Dropzone
-        name="receipt"
-        accept="image/*,.pdf"
-        maxSize={5_000_000}
-        description="Image or PDF, up to 5 MB."
-      />
+      <Dropzone {...args} />
     </Field>
   )
 }
-function PrepareAttachments() {
-  const [selection, setSelection] = useState(0)
-  return (
-    <div className="grid w-full max-w-sm gap-3">
-      <Dropzone
-        accept=".txt"
-        multiple
-        maxFiles={3}
-        description="Up to three text files."
-        onFilesChange={result => setSelection(result.accepted.length)}
-      />
-      {selection > 0 && (
-        <Progress
-          aria-label="Attachments ready"
-          value={selection}
-          max={3}
-        />
-      )}
-    </div>
-  )
-}
-export const PrepareMessageAttachments: Story = { render: () => <PrepareAttachments /> }
