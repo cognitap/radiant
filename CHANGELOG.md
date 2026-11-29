@@ -6,6 +6,7 @@
 
 - MultiSelect Storybook shows basic selection and a controlled selection limit.
 - MultiSelect and multiple Combobox collapse the empty editor row when focus leaves the field.
+- Progress Storybook focuses on known progress, indeterminate progress, and custom value text.
 
 ## 0.2.24
 
