@@ -73,8 +73,8 @@ export function Indicator({
             ? '[inset-inline-end:var(--_rad-indicator-inset)] translate-x-1/2 [&:dir(rtl)]:-translate-x-1/2'
             : '[inset-inline-start:var(--_rad-indicator-inset)] -translate-x-1/2 [&:dir(rtl)]:translate-x-1/2',
           dot
-            ? 'size-2.5 p-0 bg-[var(--_action-color)] forced-colors:bg-[Highlight]'
-            : 'min-w-5 px-1 py-0 whitespace-nowrap text-xs tabular-nums',
+            ? 'size-2.5 rounded-[var(--rad-badge-radius,min(var(--rad-control-radius,0.5rem),50%))] p-0 bg-[var(--_action-color)] forced-colors:bg-[Highlight]'
+            : 'min-w-5 rounded-[var(--rad-badge-radius,min(var(--rad-control-radius,0.5rem),calc(0.5lh_+_var(--rad-badge-border-width,var(--rad-control-border-width,1px)))))] px-1 py-0 whitespace-nowrap text-xs tabular-nums',
           parts?.marker?.className
         )}
         style={{ '--_rad-indicator-inset': `${-offset}px`, ...parts?.marker?.style }}
