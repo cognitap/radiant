@@ -316,8 +316,11 @@ export function ComboboxRoot(
     : (item: ComboboxOption) => matches(textMode ? completionText(item) : textOf(item))
   const visible = loading || errorText ? [] : filter === null ? items : items.filter(filterItem)
   const enabled = visible.filter(item => !item.disabled)
-  const activeValue = isOpen && enabled.some(item => item.value === active) ? active : null
-  if (active !== null && activeValue === null) highlight(null)
+  const chosen = isOpen && enabled.some(item => item.value === active) ? active : null
+  if (active !== null && chosen === null) highlight(null)
+  // A palette search offers its first match, so Enter runs it without arrowing.
+  const activeValue =
+    chosen ?? (isOpen && command && search.value.trim() ? (enabled[0]?.value ?? null) : null)
   const text =
     textMode || command
       ? search.value

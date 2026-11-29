@@ -191,7 +191,7 @@ test('controlled owners may refuse actions closing, query requests and native Es
   expect(query).toHaveBeenCalledExactlyOnceWith('request')
   expect(input.value).toBe('owned')
   await key('{ArrowDown}{Enter}')
-  expect(action).toHaveBeenCalledExactlyOnceWith('new')
+  expect(action).toHaveBeenCalledExactlyOnceWith('settings')
   expect(open).toHaveBeenCalledExactlyOnceWith(false)
   expect(dialog.open).toBe(true)
   await key('{Escape}')
@@ -203,7 +203,7 @@ test('controlled owners may refuse actions closing, query requests and native Es
   expect(dialog.open).toBe(false)
   await render(tree('synchronized', true))
   expect(input.value).toBe('synchronized')
-  expect(host.querySelector('[aria-selected="true"]')).toBeNull()
+  expect(host.querySelector('[aria-selected="true"]')!.getAttribute('data-value')).toBe('new')
 })
 test('native cancel policy, caller cancellation and disabled pointer activation remain authoritative', async () => {
   const action = vi.fn(),
