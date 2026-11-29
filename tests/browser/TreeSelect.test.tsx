@@ -206,3 +206,41 @@ test('virtual selection opens with the selected item in view and keeps the DOM w
   await key('{Home}{Enter}')
   expect(trigger).toHaveAccessibleName('Entry Entry 0')
 })
+
+test('a wrapped trigger and its popup share corners and leave clearance around the tree', async () => {
+  const { host } = await mount(
+    <div
+      style={
+        {
+          width: 180,
+          '--rad-control-radius': '9999px'
+        } as import('../../src/themes/defineTheme.js').ThemeStyle
+      }
+    >
+      <TreeSelect
+        aria-label="Files to export"
+        items={files}
+        type="multiple"
+        defaultValue={['draft', 'final', 'notes']}
+      />
+    </div>
+  )
+  const { trigger, popup, tree } = picker(host)
+  await click(trigger)
+  const viewport = tree.closest<HTMLElement>('[data-slot~="select-viewport"]')!
+  const chevron = trigger.querySelector<HTMLElement>('[data-slot~="tree-select-icon"]')!
+  const triggerStyle = getComputedStyle(trigger)
+  const popupStyle = getComputedStyle(popup)
+  const frame = trigger.getBoundingClientRect()
+  const tagFrames = Array.from(trigger.querySelectorAll('[data-slot~="tree-select-tag"]'), tag =>
+    tag.getBoundingClientRect()
+  )
+  const inset = parseFloat(triggerStyle.paddingTop) + parseFloat(triggerStyle.borderTopWidth)
+  expect(trigger.offsetHeight).toBeGreaterThan(40)
+  expect(popupStyle.borderTopLeftRadius).toBe(triggerStyle.borderTopLeftRadius)
+  expect(popupStyle.overflowY).toBe('visible')
+  expect(getComputedStyle(viewport).paddingLeft).toBe('12px')
+  expect(Math.min(...tagFrames.map(tag => tag.left)) - frame.left).toBeCloseTo(inset, 1)
+  expect(frame.bottom - Math.max(...tagFrames.map(tag => tag.bottom))).toBeCloseTo(inset, 1)
+  expect(frame.right - chevron.getBoundingClientRect().right).toBeCloseTo(inset, 1)
+})

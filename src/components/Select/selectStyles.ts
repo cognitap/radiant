@@ -28,7 +28,7 @@ export const selectContentClass = [
   'outline-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]'
 ].join(' ')
 
-/** Select owns these styles while TreeSelect keeps the shared popup defaults. */
+/** Select and TreeSelect share the trigger shape and clearance around moving rows. */
 export const selectListContentClass = [
   '[--_rad-select-popup-radius:var(--rad-select-content-radius,min(var(--rad-select-radius,var(--rad-control-radius,0.5rem)),calc(var(--rad-select-height,var(--_rad-control-height))/2)))] rounded-[var(--_rad-select-popup-radius)]',
   '[--_rad-item-corner-shape:var(--rad-select-corner-shape,var(--rad-control-corner-shape,round))] [corner-shape:var(--_rad-item-corner-shape)]',

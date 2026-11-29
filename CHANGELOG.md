@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- TreeSelect matches the trigger and popup corners, leaves room for row motion, and keeps even padding around selected paths as they wrap.
+- TreeSelect Storybook focuses on a single choice, multiple checkboxes, and a virtual archive.
+
 ## 0.2.35
 
 - Dialog Storybook focuses on a simple modal, a controlled form, and nonmodal and nested dialogs.
