@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.7.1
+
 - Stack Storybook uses one responsive action layout with orientation, spacing, and wrapping controls.
 
 ## 0.7.0
