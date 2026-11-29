@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.7.3
+
 - Command highlights the first enabled match while a search has text, so Enter runs it without arrowing first.
 
 ## 0.7.2
