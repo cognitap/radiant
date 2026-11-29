@@ -522,7 +522,7 @@ export function MenuSeparator({ className, ...props }: MenuSeparatorProps) {
       data-slot={joinIds('menu-separator', props['data-slot'])}
       className={cn(
         props.orientation !== 'vertical' &&
-          'w-auto max-w-none -mx-[var(--_rad-menu-padding,0px)] my-[var(--rad-separator-spacing,max(0px,calc(var(--_rad-menu-padding,0.25rem)_-_var(--spacing,0.25rem))))]',
+          'w-auto max-w-none -mx-[var(--_rad-menu-padding,0px)] my-[var(--rad-separator-spacing,max(0px,calc(var(--_rad-menu-padding,0.25rem)_-_0.25rem)))]',
         className
       )}
     />
