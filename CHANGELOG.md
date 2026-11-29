@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Tag Storybook uses one example for removing and restoring labels.
+- Tag aligns the remove button with the outer corner and uses a centered close icon.
+
 ## 0.2.15
 
 - Spinner Storybook examples show loading text, a standalone indicator, sizes, pending buttons, motion off, and a replacement icon.

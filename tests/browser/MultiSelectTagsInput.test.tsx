@@ -612,6 +612,13 @@ test('Tag uses Badge and Button identities, keyboard activation, unavailable gua
   expect(ref.current?.style.maxWidth).toBe('200px')
   const action = button(host, 'Remove planning')
   expect(action.type).toBe('button')
+  const tag = ref.current!.getBoundingClientRect()
+  const target = action.getBoundingClientRect()
+  const inset = target.top - tag.top
+  expect(target.width).toBeGreaterThanOrEqual(24)
+  expect(target.height).toBeGreaterThanOrEqual(24)
+  expect(tag.right - target.right).toBeCloseTo(inset)
+  expect(tag.bottom - target.bottom).toBeCloseTo(inset)
   await act(async () => action.focus())
   await keys('{Enter}')
   expect(remove).toHaveBeenCalledTimes(1)
