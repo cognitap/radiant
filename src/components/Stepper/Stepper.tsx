@@ -150,6 +150,7 @@ export function Stepper({
                 : 'upcoming'
           const buttonId = id + '-step-' + index
           const labelId = id + '-label-' + index
+          const numberId = !completed && !error ? buttonId + '-number' : undefined
           const statusId = id + '-status-' + index
           const descriptionId = hasText(step.description) ? id + '-description-' + index : undefined
           const errorId = error ? id + '-error-' + index : undefined
@@ -194,7 +195,7 @@ export function Stepper({
                 disabled={blocked}
                 motion="off"
                 aria-current={current ? 'step' : undefined}
-                aria-labelledby={labelId}
+                aria-labelledby={joinIds(labelId, numberId)}
                 aria-describedby={joinIds(
                   status === 'current' ? undefined : statusId,
                   descriptionId,
@@ -225,7 +226,10 @@ export function Stepper({
                 style={{ ...parts?.indicator?.style, ...parts?.step?.style }}
                 onClick={() => selection.request(step.value)}
               >
-                <span aria-hidden="true">
+                <span
+                  id={numberId}
+                  aria-hidden={numberId ? undefined : true}
+                >
                   {error ? (
                     '!'
                   ) : completed ? (
