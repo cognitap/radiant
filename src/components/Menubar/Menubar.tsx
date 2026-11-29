@@ -323,6 +323,7 @@ export function MenubarTrigger({
       data-value={value}
       data-slot={joinIds('menubar-trigger', props['data-slot'])}
       className={cn(
+        'font-[number:400]',
         'aria-expanded:bg-[var(--rad-menu-item-focus-background,var(--rad-control-selected-background,color-mix(in_oklab,var(--rad-color-accent)_12%,var(--rad-color-surface))))] aria-expanded:[color:var(--rad-menu-item-focus-color,var(--rad-control-selected-foreground,color-mix(in_oklab,var(--rad-color-accent)_25%,var(--rad-color-foreground))))] aria-expanded:[--_btn-selected-edge:var(--rad-control-selected-border-color)] aria-expanded:[--_btn-selected-shadow:var(--rad-control-selected-shadow)]',
         'aria-disabled:cursor-not-allowed aria-disabled:opacity-[var(--rad-state-disabled-opacity,0.5)] forced-colors:aria-disabled:text-[GrayText] forced-colors:aria-disabled:opacity-100',
         className
