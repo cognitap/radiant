@@ -121,45 +121,46 @@ export function DateRangePicker({
         data-slot="date-range-picker"
         className={cn('grid w-fit max-w-full gap-2', className)}
       >
-        <div className="flex max-w-full flex-wrap items-end gap-3">
-          <Field
-            label={startLabel}
-            required={required || !!end}
-            controlId={control.id}
-          >
-            <DateEditor
-              {...editorProps}
-              slot="date-range-start"
-              ref={firstInput}
-              value={start}
-              name={startName}
-              isDateDisabled={date => unavailable(date, end ?? date)}
-              onValueChange={date => owner.request({ start: date, end })}
-              onFormReset={() => {
-                owner.reset()
-                setOpen(false)
-              }}
-            />
-          </Field>
-          <Field
-            label={endLabel}
-            required={required || !!start}
-          >
-            <DateEditor
-              {...editorProps}
-              slot="date-range-end"
-              value={end}
-              name={endName}
-              isDateDisabled={date => unavailable(start ?? date, date)}
-              onValueChange={date => owner.request({ start, end: date })}
+        <div className="flex max-w-full flex-wrap items-end justify-center gap-3">
+          <div className="flex max-w-full flex-wrap items-end gap-3">
+            <Field
+              label={startLabel}
+              required={required || !!end}
+              controlId={control.id}
             >
-              <DateCalendarTrigger
-                label={calendarLabel}
-                disabled={blocked}
-                controlSize={props.controlSize}
+              <DateEditor
+                {...editorProps}
+                slot="date-range-start"
+                ref={firstInput}
+                value={start}
+                name={startName}
+                isDateDisabled={date => unavailable(date, end ?? date)}
+                onValueChange={date => owner.request({ start: date, end })}
+                onFormReset={() => {
+                  owner.reset()
+                  setOpen(false)
+                }}
               />
-            </DateEditor>
-          </Field>
+            </Field>
+            <Field
+              label={endLabel}
+              required={required || !!start}
+            >
+              <DateEditor
+                {...editorProps}
+                slot="date-range-end"
+                value={end}
+                name={endName}
+                isDateDisabled={date => unavailable(start ?? date, date)}
+                onValueChange={date => owner.request({ start, end: date })}
+              />
+            </Field>
+          </div>
+          <DateCalendarTrigger
+            label={calendarLabel}
+            disabled={blocked}
+            controlSize={props.controlSize}
+          />
         </div>
         {!!presets?.length && (
           <div className="flex flex-wrap gap-2">

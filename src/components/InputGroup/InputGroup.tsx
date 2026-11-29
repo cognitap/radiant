@@ -4,7 +4,7 @@ import { createContext, useContext, type ComponentProps } from 'react'
 import { InputRoot, type InputProps } from '../Input/Input.js'
 import { TextareaRoot, type TextareaProps } from '../Textarea/Textarea.js'
 import { cn } from 'cn'
-import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
+import { fieldBorderClass, controlMetrics } from '../shared/controlStyles.js'
 import { joinIds } from '../../internal/ids.js'
 import type { ControlSize } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
@@ -59,7 +59,7 @@ export function InputGroup({
           control.focus()
         }}
         className={cn(
-          controlBorderClass,
+          fieldBorderClass,
           controlMetrics({ controlSize }),
           'box-border flex w-full min-w-0 items-center gap-[var(--rad-input-group-gap,0.5rem)] px-[var(--rad-input-group-padding-inline,0.75rem)]',
           '[--_rad-input-group-default-radius:var(--rad-control-radius,0.5rem)] has-[>[data-slot~=input-group-textarea]]:[--_rad-input-group-default-radius:min(var(--rad-control-radius,0.5rem),calc(var(--_rad-control-height)/2))]',

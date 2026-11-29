@@ -5,7 +5,7 @@ import { InputRoot, type InputProps } from '../Input/Input.js'
 import { Tag } from '../Tag/Tag.js'
 import { useFieldControl } from '../Field/Field.js'
 import { cn } from 'cn'
-import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
+import { fieldBorderClass, controlMetrics } from '../shared/controlStyles.js'
 import { joinIds } from '../../internal/ids.js'
 import { sameSelection } from '../../internal/selection.js'
 import { splitTags, tagSeparators, validateTags } from '../../internal/tags.js'
@@ -36,7 +36,7 @@ const defaultSeparators = [','] as const
 const defaultRemoveLabel = (text: string) => `Remove ${text}`
 // Tags and the text input share one field well, so the native input itself draws no box.
 const wellClass = [
-  controlBorderClass,
+  fieldBorderClass,
   'box-border flex min-h-[var(--_rad-control-height)] w-full min-w-0 flex-wrap items-center gap-[var(--rad-tags-input-gap,0.5rem)] p-[0.25rem] cursor-text',
   'bg-[var(--rad-input-background,var(--rad-control-field-background,var(--rad-color-surface,oklch(1_0_0))))] [border-width:var(--rad-input-border-width,var(--rad-control-border-width,1px))] [border-style:var(--rad-input-border-style,var(--rad-control-border-style,solid))] [border-color:var(--rad-input-border-color,var(--rad-control-field-border-color,var(--_rad-control-border)))]',
   'rounded-[var(--rad-input-radius,min(var(--rad-control-radius,0.5rem),calc(var(--_rad-control-height)/2)))] [corner-shape:var(--rad-input-corner-shape,var(--rad-control-corner-shape,round))] [box-shadow:var(--rad-input-shadow,var(--rad-control-field-shadow,none))] [backdrop-filter:var(--rad-control-field-backdrop-filter,none)]',

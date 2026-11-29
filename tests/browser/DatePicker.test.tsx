@@ -60,10 +60,10 @@ test('Calendar opens on the current day, Escape and selecting a day both restore
     />
   )
   const trigger = host.querySelector<HTMLButtonElement>('[data-slot~="date-picker-trigger"]')!
-  expect(trigger.offsetHeight).toBe(segment(host, 'month').offsetHeight)
-  expect(getComputedStyle(trigger).borderRadius).toBe(
-    getComputedStyle(segment(host, 'month')).borderRadius
-  )
+  const editor = host.querySelector<HTMLElement>('[data-slot~="date-picker"]')!
+  expect(editor.contains(trigger)).toBe(false)
+  expect(trigger.offsetHeight).toBe(editor.offsetHeight)
+  expect(getComputedStyle(trigger).borderTopColor).toBe(getComputedStyle(editor).borderTopColor)
   await click(trigger)
   expect(document.activeElement?.getAttribute('data-date')).toBe('2028-02-29')
   await key('{ArrowRight}{Escape}')

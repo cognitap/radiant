@@ -75,24 +75,25 @@ export function DatePicker({
       open={open && !blocked}
       onOpenChange={setOpen}
     >
-      <DateEditor
-        {...props}
-        slot="date-picker"
-        ref={editorRef}
-        value={owner.value}
-        revision={revision}
-        onValueChange={owner.request}
-        onFormReset={() => {
-          owner.reset()
-          setOpen(false)
-        }}
-      >
+      <div className="flex w-fit max-w-full flex-wrap items-center justify-center gap-3">
+        <DateEditor
+          {...props}
+          slot="date-picker"
+          ref={editorRef}
+          value={owner.value}
+          revision={revision}
+          onValueChange={owner.request}
+          onFormReset={() => {
+            owner.reset()
+            setOpen(false)
+          }}
+        />
         <DateCalendarTrigger
           label={calendarLabel}
           controlSize={props.controlSize}
           disabled={blocked}
         />
-      </DateEditor>
+      </div>
       {open && !blocked && (
         <DateCalendarPopup
           aria-label={calendarLabel}

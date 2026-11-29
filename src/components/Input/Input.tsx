@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from 'cn'
 import { joinIds } from '../../internal/ids.js'
-import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
+import { fieldBorderClass, controlMetrics } from '../shared/controlStyles.js'
 import { useNativeOwner, type ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import type { ControlSize } from '../../presentation.js'
@@ -12,7 +12,7 @@ import { useFieldControl } from '../Field/Field.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 
 export const inputVariants = cva([
-  controlBorderClass,
+  fieldBorderClass,
   'box-border w-full min-w-0',
   'h-[var(--rad-input-height,var(--_rad-control-height))]',
   'px-[var(--rad-input-padding,var(--_rad-control-padding))]',

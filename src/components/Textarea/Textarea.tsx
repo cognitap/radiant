@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from 'cn'
 import { joinIds } from '../../internal/ids.js'
-import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
+import { fieldBorderClass, controlMetrics } from '../shared/controlStyles.js'
 import { useNativeOwner, type ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import type { ControlSize } from '../../presentation.js'
@@ -13,7 +13,7 @@ import { scrollbarClass } from '../shared/scrollbarStyles.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 
 const textareaVariants = cva([
-  controlBorderClass,
+  fieldBorderClass,
   'box-border w-full min-w-0',
   'min-h-[var(--rad-textarea-min-height,var(--_rad-control-height))]',
   'resize-y overflow-auto rad-textarea-resizer',

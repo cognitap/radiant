@@ -78,6 +78,11 @@ test('one calendar handles both endpoints, stays open between picks, and restore
     </form>
   )
   const trigger = host.querySelector<HTMLButtonElement>('[aria-haspopup="dialog"]')!
+  expect(trigger.closest('[data-slot~="input-group"]')).toBeNull()
+  expect(trigger.closest('[data-slot~="date-range-picker"]')).toBeTruthy()
+  for (const editor of host.querySelectorAll('[data-slot~="input-group"]')) {
+    expect(getComputedStyle(editor).borderTopColor).toBe(getComputedStyle(trigger).borderTopColor)
+  }
   await click(trigger)
   await key('{Enter}')
   expect(host.querySelector(':popover-open')).toBeTruthy()

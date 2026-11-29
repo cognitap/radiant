@@ -21,7 +21,7 @@ import type { ValueOwner } from '../../react/useNativeOwner.js'
 import { useField, useFieldControl } from '../Field/Field.js'
 import { FontAwesomeCheck, StandardIcon } from '../IconProvider/IconProvider.js'
 import type { SelectOption } from '../Select/Select.js'
-import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
+import { fieldBorderClass, controlMetrics } from '../shared/controlStyles.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 
@@ -58,7 +58,7 @@ export type ListBoxProps = Omit<
 
 const listClass = [
   'group/list-box grid min-w-0 gap-1 overflow-auto [--_rad-list-box-padding:0.75rem] p-[var(--_rad-list-box-padding)] scroll-p-[var(--_rad-list-box-padding)]',
-  controlBorderClass,
+  fieldBorderClass,
   scrollbarClass,
   '[--_rad-list-box-row-radius:min(var(--rad-control-radius,0.5rem),calc(var(--_rad-control-height)/2))] [--_rad-list-box-border-width:var(--rad-control-border-width,1px)]',
   'rounded-[calc(var(--_rad-list-box-row-radius)_+_var(--_rad-list-box-padding)_+_var(--_rad-list-box-border-width))] [corner-shape:var(--rad-control-corner-shape,round)]',
