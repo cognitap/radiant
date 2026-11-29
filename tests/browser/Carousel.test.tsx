@@ -116,6 +116,10 @@ test('next, previous and indicators select without moving action focus; drafts s
   expect(dot.getAttribute('data-selected')).toBe('')
   expect(host.querySelectorAll('[aria-current="true"]')).toHaveLength(1)
   expect(host.querySelectorAll('[aria-current][data-selected]')).toHaveLength(1)
+  const first = host.querySelector<HTMLButtonElement>('[aria-label="Show slide 1 of 3"]')!
+  await expect
+    .poll(() => getComputedStyle(dot).backgroundColor)
+    .not.toBe(getComputedStyle(first).backgroundColor)
   expect(next(host).disabled).toBe(true)
 })
 test('viewport arrows, Home and End obey RTL and leave nested control keys native', async () => {
