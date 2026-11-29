@@ -54,3 +54,18 @@ export function StandardIcon({
     />
   )
 }
+
+/** Shared fallback for controls that use the Font Awesome chevron. */
+export function FontAwesomeChevronDown({ className }: { className: string }) {
+  return (
+    // Font Awesome Free 6.7.2 by Fonticons, Inc. (https://fontawesome.com).
+    // CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Viewport shifted for centering.
+    <svg
+      viewBox="0 32 512 512"
+      className={className}
+      fill="currentColor"
+    >
+      <path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z" />
+    </svg>
+  )
+}

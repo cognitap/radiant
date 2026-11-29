@@ -20,7 +20,7 @@ import {
   defineTheme,
   Button
 } from '../../src/index.js'
-import { mount, click, key, shown } from './familyHarness.js'
+import { mount, click, key, pause, shown } from './familyHarness.js'
 function Settings({
   changes,
   radioChanges
@@ -352,6 +352,24 @@ test('pointer submenu opening retains parent focus, live direction updates place
   expect(shown(child)).toBe(false)
   expect(Array.from(host.querySelectorAll(':scope > div > button')).at(-1)).toHaveFocus()
 })
+test('leaving a submenu opener with the pointer dismisses only its submenu', async () => {
+  const { host } = await mount(<Nested onAction={() => {}} />)
+  const parent = host.querySelector<HTMLElement>('[role="menu"]')!
+  const trigger = host.querySelector<HTMLButtonElement>('[data-slot~="menu-sub-trigger"]')!
+  const child = host.querySelector<HTMLElement>('[data-slot~="menu-sub-content"]')!
+  const outside = Array.from(host.querySelectorAll<HTMLButtonElement>(':scope > div > button')).at(
+    -1
+  )!
+
+  await act(async () => userEvent.hover(trigger))
+  expect(shown(child)).toBe(true)
+  await act(async () => userEvent.hover(outside))
+  await pause(200)
+  expect(shown(child)).toBe(false)
+  expect(shown(parent)).toBe(true)
+  expect(trigger).toHaveFocus()
+})
+
 test('checkable and group parts forward native refs/styles, preserve forced-colors state and clean callback refs', async () => {
   const button = createRef<HTMLButtonElement>(),
     group = createRef<HTMLDivElement>(),
