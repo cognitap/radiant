@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.5.4
+
 - Tour keeps the same step spacing on pages without a CSS reset.
 - Tour Storybook shows one two-step walkthrough.
 
