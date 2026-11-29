@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Command Storybook shows grouped actions and a prefilled search.
+- Command gives results room to animate inside the scrolling list.
+- Command aligns the title and results with the search text, spaces out result rows and groups, and fits the outer corners around its compact inset.
+
 ## 0.3.2
 
 - EmptyState Storybook focuses on first use, no results, and failed loading, with Font Awesome icons.
