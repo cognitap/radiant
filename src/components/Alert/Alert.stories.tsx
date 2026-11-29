@@ -1,53 +1,94 @@
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Alert, AlertTitle, AlertDescription } from '../../index.js'
-import {
-  AlertTonesExample,
-  AlertActionExample,
-  AlertAnnouncementsExample
-} from '../../../.storybook/examples/AlertExamples.js'
+import { Button } from '../Button/Button.js'
+import { Alert, AlertDescription, AlertTitle } from './Alert.js'
+
 const meta = {
   title: 'Components/Alert',
   component: Alert,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Inline feedback with independent tone and urgency. Static content is ordinary content by default (announce=off). Polite feedback uses role=status; assertive feedback uses role=alert, relying on their implicit live/atomic semantics. Keep a live region mounted before updating its message. Alert never steals focus, dismisses itself or replays unchanged text. Applications own meaningful messages, optional names, recovery actions and announcement frequency. Use explicit text for success/warning/error meaning; color is supplementary. Named static content becomes a group. Choose AlertTitle level for the surrounding outline; parts forward native props, styles and refs.'
-      }
-    }
-  }
+  args: { tone: 'neutral' },
+  argTypes: {
+    tone: { control: 'inline-radio', options: ['neutral', 'accent', 'warning', 'danger'] }
+  },
+  parameters: { layout: 'padded', controls: { include: ['tone'] } },
+  decorators: [
+    Story => (
+      <div style={{ width: '100%', maxWidth: '28rem', marginInline: 'auto' }}>
+        <Story />
+      </div>
+    )
+  ]
 } satisfies Meta<typeof Alert>
+
 export default meta
 type Story = StoryObj<typeof meta>
+
 export const Default: Story = {
-  args: { tone: 'neutral', announce: 'off' },
-  argTypes: {
-    tone: { control: 'inline-radio', options: ['neutral', 'accent', 'warning', 'danger'] },
-    announce: { control: 'inline-radio', options: ['off', 'polite', 'assertive'] }
-  },
-  render: args => (
-    <Alert {...args}>
+  render: ({ tone }) => (
+    <Alert tone={tone}>
       <AlertTitle>Scheduled maintenance</AlertTitle>
-      <AlertDescription>
-        Editing is available. Publishing pauses while maintenance runs.
-      </AlertDescription>
+      <AlertDescription>Publishing pauses during maintenance.</AlertDescription>
     </Alert>
   )
 }
-export const Tones: Story = { render: () => <AlertTonesExample /> }
-export const WithAction: Story = { render: () => <AlertActionExample /> }
-export const Announcements: Story = { render: () => <AlertAnnouncementsExample /> }
-export const Customisation: Story = {
-  render: () => (
-    <Alert
-      style={{
-        '--rad-alert-radius': '1.5rem',
-        '--rad-alert-padding': '2rem',
-        '--rad-alert-title-size': '1.5rem'
-      }}
+
+function DraftFeedback() {
+  const [result, setResult] = useState<'saved' | 'offline' | null>(null)
+
+  return (
+    <div
+      className="grid"
+      style={{ gap: 'var(--rad-spacing-group-gap)' }}
     >
-      <AlertTitle level={3}>A quieter notice</AlertTitle>
-      <AlertDescription>A local treatment with the same content semantics.</AlertDescription>
-    </Alert>
+      {result === null && (
+        <Alert>
+          <AlertTitle>Unsaved draft</AlertTitle>
+          <AlertDescription>Your changes are on this device.</AlertDescription>
+        </Alert>
+      )}
+      <Alert
+        announce="polite"
+        tone="accent"
+        aria-label="Save result"
+        className={result === 'saved' ? undefined : 'sr-only'}
+      >
+        {result === 'saved' && (
+          <>
+            <AlertTitle>Draft saved</AlertTitle>
+            <AlertDescription>You can keep editing.</AlertDescription>
+          </>
+        )}
+      </Alert>
+      <Alert
+        announce="assertive"
+        tone="danger"
+        aria-label="Publish result"
+        className={result === 'offline' ? undefined : 'sr-only'}
+      >
+        {result === 'offline' && (
+          <>
+            <AlertTitle>Publishing failed</AlertTitle>
+            <AlertDescription>Reconnect to publish your draft.</AlertDescription>
+          </>
+        )}
+      </Alert>
+      <div
+        className="flex flex-wrap"
+        style={{ gap: 'var(--rad-spacing-tight)' }}
+      >
+        <Button onClick={() => setResult('saved')}>Save draft</Button>
+        <Button
+          variant="outline"
+          onClick={() => setResult('offline')}
+        >
+          Publish offline
+        </Button>
+      </div>
+    </div>
   )
+}
+
+export const Announcements: Story = {
+  parameters: { controls: { include: [] } },
+  render: () => <DraftFeedback />
 }

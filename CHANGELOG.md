@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.3.5
+
+- Alert uses the theme’s normal spacing for its padding.
+- Alert Storybook shows a static notice and draft feedback with live announcements.
+
 ## 0.3.4
 
 - Calendar bounds its panel corners, leaves room for day motion, connects selected ranges within each week, and uses Font Awesome month chevrons.
