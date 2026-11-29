@@ -767,6 +767,35 @@ test('live root read-only changes update every multiple selection affordance and
   await render(tree(true))
   expect(host.querySelector('form')!.checkValidity()).toBe(true)
 })
+test.each(entryPoints)('%s hides the empty editor row on blur', async (_name, Reviewers) => {
+  const { host } = await mount(
+    <div style={{ width: 220 }}>
+      <Reviewers defaultValue={['a', 'b']} />
+      <button type="button">Continue</button>
+    </div>
+  )
+  const input = combo(host)
+  const well = input.parentElement!
+  const outside = button(host, 'Continue')
+  const singleRow = parseFloat(getComputedStyle(well).minHeight)
+  const tags = well.querySelectorAll<HTMLElement>('[data-slot~="multi-select-tag"]')
+  await click(button(well, 'Show options'))
+  expect(document.activeElement).toBe(input)
+  expect(tags[0].offsetTop).toBe(tags[1].offsetTop)
+  expect(well.offsetHeight).toBeGreaterThan(singleRow)
+  await keys('{Tab}')
+  expect(document.activeElement).toBe(outside)
+  expect(well.offsetHeight).toBe(singleRow)
+  await keys('{Shift>}{Tab}{/Shift}')
+  expect(document.activeElement).toBe(input)
+  expect(well.offsetHeight).toBeGreaterThan(singleRow)
+  await fill(input, 'any')
+  await keys('{ArrowDown}{Enter}')
+  await keys('{Tab}')
+  expect(button(well, 'Remove Anywhere')).toBeTruthy()
+  expect(well.offsetHeight).toBeGreaterThan(singleRow)
+})
+
 test('the popup follows the field and the chevron stays centered as selected tags wrap', async () => {
   const theme = defineTheme({
     id: 'round-multi-select',
