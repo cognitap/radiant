@@ -18,17 +18,23 @@ import type { ThemeStyle } from '../../themes/defineTheme.js'
 import type { ControlSize, Orientation } from '../../presentation.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 
+export const sliderTrackVariables = [
+  '[--_rad-slider-track-size:var(--rad-slider-track-size,0.25rem)]',
+  '[--_rad-slider-track:var(--rad-slider-track-color,var(--rad-control-track-background,color-mix(in_oklab,var(--rad-color-muted-foreground)_60%,var(--rad-color-border))))]',
+  '[--_rad-slider-track-radius:min(var(--rad-slider-track-radius,var(--rad-control-radius,0.5rem)),calc(var(--_rad-slider-track-size)/2))]',
+  '[--_rad-slider-corner-shape:var(--rad-slider-corner-shape,var(--rad-control-corner-shape,round))]'
+].join(' ')
+
 const sliderClass = [
   controlBorderClass,
+  sliderTrackVariables,
+  '[--_rad-slider-thumb-motion:1]',
   '[--_rad-slider-thumb-width:var(--rad-slider-thumb-width,var(--rad-slider-thumb-size,var(--_rad-control-indicator-size)))]',
   '[--_rad-slider-thumb-height:var(--rad-slider-thumb-height,var(--rad-slider-thumb-size,var(--_rad-control-indicator-size)))]',
   '[--_rad-slider-thumb-border-style:var(--rad-slider-thumb-border-style,var(--rad-control-border-style,solid))]',
   '[--_rad-slider-track-border:var(--rad-control-track-border-width,0px)]',
-  '[--_rad-slider-track-radius:min(var(--rad-slider-track-radius,var(--rad-control-radius,0.5rem)),calc(var(--_rad-slider-track-size)/2))]',
-  '[--_rad-slider-corner-shape:var(--rad-slider-corner-shape,var(--rad-control-corner-shape,round))]',
   '[--_rad-slider-thumb:var(--rad-slider-thumb-color,var(--rad-color-accent,oklch(0.21_0.006_286)))]',
   'm-0 block min-w-0 appearance-none cursor-default bg-transparent p-0',
-  focusRingClass,
   'focus-visible:[--_rad-focus-color:var(--rad-slider-focus-color)] focus-visible:[--_rad-focus-width:var(--rad-slider-focus-width)] focus-visible:[--_rad-focus-offset:var(--rad-slider-focus-offset)] focus-visible:[--_rad-focus-style:var(--rad-slider-focus-style)]',
   'data-invalid:[--_rad-slider-track:var(--rad-slider-invalid-track,var(--rad-color-invalid,oklch(0.56_0.19_25)))]',
   'disabled:cursor-not-allowed',
@@ -71,10 +77,8 @@ const sliderClass = [
 ].join(' ')
 
 const nativeTrackClass = [
-  '[--_rad-slider-thumb-motion:1]',
+  focusRingClass,
   'rounded-[var(--rad-control-radius,0.5rem)] [corner-shape:var(--rad-control-corner-shape,round)]',
-  '[--_rad-slider-track-size:var(--rad-slider-track-size,0.25rem)]',
-  '[--_rad-slider-track:var(--rad-slider-track-color,var(--rad-control-track-background,color-mix(in_oklab,var(--rad-color-muted-foreground)_60%,var(--rad-color-border))))]',
   '[&::-webkit-slider-runnable-track]:bg-[var(--_rad-slider-track)]',
   '[&::-webkit-slider-runnable-track]:[border:var(--_rad-slider-track-border)_var(--rad-control-border-style,solid)_var(--rad-color-border,oklch(0.885_0.005_286))]',
   '[&::-webkit-slider-runnable-track]:[box-shadow:var(--rad-control-track-shadow,none)]',
@@ -315,9 +319,7 @@ export function SliderControl({
       }}
       className={cn(
         sliderClass,
-        showTrack
-          ? nativeTrackClass
-          : '[--_rad-slider-track-size:var(--rad-slider-track-size,0.375rem)] [--_rad-slider-track-border:0px]',
+        showTrack ? nativeTrackClass : '[--_rad-slider-track-border:0px]',
         controlMetrics({ controlSize }),
         orientation === 'vertical'
           ? 'h-[var(--rad-slider-length,12rem)] w-[var(--rad-slider-height,var(--_rad-control-height))] [writing-mode:vertical-lr] [direction:rtl]'

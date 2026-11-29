@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- RangeSlider shares Slider’s track styling and Physis thumb motion, with focus shown on the active thumb.
+- RangeSlider Storybook shows one nightly-rate example with both values.
+
 ## 0.6.3
 
 - OTPField Storybook shows numeric and alphanumeric entry.
