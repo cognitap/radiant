@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Menubar Storybook focuses on document commands and a controlled menu.
+- Menubar titles use regular-weight text.
+
 ## 0.2.31
 
 - RingProgress Storybook shows measured progress, unknown progress, and a segmented meter.
