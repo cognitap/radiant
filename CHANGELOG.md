@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- RingProgress Storybook shows measured progress, unknown progress, and a segmented meter.
+- RingProgress renders clean indeterminate dashes and joins adjacent segments without gaps.
+
 ## 0.2.30
 
 - Select popup corners match the trigger, with room for options to animate.

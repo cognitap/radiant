@@ -19,6 +19,23 @@ export type RingProgressSegment = {
 type Segments = { segments: readonly RingProgressSegment[]; value?: never }
 type Reading<Value> = { value: Value; segments?: never }
 
+const ringCenter = 50
+const ringRadius = 43
+const dashCount = 10
+const dashStep = (2 * Math.PI) / dashCount
+
+function ringPoint(angle: number) {
+  const x = ringCenter + ringRadius * Math.cos(angle)
+  const y = ringCenter + ringRadius * Math.sin(angle)
+  return `${x.toFixed(4)} ${y.toFixed(4)}`
+}
+
+// Separate arcs avoid the dash artifacts that Chromium paints on a closed circle.
+const indeterminatePath = Array.from({ length: dashCount }, (_, index) => {
+  const start = index * dashStep
+  return `M${ringPoint(start)} A${ringRadius} ${ringRadius} 0 0 1 ${ringPoint(start + dashStep / 2)}`
+}).join(' ')
+
 export type RingProgressProps = AccessibleName &
   Omit<
     ComponentProps<'span'>,
@@ -73,20 +90,19 @@ function ringLayout(
 
   let reading = min
   const rounding = Number.EPSILON * Math.max(Math.abs(max), Math.abs(min)) * segments.length
-  const arcs = segments.map((segment, index) => {
+  const arcs = segments.map(segment => {
     if (!Number.isFinite(segment.value) || segment.value < 0)
       throw new RangeError('RingProgress segment values must be finite and nonnegative.')
     const from = percent(reading)
     const next = reading + segment.value
     reading = withinRange(next > max && next - max <= rounding ? max : next)
-    const to = percent(reading)
-    const gap = Math.min(0.75, (to - from) / 4)
-    return {
-      from: index ? from + gap : from,
-      to: index < segments.length - 1 ? to - gap : to,
-      tone: segment.tone ?? tone
-    }
+    return { from, to: percent(reading), tone: segment.tone ?? tone }
   })
+  const end = percent(reading)
+  // Let the next arc cover the antialiased edge while keeping its exact start.
+  for (const arc of arcs) {
+    if (arc.to > arc.from) arc.to = Math.min(arc.to + 0.25, end)
+  }
   return { reading, arcs }
 }
 
@@ -157,9 +173,9 @@ export function RingProgress({
         data-slot="ring-progress-graphic"
       >
         <circle
-          cx="50"
-          cy="50"
-          r="43"
+          cx={ringCenter}
+          cy={ringCenter}
+          r={ringRadius}
           strokeWidth="10"
           data-slot="ring-progress-track"
           className={cn(
@@ -169,13 +185,10 @@ export function RingProgress({
           style={parts?.track?.style}
         />
         {reading === null && (
-          <circle
-            cx="50"
-            cy="50"
-            r="43"
+          <path
+            d={indeterminatePath}
             strokeWidth="10"
             pathLength="100"
-            strokeDasharray="4 4"
             data-slot="ring-progress-unknown"
             className={cn(
               actionTone({ tone }),
@@ -188,9 +201,9 @@ export function RingProgress({
         {arcs.map((arc, index) => (
           <circle
             key={index}
-            cx="50"
-            cy="50"
-            r="43"
+            cx={ringCenter}
+            cy={ringCenter}
+            r={ringRadius}
             strokeWidth="10"
             pathLength="100"
             transform="rotate(-90 50 50)"
