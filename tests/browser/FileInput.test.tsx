@@ -121,6 +121,34 @@ test('the visible action activates and focuses the native input', async () => {
   expect(document.activeElement).toBe(input)
 })
 
+test('the trigger focus ring uses the same error color as its border', async () => {
+  const { host } = await mount(
+    <>
+      <Button>Before</Button>
+      <Field
+        label="Attachment"
+        error="Choose a file."
+      >
+        <FileInput />
+      </Field>
+    </>
+  )
+  host.style.setProperty('--rad-color-invalid', '#ff0000')
+  host.style.setProperty('--rad-color-accent', '#0000ff')
+  const { input, trigger } = parts(host)
+  const reference = document.createElement('span')
+  reference.style.outlineColor = 'color-mix(in oklab, var(--rad-color-invalid) 50%, transparent)'
+  host.append(reference)
+
+  host.querySelector('button')!.focus()
+  await act(async () => {
+    await userEvent.keyboard('{Tab}')
+  })
+  expect(document.activeElement).toBe(input)
+  expect(getComputedStyle(trigger).borderTopColor).toBe('rgb(255, 0, 0)')
+  expect(getComputedStyle(trigger).outlineColor).toBe(getComputedStyle(reference).outlineColor)
+})
+
 test('chosen file names replace the empty text and native change still fires', async () => {
   const change = vi.fn()
   const { host } = await mount(

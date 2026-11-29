@@ -113,7 +113,7 @@ export function FileInput({
           'relative',
           peerFocusRingClass,
           'peer-focus-visible:[--_rad-focus-color:var(--rad-button-focus-color)] peer-focus-visible:[--_rad-focus-width:var(--rad-button-focus-width)] peer-focus-visible:[--_rad-focus-offset:var(--rad-button-focus-offset)] peer-focus-visible:[--_rad-focus-style:var(--rad-button-focus-style)]',
-          'peer-data-invalid:[border-color:var(--rad-color-invalid,oklch(0.56_0.19_25))]',
+          'peer-data-invalid:[--_rad-invalid-border:var(--rad-color-invalid,oklch(0.56_0.19_25))] peer-data-invalid:[border-color:var(--_rad-invalid-border)]',
           parts?.trigger?.className
         )}
         style={parts?.trigger?.style}
