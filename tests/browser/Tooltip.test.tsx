@@ -61,6 +61,26 @@ test('SSR/hydration connect a supplementary description; focus and Escape preser
   })
   expect(shown(p.panel)).toBe(true)
 })
+test('initially open tooltip retries visibility after its trigger has layout', async () => {
+  const checkVisibility = HTMLElement.prototype.checkVisibility
+  let firstCheck = true
+  const visibility = vi
+    .spyOn(HTMLElement.prototype, 'checkVisibility')
+    .mockImplementation(function (this: HTMLElement, options?: CheckVisibilityOptions) {
+      if (firstCheck && this.matches('[data-slot~="tooltip-trigger"]')) {
+        firstCheck = false
+        return false
+      }
+      return checkVisibility.call(this, options)
+    })
+  try {
+    const { host } = await mount(<Fixture defaultOpen />)
+    expect(firstCheck).toBe(false)
+    expect(shown(parts(host).panel)).toBe(true)
+  } finally {
+    visibility.mockRestore()
+  }
+})
 test('delayed hover remains hoverable across the gap and closes after leaving both targets', async () => {
   const { host } = await mount(
     <>
