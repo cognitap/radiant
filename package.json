@@ -1,6 +1,6 @@
 {
   "name": "@cognitap/radiant",
-  "version": "0.2.16",
+  "version": "0.2.17",
   "description": "React interaction components and presentation primitives",
   "homepage": "https://radiant-docs.pages.dev",
   "bugs": {
