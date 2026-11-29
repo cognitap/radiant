@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.3.4
+
 - Calendar bounds its panel corners, leaves room for day motion, connects selected ranges within each week, and uses Font Awesome month chevrons.
 - Calendar Storybook focuses on single dates, date ranges, and right-to-left navigation.
 
