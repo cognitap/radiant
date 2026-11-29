@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.2.38
+
+- AlertDialog Storybook focuses on confirming a discard and waiting for an async action.
+
 ## 0.2.37
 
 - Avatar Storybook focuses on the image and its fallback.
