@@ -1,7 +1,7 @@
 import { act, createRef } from 'react'
 import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { DatePicker, Field, LocaleProvider, TimeInput } from '../../src/index.js'
+import { DatePicker, Field, IconProvider, LocaleProvider, TimeInput } from '../../src/index.js'
 import { click, key, mount, pause } from './familyHarness.js'
 
 const segment = (host: ParentNode, part: string) =>
@@ -29,8 +29,7 @@ test('localized digits and AM/PM submit an ISO wall-clock time alongside an inde
             name="time"
             ref={input}
             style={{
-              '--rad-time-input-period-color': '#123456',
-              '--rad-time-input-period-indicator-color': '#654321'
+              '--rad-time-input-period-color': '#123456'
             }}
           />
         </Field>
@@ -49,7 +48,10 @@ test('localized digits and AM/PM submit an ISO wall-clock time alongside an inde
   expect(periodButtons).toHaveLength(1)
   const period = periodButtons[0]
   expect(getComputedStyle(period).color).toBe('rgb(18, 52, 86)')
-  expect(getComputedStyle(period).textDecorationColor).toBe('rgb(101, 67, 33)')
+  expect(getComputedStyle(period).textDecorationLine).toBe('none')
+  expect(
+    segment(host, 'minute').getBoundingClientRect().left - period.getBoundingClientRect().right
+  ).toBeGreaterThan(0)
   expect(document.activeElement).toBe(period)
   expect(period.textContent).toBe('ص')
   await click(period)
@@ -66,8 +68,75 @@ test('localized digits and AM/PM submit an ISO wall-clock time alongside an inde
   })
   expect(hour.value).toBe('١٢')
   await fill(hour, '٩٩')
+  expect(hour.getAttribute('aria-valuenow')).toBeNull()
   expect(host.querySelector('form')!.checkValidity()).toBe(false)
   expect(data(host)).toBe('')
+})
+
+test('separator clicks focus the editor and arrows preserve the caret inside a segment', async () => {
+  const { host } = await mount(
+    <form>
+      <TimeInput
+        aria-label="Start time"
+        name="time"
+        hourCycle="h23"
+        defaultValue="16:30"
+      />
+    </form>
+  )
+  const hour = segment(host, 'hour')
+  const minute = segment(host, 'minute')
+  const clock = host.querySelector<HTMLElement>('[data-slot~="time-input-clock"]')!
+  expect(clock.querySelector('span[aria-hidden="true"] svg')).not.toBeNull()
+  await click(clock)
+  expect(document.activeElement).toBe(hour)
+
+  await key('{Home}{ArrowRight}')
+  expect(hour.selectionStart).toBe(1)
+  await key('{Home}{Delete}0')
+  expect(hour.value).toBe('06')
+  expect(document.activeElement).toBe(hour)
+  expect(data(host)).toBe('06:30')
+
+  await key('{ArrowRight}{ArrowRight}')
+  expect(document.activeElement).toBe(minute)
+  expect(minute.selectionStart).toBe(0)
+  await key('{ArrowLeft}')
+  expect(document.activeElement).toBe(hour)
+  expect(hour.selectionStart).toBe(2)
+})
+
+test('the colon icon is replaceable and other locale separators are preserved', async () => {
+  const { host, render } = await mount(
+    <IconProvider
+      icons={{
+        colon: props => (
+          <svg
+            {...props}
+            data-test-colon=""
+          />
+        )
+      }}
+    >
+      <TimeInput
+        aria-label="Time"
+        locale="en-US"
+        showSeconds
+      />
+    </IconProvider>
+  )
+  const clock = () => host.querySelector('[data-slot~="time-input-clock"]')!
+  expect(clock().querySelectorAll('svg[data-test-colon][aria-hidden="true"]')).toHaveLength(2)
+  await render(
+    <TimeInput
+      aria-label="Time"
+      locale="fi-FI"
+      hourCycle="h23"
+      showSeconds
+    />
+  )
+  expect(clock().querySelectorAll('svg')).toHaveLength(0)
+  expect(clock().textContent).toBe('..')
 })
 
 test('arrows on each segment carry across hours and midnight, respect overnight bounds and align seconds to min', async () => {

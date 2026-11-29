@@ -12,8 +12,8 @@ import { cn } from 'cn'
 import { useField, useFieldControl, WithoutField } from '../Field/Field.js'
 import { InputGroup, InputGroupInput } from '../InputGroup/InputGroup.js'
 import { inlineActionClass } from '../shared/actionStyles.js'
-import { focusRingInsetClass } from '../shared/focusStyles.js'
 import { Button } from '../Button/Button.js'
+import { StandardIcon } from '../IconProvider/IconProvider.js'
 import { requireAccessibleName } from '../../internal/accessibleName.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import { useLocale } from '../../react/useLocale.js'
@@ -63,6 +63,24 @@ export type TimeInputProps = ValueOwner<string | null> &
   }
 
 const units = { hour: 3600, minute: 60, second: 1 }
+const segmentClass = cn(
+  'h-(--_rad-clock-segment-height) rounded-(--_rad-clock-segment-radius) [corner-shape:inherit]',
+  'bg-[color-mix(in_oklch,var(--rad-color-foreground,currentColor)_7%,transparent)] focus:bg-[color-mix(in_oklch,var(--rad-color-accent,currentColor)_22%,transparent)] disabled:[background:color-mix(in_oklch,var(--rad-color-foreground,currentColor)_5%,transparent)]',
+  'forced-colors:[border-width:1px] forced-colors:border-[CanvasText] forced-colors:focus:border-[Highlight]'
+)
+
+const colonClass = 'block h-[0.625em] w-[0.45em] shrink-0'
+const colonFallback = (
+  // Two dots from Font Awesome Free 6.7.2's ellipsis-vertical by Fonticons, Inc.
+  // https://fontawesome.com · CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  <svg
+    viewBox="0 24 128 304"
+    className={colonClass}
+    fill="currentColor"
+  >
+    <path d="M64 200a56 56 0 1 0 0 112 56 56 0 1 0 0-112zM120 96A56 56 0 1 0 8 96a56 56 0 1 0 112 0z" />
+  </svg>
+)
 
 export function TimeInput({
   value,
@@ -143,21 +161,43 @@ export function TimeInput({
   function togglePeriod() {
     edit({ ...parts, dayPeriod: parts.dayPeriod === 'am' ? 'pm' : 'am' })
   }
+  function moveFocus(input: HTMLInputElement, direction: 1 | -1, caret?: 'start' | 'end') {
+    const container = caret ? input.parentElement : input.closest('[data-slot~="time-input"]')
+    const segments = Array.from(container?.querySelectorAll<HTMLElement>('[data-segment]') ?? [])
+    const next = segments[segments.indexOf(input) + direction]
+    next?.focus()
+    const view = input.ownerDocument.defaultView
+    if (caret && view && next instanceof view.HTMLInputElement) {
+      const offset = caret === 'start' ? 0 : next.value.length
+      next.setSelectionRange(offset, offset)
+    }
+  }
   function editNumber(part: ClockPart, input: HTMLInputElement) {
     const text = format.ascii(input.value)
     if (!/^\d{0,2}$/.test(text)) return
     edit({ ...parts, [part]: text })
-    if (text.length === 2) {
-      const segments = Array.from(
-        input
-          .closest('[data-slot~="time-input"]')
-          ?.querySelectorAll<HTMLElement>('[data-segment]') ?? []
-      )
-      segments[segments.indexOf(input) + 1]?.focus()
-    }
+    if (text.length === 2 && input.selectionEnd === input.value.length) moveFocus(input, 1)
   }
-  function advance(event: KeyboardEvent, part: ClockPart) {
-    if (readOnly || control.disabled || event.altKey || event.metaKey || event.ctrlKey) return
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>, part: ClockPart) {
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    )
+      return
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const input = event.currentTarget
+      const forward = event.key === 'ArrowRight'
+      const edge = forward ? input.value.length : 0
+      if (input.selectionStart !== edge || input.selectionEnd !== edge) return
+      event.preventDefault()
+      moveFocus(input, forward ? 1 : -1, forward ? 'start' : 'end')
+      return
+    }
+    if (readOnly || control.disabled) return
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
     event.preventDefault()
     const direction = event.key === 'ArrowUp' ? 1 : -1
@@ -208,9 +248,9 @@ export function TimeInput({
           }}
           className={cn(
             inlineActionClass,
-            focusRingInsetClass,
-            'min-h-[max(1.5rem,calc(var(--_rad-control-height)-0.75rem))] min-w-6 [--rad-button-border-width:0px] px-1 leading-none',
-            'text-[color:var(--rad-time-input-period-color,var(--rad-color-foreground))] underline decoration-dotted decoration-[color:var(--rad-time-input-period-indicator-color,var(--rad-color-muted-foreground))] underline-offset-4 enabled:hover:decoration-solid disabled:no-underline'
+            segmentClass,
+            'min-h-0 min-w-(--_rad-clock-segment-height) [--rad-button-border-width:0px] [--rad-button-radius-pressed:var(--_rad-clock-segment-radius)] px-1 leading-none focus-visible:[outline-width:0]',
+            'text-[color:var(--rad-time-input-period-color,var(--rad-color-foreground))]'
           )}
         >
           {format[parts.dayPeriod]}
@@ -221,19 +261,33 @@ export function TimeInput({
         <span
           key={index}
           aria-hidden="true"
+          className="pointer-events-none"
         >
-          {literal}
+          {literal === ':' ? (
+            <StandardIcon
+              name="colon"
+              className={colonClass}
+              fallback={colonFallback}
+            />
+          ) : (
+            literal
+          )}
         </span>
       )
+    const minValue = part === 'hour' ? format.hourMin : 0
+    const maxValue = part === 'hour' ? format.hourMax : 59
+    const number = parts[part] === '' ? null : Number(parts[part])
     return (
       <InputGroupInput
         key={part}
         data-segment={part}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Localized digits need text entry with per-segment spinbutton semantics.
         role="spinbutton"
-        aria-valuemin={part === 'hour' ? format.hourMin : 0}
-        aria-valuemax={part === 'hour' ? format.hourMax : 59}
-        aria-valuenow={parts[part] ? Number(parts[part]) : undefined}
+        aria-valuemin={minValue}
+        aria-valuemax={maxValue}
+        aria-valuenow={
+          number !== null && number >= minValue && number <= maxValue ? number : undefined
+        }
         ref={part === 'hour' ? editorRef : undefined}
         id={part === 'hour' ? control.id : undefined}
         form={form}
@@ -246,11 +300,16 @@ export function TimeInput({
         placeholder="––"
         autoComplete="off"
         inputMode="numeric"
-        className="w-[2.7ch] flex-none text-center tabular-nums focus-visible:underline"
+        dir="ltr"
+        className={cn(
+          segmentClass,
+          'w-[max(var(--_rad-clock-segment-height),3ch)] flex-none text-center tabular-nums',
+          'selection:bg-transparent selection:text-[color:color-mix(in_oklab,var(--rad-input-color,var(--rad-color-foreground))_70%,var(--rad-color-accent)_30%)] forced-colors:selection:bg-[Highlight] forced-colors:selection:text-[HighlightText]'
+        )}
         value={format.localize(parts[part])}
         onFocus={event => event.currentTarget.select()}
         onChange={event => editNumber(part, event.currentTarget)}
-        onKeyDown={event => advance(event, part)}
+        onKeyDown={event => handleKeyDown(event, part)}
       />
     )
   }
@@ -263,8 +322,21 @@ export function TimeInput({
       role="group"
       aria-labelledby={labelledBy}
       aria-label={label}
-      className={cn('w-fit max-w-full gap-0', className)}
+      className={cn(
+        'min-h-(--_rad-clock-height) w-fit max-w-full gap-0.5 px-[3px]',
+        '[--_rad-clock-height:var(--rad-input-height,var(--_rad-control-height))] [--_rad-clock-inset:calc(var(--rad-input-group-border-width,var(--rad-control-border-width,1px))_+_3px)]',
+        '[--_rad-clock-segment-height:calc(var(--_rad-clock-height)_-_var(--_rad-clock-inset)_-_var(--_rad-clock-inset))] [--_rad-clock-segment-radius:max(0px,calc(min(var(--rad-input-group-radius,var(--_rad-input-group-default-radius)),calc(var(--_rad-clock-height)/2))_-_var(--_rad-clock-inset)))]',
+        className
+      )}
       style={style}
+      onPointerDown={event => {
+        const input = first.current
+        if (!event.isPrimary || event.button !== 0 || !input || input.disabled) return
+        if (event.target === event.currentTarget || event.target === input.parentElement) {
+          event.preventDefault()
+          input.focus()
+        }
+      }}
     >
       <WithoutField>
         {firstClock >= 0 ? (
@@ -273,7 +345,7 @@ export function TimeInput({
             <span
               dir="ltr"
               data-slot="time-input-clock"
-              className="inline-flex items-center"
+              className="inline-flex items-center gap-0.5 [corner-shape:inherit]"
             >
               {format.parts
                 .slice(firstClock, lastClock + 1)
