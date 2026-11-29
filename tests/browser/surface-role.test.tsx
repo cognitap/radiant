@@ -188,5 +188,12 @@ test('the default theme keeps the unthemed surface look', async () => {
     expect(style(id).backdropFilter).toBe('none')
   expect(style('separator').borderTopStyle).toBe('solid')
   const current = host.querySelector<HTMLElement>('[aria-current="true"]')!
-  expect(getComputedStyle(current).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  const inactive = host.querySelector<HTMLElement>(
+    '[data-slot~="carousel-indicators"] button:not([aria-current])'
+  )!
+  const currentStyle = getComputedStyle(current)
+  expect(currentStyle.backgroundColor).toBe(
+    currentStyle.getPropertyValue('--rad-color-accent').trim()
+  )
+  expect(getComputedStyle(inactive).backgroundColor).toBe('rgba(0, 0, 0, 0)')
 })
