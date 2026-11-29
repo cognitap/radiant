@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Toast uses the theme’s normal spacing for its padding.
+- Toast Storybook shows a save confirmation and a queue with an undo action.
+
 ## 0.3.6
 
 - Pagination keeps its spacing at the first and last pages and aligns page digits.
