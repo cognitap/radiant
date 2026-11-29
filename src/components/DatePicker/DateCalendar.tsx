@@ -1,8 +1,10 @@
 'use client'
 import { useRef, type RefObject } from 'react'
-import { CalendarRoot } from '../Calendar/Calendar.js'
+import { cn } from 'cn'
+import { CalendarRoot, calendarPanelShape } from '../Calendar/Calendar.js'
 import { PopoverTrigger, PopoverContentRoot } from '../Popover/Popover.js'
 import { inlineActionClass } from '../shared/actionStyles.js'
+import { controlMetrics } from '../shared/controlStyles.js'
 import { StandardIcon } from '../IconProvider/IconProvider.js'
 import { requireAccessibleName } from '../../internal/accessibleName.js'
 import type { ControlSize } from '../../presentation.js'
@@ -29,7 +31,11 @@ export function DateCalendarTrigger({
       aria-label={label}
       aria-haspopup="dialog"
       data-slot="date-picker-trigger"
-      className={inlineActionClass}
+      className={cn(
+        inlineActionClass,
+        'size-(--_rad-date-segment-height) min-h-(--_rad-date-segment-height)',
+        '[--rad-button-radius:var(--_rad-date-segment-radius)] [--rad-button-corner-shape:var(--rad-control-corner-shape,round)]'
+      )}
     >
       <StandardIcon
         name="calendar"
@@ -72,11 +78,15 @@ export function DateCalendarPopup({
       initialFocusRef={dayButton}
       returnFocusRef={returnFocusRef}
       align="end"
-      className="w-fit p-0"
+      className={cn(
+        controlMetrics({ controlSize: props.controlSize }),
+        calendarPanelShape,
+        'w-fit grid-cols-[minmax(0,1fr)] p-0'
+      )}
     >
       <CalendarRoot
         {...props}
-        className="border-0"
+        className="rounded-none border-0 bg-transparent"
         ref={node => {
           dayButton.current =
             node?.querySelector<HTMLButtonElement>('[data-slot~="calendar-day"][tabindex="0"]') ??

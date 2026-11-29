@@ -31,6 +31,9 @@ import { inlineActionClass } from '../shared/actionStyles.js'
 import { controlMetrics } from '../shared/controlStyles.js'
 import { FontAwesomeChevronHorizontal, StandardIcon } from '../IconProvider/IconProvider.js'
 
+export const calendarPanelShape =
+  '[--_rad-calendar-action-radius:min(var(--rad-button-radius,var(--rad-control-radius,0.5rem)),calc(var(--_rad-control-height)/2))] rounded-[calc(var(--_rad-calendar-action-radius)_+_0.75rem_+_1px)] [--_rad-calendar-corner:var(--rad-button-corner-shape,var(--rad-control-corner-shape,round))] [corner-shape:var(--_rad-calendar-corner)]'
+
 /** ISO civil dates. A null end means the user is choosing the second endpoint. */
 export type CalendarRange = { start: string; end: string | null }
 type Selection<T> = ValueOwner<T | null> & { onValueChange?: (value: T | null) => void }
@@ -284,7 +287,7 @@ export function CalendarRoot(props: CalendarProps & { onDaySelect?: (date: strin
       className={cn(
         controlMetrics({ controlSize }),
         'box-border w-80 max-w-full border border-solid border-[color:var(--rad-color-border)] bg-[var(--rad-color-surface)] p-3 text-[color:var(--rad-color-foreground)] font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)]',
-        '[--_rad-calendar-action-radius:min(var(--rad-button-radius,var(--rad-control-radius,0.5rem)),calc(var(--_rad-control-height)/2))] rounded-[calc(var(--_rad-calendar-action-radius)_+_0.75rem_+_1px)] [--_rad-calendar-corner:var(--rad-button-corner-shape,var(--rad-control-corner-shape,round))] [corner-shape:var(--_rad-calendar-corner)]',
+        calendarPanelShape,
         className
       )}
     >
