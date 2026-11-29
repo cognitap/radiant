@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.6.2
+
 - Spoiler Storybook shows a clipped preview and short content that fits.
 
 ## 0.6.1
