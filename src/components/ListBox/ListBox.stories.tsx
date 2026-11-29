@@ -9,7 +9,7 @@ const templates: ListBoxOption[] = [
     label: (
       <>
         <strong>Research notes</strong>
-        <div>Collect findings and links.</div>
+        <div>Collect findings and sources.</div>
       </>
     )
   },
@@ -19,7 +19,7 @@ const templates: ListBoxOption[] = [
     label: (
       <>
         <strong>Product launch</strong>
-        <div>Plan milestones and signoffs.</div>
+        <div>Plan milestones and rollout.</div>
       </>
     )
   },
@@ -29,7 +29,16 @@ const templates: ListBoxOption[] = [
 const meta = {
   title: 'Components/ListBox',
   component: ListBox,
-  args: { 'aria-label': 'Project template', items: templates }
+  args: { 'aria-label': 'Project template', items: templates },
+  argTypes: { type: { control: false } },
+  render: ({ 'aria-label': label, ...args }) => (
+    <Field
+      label={label}
+      style={{ width: 'min(20rem, calc(100vw - 2rem))', maxWidth: '100%' }}
+    >
+      <ListBox {...args} />
+    </Field>
+  )
 } satisfies Meta<typeof ListBox>
 export default meta
 type Story = StoryObj<typeof meta>
@@ -37,18 +46,6 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 export const ChooseTemplates: Story = {
-  render: () => (
-    <Field
-      label="Project templates"
-      className="max-w-sm"
-      description="Select templates to add to your workspace."
-    >
-      <ListBox
-        type="multiple"
-        name="templates"
-        items={templates}
-        defaultValue={['research']}
-      />
-    </Field>
-  )
+  name: 'Multiple choices',
+  args: { 'aria-label': 'Project templates', type: 'multiple', defaultValue: ['research'] }
 }

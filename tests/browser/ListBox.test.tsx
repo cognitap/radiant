@@ -1,6 +1,14 @@
 import { act } from 'react'
 import { expect, test, vi } from 'vitest'
-import { Field, ListBox, LocaleProvider, type ListBoxOption } from '../../src/index.js'
+import {
+  defineTheme,
+  Field,
+  Input,
+  ListBox,
+  LocaleProvider,
+  ThemeScope,
+  type ListBoxOption
+} from '../../src/index.js'
 import { click, key, mount, pause } from './familyHarness.js'
 
 const items: ListBoxOption[] = [
@@ -18,6 +26,50 @@ const items: ListBoxOption[] = [
   { value: 'research', label: 'Études' },
   { value: 'design', label: 'Design brief' }
 ]
+
+test.each(['small', 'medium', 'large'] as const)(
+  'the %s panel surrounds the selected row with aligned corners and a Font Awesome check',
+  async controlSize => {
+    const { host } = await mount(
+      <ThemeScope
+        theme={defineTheme({
+          id: 'list-box-corners',
+          name: 'ListBox corners',
+          tokens: { control: { radius: '9999px', cornerShape: 'superellipse(1.5)' } }
+        })}
+      >
+        <Input
+          aria-label="Filter"
+          controlSize={controlSize}
+        />
+        <ListBox
+          aria-label="Templates"
+          items={items}
+          defaultValue="launch"
+          controlSize={controlSize}
+        />
+      </ThemeScope>
+    )
+    const input = host.querySelector<HTMLInputElement>('input')!
+    const list = host.querySelector('[role="listbox"]')!
+    const selected = list.querySelector('[aria-selected="true"]')!
+    const listStyle = getComputedStyle(list)
+    const rowStyle = getComputedStyle(selected)
+    const listBounds = list.getBoundingClientRect()
+    const rowBounds = selected.getBoundingClientRect()
+    const rowRadius = parseFloat(rowStyle.borderTopLeftRadius)
+    const difference = parseFloat(listStyle.borderTopLeftRadius) - rowRadius
+    const shape = getComputedStyle(input).getPropertyValue('corner-top-left-shape')
+    expect(rowRadius).toBe(input.offsetHeight / 2)
+    expect(difference).toBeCloseTo(rowBounds.left - listBounds.left)
+    expect(difference).toBeCloseTo(rowBounds.top - listBounds.top)
+    expect(listStyle.getPropertyValue('corner-top-left-shape')).toBe(shape)
+    expect(rowStyle.getPropertyValue('corner-top-left-shape')).toBe(shape)
+    expect(
+      selected.querySelector('[aria-hidden="true"] svg[viewBox="0 32 448 448"]')
+    ).not.toBeNull()
+  }
+)
 
 test('rich options and localized typeahead keep keyboard focus independent of selection', async () => {
   const { host } = await mount(
@@ -44,7 +96,10 @@ test('rich options and localized typeahead keep keyboard focus independent of se
   expect(box).toHaveAccessibleDescription('Choose a starting point')
   await click(host.querySelector('label')!)
   expect(box).toHaveFocus()
-  expect(form.checkValidity()).toBe(false)
+  expect(box).not.toHaveAttribute('aria-invalid')
+  await act(async () => expect(form.reportValidity()).toBe(false))
+  expect(box).toHaveAttribute('aria-invalid', 'true')
+  expect(box).toHaveAttribute('data-invalid')
   expect(active()).toHaveAccessibleName('Product launch Coordinate the rollout.')
   await key('{ArrowDown}')
   expect(active()).toHaveAccessibleName('Études')
@@ -58,12 +113,14 @@ test('rich options and localized typeahead keep keyboard focus independent of se
   await key('{Enter}')
   expect(new FormData(form).getAll('template')).toEqual(['research'])
   expect(form.checkValidity()).toBe(true)
+  expect(box).not.toHaveAttribute('aria-invalid')
   await key('{Home}')
   expect(active()).toHaveAccessibleName('Product launch Coordinate the rollout.')
   expect(active()).toHaveAttribute('aria-selected', 'false')
   await act(async () => form.reset())
   await pause(15)
   expect(new FormData(form).get('template')).toBe('')
+  expect(box).not.toHaveAttribute('aria-invalid')
 })
 
 test('multiple submits repeated values and reset restores uncontrolled defaults and controlled values', async () => {
