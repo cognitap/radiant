@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.31
+
 - RingProgress Storybook shows measured progress, unknown progress, and a segmented meter.
 - RingProgress renders clean indeterminate dashes and joins adjacent segments without gaps.
 
