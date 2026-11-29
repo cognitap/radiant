@@ -17,7 +17,7 @@ import { Button } from '../Button/Button.js'
 import { useField, useFieldControl } from '../Field/Field.js'
 import { SelectIcon, SelectViewport } from '../Select/Select.js'
 import { SelectPopup } from '../Select/SelectPopup.js'
-import { selectTriggerClass } from '../Select/selectStyles.js'
+import { selectListContentClass, selectTriggerClass } from '../Select/selectStyles.js'
 import { controlMetrics } from '../shared/controlStyles.js'
 import { TreeRoot, treeValues, useTreeCollection, type TreeProps } from '../Tree/Tree.js'
 import { treePath } from '../Tree/treeModel.js'
@@ -166,11 +166,7 @@ export function TreeSelect(props: TreeSelectProps) {
     loadingText,
     errorText,
     ref: root,
-    className: cn(
-      'w-full',
-      virtual && 'max-h-[calc(var(--_rad-select-max-height,100dvh)-0.75rem)]',
-      parts?.tree?.className
-    ),
+    className: cn('w-full', virtual && 'min-h-0 shrink', parts?.tree?.className),
     style: parts?.tree?.style,
     ...(multiple
       ? {
@@ -222,7 +218,8 @@ export function TreeSelect(props: TreeSelectProps) {
               selectTriggerClass,
               controlMetrics({ controlSize }),
               multiple &&
-                'h-auto min-h-[var(--rad-select-height,var(--_rad-control-height))] py-1 [&>span:first-child]:justify-start',
+                'h-auto min-h-[var(--rad-select-height,var(--_rad-control-height))] rounded-[min(var(--rad-select-radius,var(--rad-control-radius,0.5rem)),calc(var(--rad-select-height,var(--_rad-control-height))/2))] pe-1.5 [&>span:first-child]:gap-1.5',
+              multiple && paths.length > 0 && 'p-1.5',
               className
             )}
           />
@@ -248,6 +245,7 @@ export function TreeSelect(props: TreeSelectProps) {
               ? paths.map(({ value, path }) => (
                   <Badge
                     key={value}
+                    className="px-[var(--rad-badge-padding-inline,0.375rem)]"
                     data-slot="tree-select-tag"
                   >
                     {path}
@@ -269,8 +267,9 @@ export function TreeSelect(props: TreeSelectProps) {
           }}
           controlSize={controlSize}
           position="popper"
+          viewportHeight={virtual?.height}
           data-slot="tree-select-content"
-          className={parts?.content?.className}
+          className={cn(selectListContentClass, parts?.content?.className)}
           style={parts?.content?.style}
           onKeyDown={event => {
             if (event.defaultPrevented) return
@@ -281,7 +280,7 @@ export function TreeSelect(props: TreeSelectProps) {
             }
           }}
         >
-          <SelectViewport className={virtual ? 'overflow-hidden' : undefined}>
+          <SelectViewport className={virtual ? 'flex flex-col overflow-hidden' : undefined}>
             <TreeRoot
               {...treeProps}
               collection={collection}

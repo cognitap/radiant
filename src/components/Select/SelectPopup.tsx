@@ -38,6 +38,7 @@ export function SelectPopup({
   children,
   position = 'item-aligned',
   width = 'trigger',
+  viewportHeight,
   sideOffset = 4,
   collisionPadding = 8,
   motion = 'inherit',
@@ -48,6 +49,7 @@ export function SelectPopup({
   state: SelectPopupState
   controlSize: ControlSize
   width?: 'trigger' | 'content'
+  viewportHeight?: number
 }) {
   const { lang, dir } = props
   const mergedRef = useComposedRefs(select.content, ref)
@@ -113,11 +115,18 @@ export function SelectPopup({
       const rect = trigger.getBoundingClientRect()
       const computed = win.getComputedStyle(node)
       const viewportNode = node.querySelector<HTMLElement>('[data-slot~="select-viewport"]')
-      const naturalHeight = viewportNode
-        ? viewportNode.scrollHeight +
-          parseFloat(computed.paddingTop) +
-          parseFloat(computed.paddingBottom)
-        : node.scrollHeight
+      let naturalHeight = viewportNode?.scrollHeight ?? node.scrollHeight
+      if (viewportNode) {
+        if (viewportHeight !== undefined) {
+          // A virtual tree's scrollport can already be smaller than its requested height.
+          const viewportStyle = win.getComputedStyle(viewportNode)
+          naturalHeight =
+            viewportHeight +
+            parseFloat(viewportStyle.paddingTop) +
+            parseFloat(viewportStyle.paddingBottom)
+        }
+        naturalHeight += parseFloat(computed.paddingTop) + parseFloat(computed.paddingBottom)
+      }
       const next = positionSelect({
         trigger: rect,
         width: node.getBoundingClientRect().width,
@@ -207,6 +216,7 @@ export function SelectPopup({
     select.collection,
     position,
     width,
+    viewportHeight,
     sideOffset,
     collisionPadding,
     lang,
