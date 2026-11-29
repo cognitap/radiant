@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.6.6
+
 - AspectRatio Storybook uses one responsive image crop with three ratio options.
 
 ## 0.6.5
