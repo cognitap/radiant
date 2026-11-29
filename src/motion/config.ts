@@ -14,11 +14,13 @@ export const motionInteractions = [
 export type MotionInteraction = (typeof motionInteractions)[number]
 export interface MotionProfileInput {
   readonly mode?: 'system' | 'off'
+  readonly skeleton?: 'system' | 'off'
   readonly spring?: Partial<SpringParameters>
   readonly interactions?: Partial<Record<MotionInteraction, Partial<SpringParameters>>>
 }
 export interface MotionProfile {
   readonly mode: 'system' | 'off'
+  readonly skeleton?: 'system' | 'off'
   readonly spring: SpringParameters
   readonly interactions: Readonly<Record<MotionInteraction, SpringParameters>>
 }
@@ -47,9 +49,11 @@ export function resolveSpringParameters(
 }
 /** Plain immutable theme data; importing configuration never loads an animation engine. */
 export function defineMotionProfile(input: MotionProfileInput = {}): MotionProfile {
-  record(input, ['mode', 'spring', 'interactions'], 'motion')
+  record(input, ['mode', 'skeleton', 'spring', 'interactions'], 'motion')
   if (input.mode !== undefined && input.mode !== 'system' && input.mode !== 'off')
     throw new TypeError('motion.mode must be system or off.')
+  if (input.skeleton !== undefined && input.skeleton !== 'system' && input.skeleton !== 'off')
+    throw new TypeError('motion.skeleton must be system or off.')
   const spring = resolveSpringParameters(input.spring)
   if (input.interactions !== undefined)
     record(input.interactions, motionInteractions, 'motion.interactions')
@@ -61,6 +65,7 @@ export function defineMotionProfile(input: MotionProfileInput = {}): MotionProfi
   ) as Record<MotionInteraction, SpringParameters>
   return Object.freeze({
     mode: input.mode ?? 'system',
+    ...(input.skeleton === undefined ? {} : { skeleton: input.skeleton }),
     spring,
     interactions: Object.freeze(interactions)
   })

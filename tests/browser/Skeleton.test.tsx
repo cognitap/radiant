@@ -49,11 +49,30 @@ test('reduced motion, local off and theme off keep static visible shapes; forced
     </ThemeScope>
   )
   expect(getComputedStyle(shape()).animationName).toBe('none')
-  await render(<Skeleton />)
+
+  const pulseTheme = defineTheme({
+    id: 'skeleton-pulse',
+    name: 'Skeleton pulse',
+    motion: { mode: 'off', skeleton: 'system' }
+  })
+  const pulsing = (motion?: 'off') => (
+    <ThemeScope theme={pulseTheme}>
+      <Skeleton motion={motion} />
+    </ThemeScope>
+  )
+  await render(pulsing())
+  expect(getComputedStyle(shape()).animationName).toBe('pulse')
+  await render(pulsing('off'))
+  expect(getComputedStyle(shape()).animationName).toBe('none')
+  await render(pulsing())
+  await commands.emulatePreferences({ reducedMotion: 'reduce' })
+  expect(getComputedStyle(shape()).animationName).toBe('none')
+  await commands.emulatePreferences({ reducedMotion: 'no-preference' })
   await commands.emulatePreferences({ forcedColors: 'active' })
   expect(getComputedStyle(shape()).animationName).toBe('none')
   expect(getComputedStyle(shape()).borderTopStyle).toBe('solid')
   expect(getComputedStyle(shape()).borderTopColor).not.toBe('rgba(0, 0, 0, 0)')
+  await commands.emulatePreferences({ forcedColors: 'none' })
 })
 
 test('theme dimensions and caller styles stay bounded in a narrow layout without moving focus or announcing', async () => {

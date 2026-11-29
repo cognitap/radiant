@@ -1,44 +1,38 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import {
-  CardPlaceholderExample,
-  ReplacingWithContentExample,
-  TextBlockExample
-} from '../../../.storybook/examples/SkeletonExamples.js'
 import { Skeleton } from '../../index.js'
+
 const meta = {
   title: 'Components/Skeleton',
   component: Skeleton,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'An empty decorative placeholder shape, always hidden from assistive technology. The application owns the loading region’s aria-busy state, the loading and completion status text, and replacing shapes with real content. Width, height, radius, color and pulse duration follow theme tokens, style and className. Reduced motion, theme motion off and motion="off" keep a static shape.'
-      }
-    }
-  },
+  args: { motion: 'inherit' },
+  argTypes: { motion: { control: 'inline-radio', options: ['inherit', 'off'] } },
+  parameters: { controls: { include: ['motion'] } },
   decorators: [
     Story => (
-      <div style={{ width: '20rem', maxWidth: '100%' }}>
+      <div style={{ width: 'min(20rem, calc(100vw - 2rem))', maxWidth: '100%' }}>
         <Story />
       </div>
     )
   ]
 } satisfies Meta<typeof Skeleton>
+
 export default meta
 type Story = StoryObj<typeof meta>
+
 export const Default: Story = {}
-export const TextBlock: Story = { render: () => <TextBlockExample /> }
-export const CardPlaceholder: Story = { render: () => <CardPlaceholderExample /> }
-export const ReplacingWithContent: Story = { render: () => <ReplacingWithContentExample /> }
-export const Customisation: Story = {
-  args: {
-    style: {
-      '--rad-skeleton-width': '4rem',
-      '--rad-skeleton-height': '4rem',
-      '--rad-skeleton-radius': '50%',
-      '--rad-skeleton-color': 'var(--rad-color-accent)',
-      '--rad-skeleton-duration': '3s'
-    }
-  }
+
+export const TextBlock: Story = {
+  render: ({ motion }) => (
+    <div className="grid gap-2">
+      <Skeleton
+        motion={motion}
+        style={{ width: '40%', height: '1.5rem' }}
+      />
+      <Skeleton motion={motion} />
+      <Skeleton
+        motion={motion}
+        style={{ width: '60%' }}
+      />
+    </div>
+  )
 }
-export const MotionOff: Story = { args: { motion: 'off' } }

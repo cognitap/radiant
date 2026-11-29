@@ -28,7 +28,7 @@ export type SkeletonProps = Omit<
 /** An empty decorative shape. The application owns loading content and status. */
 export function Skeleton({ motion = 'inherit', className, ...props }: SkeletonProps) {
   const profile = useContext(MotionProfileContext)
-  const off = motion === 'off' || profile.mode === 'off'
+  const off = motion === 'off' || (profile.skeleton ?? profile.mode) === 'off'
   const {
     children: _children,
     dangerouslySetInnerHTML: _html,

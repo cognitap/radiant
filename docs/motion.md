@@ -24,6 +24,7 @@ const theme = defineTheme({
 | `spring`              | Default `320` / `30` / `1`. Stiffness and damping in `(0, 10000]`, mass in `(0, 100]`  |
 | `interactions.<name>` | `press`, `disclosure`, `dialog`, `follow`, `drag`, or `layout`; each inherits `spring` |
 | `mode`                | `system` (default) or `off`                                                            |
+| `skeleton`            | Inherits `mode`. Set to `system` for a pulse that respects reduced motion, or `off`.   |
 
 `ThemeScope` keeps the profile across light and dark. Theme documents store it at `sections.motion.profile`.
 
