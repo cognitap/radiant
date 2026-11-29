@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.5.8
+
 - Accordion Storybook shows single, controlled, and multiple selection with shipping and returns.
 
 ## 0.5.7
