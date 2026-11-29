@@ -28,7 +28,8 @@ import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ControlSize } from '../../presentation.js'
 import { Button } from '../Button/Button.js'
 import { inlineActionClass } from '../shared/actionStyles.js'
-import { StandardIcon } from '../IconProvider/IconProvider.js'
+import { controlMetrics } from '../shared/controlStyles.js'
+import { FontAwesomeChevronHorizontal, StandardIcon } from '../IconProvider/IconProvider.js'
 
 /** ISO civil dates. A null end means the user is choosing the second endpoint. */
 export type CalendarRange = { start: string; end: string | null }
@@ -194,12 +195,24 @@ export function CalendarRoot(props: CalendarProps & { onDaySelect?: (date: strin
     const unavailable = time < lower || time > upper || isDateDisabled?.(date)
     const inRange = !!start && date >= start && date <= (end ?? start)
     const endpoint = date === start || date === end
+    const connectsBefore = time > first && date !== start && weekOffset(time) !== 0
+    const connectsAfter = time + dayMs < next && date !== end && weekOffset(time) !== 6
     return (
       <td
         key={time}
         aria-selected={inRange}
-        className="p-0 text-center"
+        className="relative p-0.5 text-center"
       >
+        {inRange && end && start !== end && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute inset-y-0.5 bg-[color-mix(in_oklab,var(--rad-color-accent)_18%,var(--rad-color-surface))] [corner-shape:var(--_rad-calendar-corner)] forced-colors:hidden',
+              connectsBefore ? 'start-0' : 'start-0.5 rounded-s-(--_rad-calendar-action-radius)',
+              connectsAfter ? 'end-0' : 'end-0.5 rounded-e-(--_rad-calendar-action-radius)'
+            )}
+          />
+        )}
         <Button
           ref={time === active ? activeButton : undefined}
           data-slot="calendar-day"
@@ -211,10 +224,10 @@ export function CalendarRoot(props: CalendarProps & { onDaySelect?: (date: strin
           tabIndex={time === active ? 0 : -1}
           controlSize={controlSize}
           tone={inRange ? 'accent' : 'neutral'}
-          variant={endpoint ? 'solid' : inRange ? 'soft' : 'ghost'}
+          variant={endpoint ? 'solid' : 'ghost'}
           className={cn(
             inlineActionClass,
-            'w-full min-w-0 px-0 tabular-nums aria-disabled:cursor-not-allowed aria-disabled:line-through aria-disabled:opacity-60 aria-[current=date]:underline forced-colors:in-aria-selected:outline'
+            'w-full min-w-0 px-0 tabular-nums hover:z-10 focus-visible:z-10 active:z-10 aria-disabled:cursor-not-allowed aria-disabled:line-through aria-disabled:opacity-60 aria-[current=date]:underline forced-colors:in-aria-selected:outline'
           )}
           onFocus={() => {
             if (time >= lower && time <= upper) setCursor(time)
@@ -236,6 +249,8 @@ export function CalendarRoot(props: CalendarProps & { onDaySelect?: (date: strin
 
   function monthButton(offset: number, label: string | undefined, disabled: boolean) {
     const target = shiftMonth(active, offset)
+    const previous = offset < 0
+    const iconClass = 'size-3.5 rtl:rotate-180'
     return (
       <Button
         variant="ghost"
@@ -244,20 +259,18 @@ export function CalendarRoot(props: CalendarProps & { onDaySelect?: (date: strin
         controlSize={controlSize}
         disabled={disabled}
         aria-label={label ?? labels.month.format(target)}
-        data-slot={offset < 0 ? 'calendar-previous' : 'calendar-next'}
+        data-slot={previous ? 'calendar-previous' : 'calendar-next'}
         className={inlineActionClass}
         onClick={() => move(target)}
       >
         <StandardIcon
-          name={offset < 0 ? 'chevronLeft' : 'chevronRight'}
-          className="rtl:rotate-180"
+          name={previous ? 'chevronLeft' : 'chevronRight'}
+          className={iconClass}
           fallback={
-            <span
-              aria-hidden="true"
-              className="text-xl rtl:rotate-180"
-            >
-              {offset < 0 ? '‹' : '›'}
-            </span>
+            <FontAwesomeChevronHorizontal
+              direction={previous ? 'left' : 'right'}
+              className={iconClass}
+            />
           }
         />
       </Button>
@@ -269,7 +282,9 @@ export function CalendarRoot(props: CalendarProps & { onDaySelect?: (date: strin
       {...host}
       data-slot="calendar"
       className={cn(
-        'box-border w-80 max-w-full rounded-[var(--rad-control-radius,0.5rem)] border border-solid border-[color:var(--rad-color-border)] bg-[var(--rad-color-surface)] p-2 text-[color:var(--rad-color-foreground)] font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)]',
+        controlMetrics({ controlSize }),
+        'box-border w-80 max-w-full border border-solid border-[color:var(--rad-color-border)] bg-[var(--rad-color-surface)] p-3 text-[color:var(--rad-color-foreground)] font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)]',
+        '[--_rad-calendar-action-radius:min(var(--rad-button-radius,var(--rad-control-radius,0.5rem)),calc(var(--_rad-control-height)/2))] rounded-[calc(var(--_rad-calendar-action-radius)_+_0.75rem_+_1px)] [--_rad-calendar-corner:var(--rad-button-corner-shape,var(--rad-control-corner-shape,round))] [corner-shape:var(--_rad-calendar-corner)]',
         className
       )}
     >

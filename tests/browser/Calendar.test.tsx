@@ -1,11 +1,51 @@
 import { act } from 'react'
 import { expect, test, vi } from 'vitest'
-import { Calendar, LocaleProvider } from '../../src/index.js'
+import { Calendar, defineTheme, LocaleProvider, ThemeScope } from '../../src/index.js'
 import { mount, click, key } from './familyHarness.js'
 
 const day = (host: ParentNode, date: string) =>
   host.querySelector<HTMLButtonElement>('[data-date="' + date + '"]')!
 const focused = () => document.activeElement?.getAttribute('data-date')
+
+test('the panel follows the navigation corners and a range connects within each week', async () => {
+  const { host } = await mount(
+    <ThemeScope
+      theme={defineTheme({
+        id: 'calendar-corners',
+        name: 'Calendar corners',
+        tokens: { control: { radius: '9999px', cornerShape: 'superellipse(1.5)' } }
+      })}
+    >
+      <Calendar
+        aria-label="Study dates"
+        locale="en-US"
+        type="range"
+        today="2028-03-06"
+        defaultValue={{ start: '2028-03-08', end: '2028-03-13' }}
+      />
+    </ThemeScope>
+  )
+  const panel = host.querySelector('[data-slot~="calendar"]')!
+  const previous = panel.querySelector<HTMLButtonElement>('[data-slot~="calendar-previous"]')!
+  const panelStyle = getComputedStyle(panel)
+  const inset = previous.getBoundingClientRect().left - panel.getBoundingClientRect().left
+  expect(parseFloat(panelStyle.borderTopLeftRadius)).toBeCloseTo(previous.offsetHeight / 2 + inset)
+  expect(panelStyle.getPropertyValue('corner-top-left-shape')).toBe('superellipse(1.5)')
+  expect(previous.querySelector('svg[aria-hidden="true"][viewBox="-32 0 320 512"]')).not.toBeNull()
+  expect(
+    panel.querySelector(
+      '[data-slot~="calendar-next"] svg[aria-hidden="true"][viewBox="32 0 320 512"]'
+    )
+  ).not.toBeNull()
+
+  const fill = (date: string) =>
+    day(host, date).parentElement!.querySelector('[aria-hidden="true"]')!
+  expect(fill('2028-03-09').getBoundingClientRect().right).toBeCloseTo(
+    fill('2028-03-10').getBoundingClientRect().left
+  )
+  expect(getComputedStyle(fill('2028-03-11')).borderTopRightRadius).toBe('20px')
+  expect(getComputedStyle(fill('2028-03-12')).borderTopLeftRadius).toBe('20px')
+})
 
 test('keyboard focus follows weeks, leap months and year boundaries without changing selection', async () => {
   const { host } = await mount(
