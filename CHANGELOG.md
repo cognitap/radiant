@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.34
+
 - Skeleton Storybook focuses on a single placeholder and a text block.
 - Themes can control the Skeleton pulse independently of interaction motion.
 
