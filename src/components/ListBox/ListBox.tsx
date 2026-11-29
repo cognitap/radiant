@@ -19,6 +19,7 @@ import { useFormReset } from '../../react/useFormReset.js'
 import { useLocaleMatcher } from '../../react/useLocale.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import { useField, useFieldControl } from '../Field/Field.js'
+import { FontAwesomeCheck, StandardIcon } from '../IconProvider/IconProvider.js'
 import type { SelectOption } from '../Select/Select.js'
 import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
 import { focusRingClass } from '../shared/focusStyles.js'
@@ -56,21 +57,25 @@ export type ListBoxProps = Omit<
   )
 
 const listClass = [
-  'group/list-box grid min-w-0 gap-1 overflow-auto p-1',
+  'group/list-box grid min-w-0 gap-1 overflow-auto [--_rad-list-box-padding:0.75rem] p-[var(--_rad-list-box-padding)] scroll-p-[var(--_rad-list-box-padding)]',
   controlBorderClass,
   scrollbarClass,
+  '[--_rad-list-box-row-radius:min(var(--rad-control-radius,0.5rem),calc(var(--_rad-control-height)/2))] [--_rad-list-box-border-width:var(--rad-control-border-width,1px)]',
+  'rounded-[calc(var(--_rad-list-box-row-radius)_+_var(--_rad-list-box-padding)_+_var(--_rad-list-box-border-width))] [corner-shape:var(--rad-control-corner-shape,round)]',
+  '[border-width:var(--_rad-list-box-border-width)] [border-style:var(--rad-control-border-style,solid)] [border-color:var(--rad-control-field-border-color,var(--_rad-control-border))]',
   'bg-[var(--rad-control-field-background,var(--rad-color-surface,white))] text-[var(--rad-color-foreground)]',
   'font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)] text-[length:var(--_rad-control-font-size)]',
-  'data-invalid:[border-color:var(--rad-color-invalid)] data-disabled:opacity-[var(--rad-state-disabled-opacity,0.5)]',
+  'data-invalid:[--_rad-invalid-border:var(--rad-color-invalid)] data-invalid:[border-color:var(--_rad-invalid-border)] data-disabled:opacity-[var(--rad-state-disabled-opacity,0.5)]',
   'forced-colors:bg-[Canvas] forced-colors:text-[CanvasText] forced-colors:border-[CanvasText]',
   focusRingClass
 ].join(' ')
 
 const optionClass = [
-  'flex min-h-[var(--_rad-control-height)] min-w-0 items-center justify-between gap-2 px-[var(--_rad-control-padding)] py-2',
-  'rounded-[var(--rad-control-radius,0.5rem)] [corner-shape:var(--rad-control-corner-shape,round)]',
+  'flex min-h-[var(--_rad-control-height)] min-w-0 items-center justify-between gap-2 px-[var(--_rad-control-padding)] py-2 select-none',
+  'rounded-[var(--_rad-list-box-row-radius)] [corner-shape:inherit]',
   'cursor-default data-disabled:opacity-[var(--rad-state-disabled-opacity,0.5)]',
-  'data-selected:bg-[var(--rad-control-selected-background,transparent)] data-selected:text-[var(--rad-control-selected-foreground,currentColor)]',
+  'group-not-data-disabled/list-box:not-data-disabled:cursor-pointer group-not-data-disabled/list-box:not-data-disabled:not-data-selected:hover:bg-[var(--rad-color-neutral)]',
+  'data-selected:bg-[var(--rad-control-selected-background,var(--rad-color-neutral))] data-selected:text-[var(--rad-control-selected-foreground,currentColor)]',
   'data-selected:[box-shadow:inset_0_0_0_var(--rad-control-border-width,1px)_var(--rad-control-selected-border-color,transparent)]',
   'group-focus-visible/list-box:data-active:outline-2 group-focus-visible/list-box:data-active:outline-solid group-focus-visible/list-box:data-active:-outline-offset-2 group-focus-visible/list-box:data-active:rad-focus-edge',
   'forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]',
@@ -161,11 +166,17 @@ export function ListBox(props: ListBoxProps) {
   const nativeValue = multiple
     ? entries.filter(item => selected(item.value)).map(item => item.value)
     : (entries.find(item => selected(item.value))?.value ?? '')
+  const [reportedInvalid, setReportedInvalid] = useState(false)
+  const ariaInvalid =
+    control['aria-invalid'] ||
+    (reportedInvalid && control.required && !control.disabled && nativeValue.length === 0) ||
+    undefined
 
   const initialValue = useRef(owner.value)
   useFormReset(select, () => {
     owner.reset()
     setFocus(undefined)
+    setReportedInvalid(false)
     const resetValue = owner.controlled ? owner.value : initialValue.current
     const hasSelection = entries.some(item => isItemOpen(resetValue, item.value))
     for (const option of select.current?.options ?? []) {
@@ -219,12 +230,12 @@ export function ListBox(props: ListBoxProps) {
         aria-label={label}
         aria-labelledby={listLabel}
         aria-describedby={control['aria-describedby']}
-        aria-invalid={control['aria-invalid']}
+        aria-invalid={ariaInvalid}
         aria-required={control['aria-required']}
         aria-multiselectable={multiple || undefined}
         aria-activedescendant={index >= 0 ? optionId(index) : undefined}
         aria-disabled={control.disabled || undefined}
-        data-invalid={control['data-invalid']}
+        data-invalid={ariaInvalid && ariaInvalid !== 'false' ? '' : undefined}
         data-disabled={control.disabled ? '' : undefined}
         data-slot={joinIds('list-box', slot)}
         className={cn(listClass, controlMetrics({ controlSize }), className)}
@@ -266,10 +277,19 @@ export function ListBox(props: ListBoxProps) {
             <span
               aria-hidden="true"
               data-slot="list-box-indicator"
-              className={cn('w-4 shrink-0 text-center', parts?.indicator?.className)}
+              className={cn(
+                'inline-flex w-4 shrink-0 items-center justify-center',
+                parts?.indicator?.className
+              )}
               style={parts?.indicator?.style}
             >
-              {selected(item.value) ? '✓' : ''}
+              {selected(item.value) && (
+                <StandardIcon
+                  name="check"
+                  className="size-[0.875em]"
+                  fallback={<FontAwesomeCheck className="size-[0.875em]" />}
+                />
+              )}
             </span>
           </div>
         ))}
@@ -299,6 +319,7 @@ export function ListBox(props: ListBoxProps) {
         onFocus={() => host.current?.focus({ preventScroll: true })}
         onInvalid={event => {
           event.preventDefault()
+          setReportedInvalid(true)
           host.current?.focus()
         }}
       >

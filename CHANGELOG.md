@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- ListBox aligns the panel corners around its rows, uses Font Awesome checkmarks, and gives options room to animate.
+- ListBox shows required validation on the list and highlights selected rows.
+- ListBox Storybook focuses on choosing one or several templates.
+
 ## 0.3.0
 
 - Drawer Storybook compares flush and inset side and bottom panels.
