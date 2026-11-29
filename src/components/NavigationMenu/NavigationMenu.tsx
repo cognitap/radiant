@@ -21,7 +21,7 @@ import {
   type ComposedLinkRenderProps
 } from '../shared/composedLink.js'
 import { cn } from 'cn'
-import { ScrollArea } from '../ScrollArea/ScrollArea.js'
+import { ScrollArea, scrollAreaHitSize } from '../ScrollArea/ScrollArea.js'
 import { composeAction } from '../../internal/events.js'
 import { joinIds } from '../../internal/ids.js'
 import { requireAccessibleName, type AccessibleName } from '../../internal/accessibleName.js'
@@ -75,6 +75,7 @@ type Binding = NavigationMenuState & {
   name: { 'aria-label'?: string; 'aria-labelledby'?: string }
 }
 const Context = createContext<Binding | null>(null)
+const PanelOwner = createContext<Binding['root'] | null>(null)
 export function useNavigationMenu(): NavigationMenuState | null {
   return useContext(Context)
 }
@@ -116,8 +117,8 @@ export function NavigationMenu({
   value,
   defaultValue,
   onValueChange,
-  openDelay = 200,
-  closeDelay = 150,
+  openDelay = 80,
+  closeDelay = 80,
   disabled = false,
   controlSize = 'medium',
   ref,
@@ -475,22 +476,41 @@ export function NavigationMenuTrigger({
   )
 }
 export type NavigationMenuLinkProps = Omit<ComposedLinkProps, 'aria-current'> & { active?: boolean }
+const panelPaddingClass =
+  '[--_rad-navigation-menu-padding:var(--rad-navigation-menu-padding,0.375rem)]'
+// The row's corner starts at the same point as the panel's after accounting for the inset.
+const panelLinkClass = [
+  'flex w-full justify-start text-start',
+  '[--_btn-cd:var(--rad-button-color-duration,min(var(--rad-motion-color-duration,150ms),60ms))]',
+  '[--rad-button-radius:max(0px,calc(var(--_rad-navigation-menu-radius)_-_var(--_rad-navigation-menu-padding)_-_var(--_rad-navigation-menu-border-width)))] [--rad-button-radius-pressed:var(--rad-button-radius)]',
+  '[--rad-button-corner-shape:var(--_rad-navigation-menu-corner)] [--rad-button-corner-shape-pressed:var(--rad-button-corner-shape)]'
+]
+
 export function NavigationMenuLink({
   active = false,
   onClick,
+  onPointerEnter,
   controlSize,
-  variant = 'subtle',
+  variant = 'ghost',
+  tone = 'neutral',
+  className,
   ...props
 }: NavigationMenuLinkProps) {
   const binding = useBinding()
+  const inPanel = useContext(PanelOwner) === binding.root
   return (
     <ComposedLink
       {...props}
       identity="navigation-menu-link"
       variant={variant}
+      tone={tone}
+      className={cn(inPanel && panelLinkClass, className)}
       controlSize={controlSize ?? binding.controlSize}
       aria-current={active ? 'page' : undefined}
       data-selected={active ? '' : undefined}
+      onPointerEnter={composeAction(onPointerEnter, event => {
+        if (!inPanel && event.pointerType !== 'touch') binding.setValue(null)
+      })}
       onClick={composeAction(onClick, event => {
         if (
           event.button === 0 &&
@@ -534,10 +554,13 @@ export function NavigationMenuContent({
       data-slot={joinIds('navigation-menu-content', props['data-slot'])}
       data-state={open ? 'open' : 'closed'}
       className={cn(
-        'box-border w-max max-w-[var(--_rad-navigation-menu-room,100vw)] p-[var(--rad-navigation-menu-padding,1rem)] [overflow-wrap:anywhere] [hidden]:hidden',
+        panelPaddingClass,
+        'box-border w-max max-w-[var(--_rad-navigation-menu-room,100vw)] p-[var(--_rad-navigation-menu-padding,0.375rem)] [overflow-wrap:anywhere] [hidden]:hidden',
         className
       )}
-    />
+    >
+      <PanelOwner.Provider value={binding.root}>{props.children}</PanelOwner.Provider>
+    </div>
   )
 }
 export type NavigationMenuViewportProps = Omit<
@@ -579,12 +602,17 @@ export function NavigationMenuViewport({
       const border = view.getComputedStyle(viewport),
         inlineBorder = parseFloat(border.borderLeftWidth) + parseFloat(border.borderRightWidth),
         blockBorder = parseFloat(border.borderTopWidth) + parseFloat(border.borderBottomWidth)
-      viewport.style.setProperty(
-        '--_rad-navigation-menu-room',
-        `${Math.max(0, root.clientWidth - inlineBorder - 24)}px`
-      )
-      const width = panel.offsetWidth + inlineBorder + 24,
-        height = panel.offsetHeight + blockBorder + 24,
+      const room = Math.max(0, root.clientWidth - inlineBorder)
+      viewport.style.setProperty('--_rad-navigation-menu-room', `${room}px`)
+      const gutter =
+        border.maxHeight.endsWith('px') &&
+        panel.offsetHeight + blockBorder > parseFloat(border.maxHeight)
+          ? scrollAreaHitSize
+          : 0
+      if (gutter)
+        viewport.style.setProperty('--_rad-navigation-menu-room', `${Math.max(0, room - gutter)}px`)
+      const width = Math.min(root.clientWidth, panel.offsetWidth + inlineBorder + gutter),
+        height = panel.offsetHeight + blockBorder,
         rect = root.getBoundingClientRect(),
         anchor = trigger.getBoundingClientRect(),
         scale = root.offsetWidth ? rect.width / root.offsetWidth : 1,
@@ -650,7 +678,9 @@ export function NavigationMenuViewport({
       data-state={open ? 'open' : 'closed'}
       data-motion={motion}
       className={cn(
-        'absolute top-full left-0 z-20 box-border overflow-auto [translate:var(--_rad-indicator-x,var(--_rad-indicator-target-x,0px))_var(--_rad-indicator-y,var(--_rad-indicator-target-y,0px))] w-[var(--_rad-indicator-width,var(--_rad-indicator-target-width,max-content))] h-[var(--_rad-indicator-height,var(--_rad-indicator-target-height,auto))] max-h-[min(70vh,30rem)] rounded-[var(--rad-navigation-menu-radius,var(--rad-surface-radius,0.75rem))] [corner-shape:var(--rad-surface-corner-shape,round)] [border-width:var(--rad-navigation-menu-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-navigation-menu-border-color,var(--rad-color-border))] bg-[var(--rad-navigation-menu-background,var(--rad-surface-overlay-background,var(--rad-color-surface)))] text-[var(--rad-navigation-menu-color,var(--rad-color-foreground))] [box-shadow:var(--rad-navigation-menu-shadow,var(--rad-surface-overlay-shadow,0_24px_64px_-16px_rgb(0_0_0/0.3)))] [backdrop-filter:var(--rad-surface-backdrop-filter,none)] [hidden]:hidden forced-colors:bg-[Canvas] forced-colors:text-[CanvasText] forced-colors:border-[CanvasText]',
+        panelPaddingClass,
+        '[--_rad-navigation-menu-radius:var(--rad-navigation-menu-radius,calc(var(--rad-surface-radius,0.75rem)_+_var(--_rad-navigation-menu-padding)))] [--_rad-navigation-menu-border-width:var(--rad-navigation-menu-border-width,var(--rad-surface-border-width,1px))] [--_rad-navigation-menu-corner:var(--rad-surface-corner-shape,round)]',
+        'absolute top-full left-0 z-20 box-border overflow-auto [translate:var(--_rad-indicator-x,var(--_rad-indicator-target-x,0px))_var(--_rad-indicator-y,var(--_rad-indicator-target-y,0px))] w-[var(--_rad-indicator-width,var(--_rad-indicator-target-width,max-content))] h-[var(--_rad-indicator-height,var(--_rad-indicator-target-height,auto))] max-h-[min(70vh,30rem)] rounded-[var(--_rad-navigation-menu-radius)] [corner-shape:var(--_rad-navigation-menu-corner)] [border-width:var(--_rad-navigation-menu-border-width)] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-navigation-menu-border-color,var(--rad-color-border))] bg-[var(--rad-navigation-menu-background,var(--rad-surface-overlay-background,var(--rad-color-surface)))] text-[var(--rad-navigation-menu-color,var(--rad-color-foreground))] [box-shadow:var(--rad-navigation-menu-shadow,var(--rad-surface-overlay-shadow,0_24px_64px_-16px_rgb(0_0_0/0.3)))] [backdrop-filter:var(--rad-surface-backdrop-filter,none)] [hidden]:hidden forced-colors:bg-[Canvas] forced-colors:text-[CanvasText] forced-colors:border-[CanvasText]',
         scrollbarClass,
         className
       )}

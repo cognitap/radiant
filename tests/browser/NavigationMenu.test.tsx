@@ -18,11 +18,7 @@ import {
   type NavigationMenuTriggerProps
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
-import {
-  NavigateResearchLibrary,
-  FindHelpResources,
-  SwitchResearchWorkspace
-} from '../../.storybook/examples/NavigationMenuExamples.js'
+import { SiteSections } from '../../.storybook/examples/NavigationMenuExamples.js'
 import { mount, click, key, pause } from './familyHarness.js'
 import type {} from './touchCommands.js'
 type Options = Omit<Partial<NavigationMenuProps>, 'value' | 'defaultValue' | 'children'> & {
@@ -275,34 +271,32 @@ test('direction changes physical trigger navigation while text inputs retain the
   expect(open(host)).toBe(false)
 })
 test('the shared native ScrollArea follows content and owner width changes and respects independently typed theme metrics', async () => {
+  const theme = defineTheme({
+    id: 'nav-test',
+    name: 'Nav test',
+    tokens: { surface: { cornerShape: 'superellipse(1.5)' } },
+    components: {
+      navigationMenu: { gap: '13px', padding: '17px', radius: '27px', borderWidth: '3px' }
+    }
+  })
   const { host, render } = await mount(
-    <ThemeScope
-      theme={defineTheme({
-        id: 'nav-test',
-        name: 'Nav test',
-        components: {
-          navigationMenu: { gap: '13px', padding: '17px', radius: '11px', borderWidth: '3px' }
-        }
-      })}
-    >
+    <ThemeScope theme={theme}>
       <Sample initial="learn" />
     </ThemeScope>
   )
   const v = viewport(host)
   expect(getComputedStyle(v).borderTopWidth).toBe('3px')
-  expect(getComputedStyle(v).borderRadius).toBe('11px')
+  const outer = getComputedStyle(v)
+  const row = getComputedStyle(content(host).querySelector('a')!)
+  expect(outer.borderRadius).toBe('27px')
+  expect(row.borderRadius).toBe('7px')
+  expect(row.getPropertyValue('corner-shape')).toBe(outer.getPropertyValue('corner-shape'))
   expect(getComputedStyle(content(host)).paddingTop).toBe('17px')
   const before = JSON.parse(v.getAttribute('data-rad-indicator-target')!)
+  expect(before[2]).toBe(content(host).offsetWidth + 6)
+  expect(before[3]).toBe(content(host).offsetHeight + 6)
   await render(
-    <ThemeScope
-      theme={defineTheme({
-        id: 'nav-test',
-        name: 'Nav test',
-        components: {
-          navigationMenu: { gap: '13px', padding: '17px', radius: '11px', borderWidth: '3px' }
-        }
-      })}
-    >
+    <ThemeScope theme={theme}>
       <Sample
         initial="learn"
         extra
@@ -524,27 +518,6 @@ test('arrow keys follow trigger document order, including triggers mounted later
   await key('{ArrowRight}')
   expect(last).toHaveFocus()
 })
-for (const [name, Example, button, link, title] of [
-  ['research', NavigateResearchLibrary, 'Studies', 'Navigation study', 'Navigation study'],
-  ['help', FindHelpResources, 'Support', 'Recording and privacy', 'Recording and privacy'],
-  ['workspace', SwitchResearchWorkspace, 'Projects', 'Harbor reading', 'Harbor reading']
-] as const)
-  test(`${name} canonical application hydrates, navigates to actual content and focuses its destination`, async () => {
-    const { host } = await mount(<Example />, true)
-    const opener = Array.from(host.querySelectorAll('button')).find(
-      node => node.textContent === button
-    )!
-    await click(opener)
-    const destination = Array.from(host.querySelectorAll('a')).find(
-      node => node.textContent === link
-    )!
-    await click(destination)
-    await pause(40)
-    expect(host.querySelector('[aria-label$=" destination"] h3')?.textContent).toBe(title)
-    expect(host.querySelector('[aria-label$=" destination"]')).toHaveFocus()
-    expect(open(host)).toBe(false)
-  })
-
 test('narrow forced colors retain a named reachable native viewport and bounded panel geometry', async () => {
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'reduce' })
   const { host } = await mount(
@@ -598,31 +571,33 @@ test('foreign document keyboard dismissal uses the actual owner and pending hove
   expect(changes).not.toHaveBeenCalled()
 })
 
-test('fresh pointer navigation reopens earlier sections after actual routed link activation and still closes on pointer leave', async () => {
-  const { host } = await mount(
-      <NavigateResearchLibrary
+test('the Storybook example follows native destinations and reopens on a fresh hover', async () => {
+  const original = location.href
+  try {
+    const { host } = await mount(
+      <SiteSections
         openDelay={20}
         closeDelay={20}
-      />
-    ),
-    nav = host.querySelector('nav')!,
-    buttons = nav.querySelectorAll('button')
-  await click(buttons[0]!)
-  await click(
-    Array.from(nav.querySelectorAll('a')).find(node => node.textContent === 'Navigation study')!
-  )
-  await pause(30)
-  await act(async () => userEvent.hover(buttons[1]!))
-  await pause(60)
-  expect(buttons[1]?.getAttribute('aria-expanded')).toBe('true')
-  await click(
-    Array.from(nav.querySelectorAll('a')).find(node => node.textContent === 'Participant consent')!
-  )
-  await pause(30)
-  await act(async () => userEvent.hover(buttons[0]!))
-  await pause(60)
-  expect(buttons[0]?.getAttribute('aria-expanded')).toBe('true')
-  await act(async () => userEvent.hover(host.querySelector('output')!))
-  await pause(60)
-  expect(buttons[0]?.getAttribute('aria-expanded')).toBe('false')
+      />,
+      true
+    )
+    const learn = trigger(host)
+    const project = trigger(host, 'project')
+    await click(learn)
+    const link = content(host).querySelector('a')!
+    await click(link)
+    await pause(30)
+    expect(open(host)).toBe(false)
+    expect(decodeURIComponent(location.hash)).toBe(link.getAttribute('href'))
+    const destination = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+    expect(destination).toHaveFocus()
+    await act(async () => userEvent.hover(project))
+    await pause(60)
+    expect(project.getAttribute('aria-expanded')).toBe('true')
+    await act(async () => userEvent.hover(host.querySelector('a[href$="-overview"]')!))
+    await pause(60)
+    expect(open(host)).toBe(false)
+  } finally {
+    history.replaceState(null, '', original)
+  }
 })

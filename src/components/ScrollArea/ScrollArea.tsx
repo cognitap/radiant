@@ -54,6 +54,7 @@ type Gesture = {
   max: number
 }
 const hitSize = 24
+export { hitSize as scrollAreaHitSize }
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 function tracks(metrics: Metrics) {
   const vertical = metrics.orientation !== 'horizontal' && metrics.scrollHeight > metrics.height + 1
