@@ -4,36 +4,32 @@ import { Spoiler } from './Spoiler.js'
 const meta = {
   title: 'Components/Spoiler',
   component: Spoiler,
-  args: { className: 'max-w-lg', maxHeight: 92 }
+  args: { maxHeight: 56 },
+  parameters: { controls: { disable: true } },
+  decorators: [
+    Story => (
+      <div style={{ width: 'min(26rem, calc(100vw - 2rem))', maxWidth: '100%' }}>
+        <Story />
+      </div>
+    )
+  ]
 } satisfies Meta<typeof Spoiler>
+
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<typeof Spoiler>
 
-const notes = (
-  <div className="grid gap-3">
-    <p>Workspace members can subscribe to a weekly summary of their open projects.</p>
-    <p>Reports show the assigned owner, upcoming milestones, and changes since the last review.</p>
-    <p>Project owners can add a short update before the next report goes out.</p>
-  </div>
-)
-export const Default: Story = { args: { children: notes } }
-
-export const ReadShippingDetails: Story = {
-  args: { children: 'Dispatches in two business days.' }
-}
-
-export const ReadInstallationNotes: Story = {
+export const Default: Story = {
   args: {
-    defaultOpen: true,
-    showMoreLabel: 'Read installation notes',
-    showLessLabel: 'Collapse installation notes',
-    motion: 'off',
     children: (
-      <ol className="grid list-decimal gap-3 ps-5">
-        <li>Save a copy of your workspace settings.</li>
-        <li>Install the update and reopen the application.</li>
-        <li>Check that your workspace loads and that your team still has access.</li>
-      </ol>
+      <div style={{ display: 'grid', gap: 'var(--rad-spacing-group-gap)' }}>
+        <p style={{ margin: 0 }}>Updates ship on Fridays.</p>
+        <p style={{ margin: 0 }}>The weekly report lists what shipped and what is due next.</p>
+        <p style={{ margin: 0 }}>Add your project update before Thursday afternoon.</p>
+      </div>
     )
   }
+}
+
+export const ShortContent: Story = {
+  args: { children: 'Updates ship on Fridays.', maxHeight: 96 }
 }
