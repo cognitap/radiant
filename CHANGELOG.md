@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- ContextMenu Storybook focuses on file actions and a controlled menu.
+
 ## 0.2.28
 
 - Meter Storybook shows a storage reading and its three threshold states.
