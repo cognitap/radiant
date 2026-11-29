@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.32
+
 - Menubar Storybook focuses on document commands and a controlled menu.
 - Menubar titles use regular-weight text.
 
