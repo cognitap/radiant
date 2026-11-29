@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.2.39
+
+- Cascader matches its popup corners to the trigger and uses full-height dividers and Font Awesome chevrons. Open branches stay highlighted.
+- Cascader Storybook focuses on choosing a path, loading a column, and right-to-left navigation.
+
 ## 0.2.38
 
 - AlertDialog Storybook focuses on confirming a discard and waiting for an async action.

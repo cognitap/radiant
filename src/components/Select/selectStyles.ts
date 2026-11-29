@@ -28,10 +28,16 @@ export const selectContentClass = [
   'outline-none forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText]'
 ].join(' ')
 
+/** Match the trigger's visible corner even when its radius token is pill-sized. */
+export const selectPopupShapeClass = [
+  '[--_rad-select-popup-radius:var(--rad-select-content-radius,min(var(--rad-select-radius,var(--rad-control-radius,0.5rem)),calc(var(--rad-select-height,var(--_rad-control-height))/2)))] rounded-[var(--_rad-select-popup-radius)]',
+  '[corner-shape:var(--rad-select-corner-shape,var(--rad-control-corner-shape,round))]'
+].join(' ')
+
 /** Select and TreeSelect share the trigger shape and clearance around moving rows. */
 export const selectListContentClass = [
-  '[--_rad-select-popup-radius:var(--rad-select-content-radius,min(var(--rad-select-radius,var(--rad-control-radius,0.5rem)),calc(var(--rad-select-height,var(--_rad-control-height))/2)))] rounded-[var(--_rad-select-popup-radius)]',
-  '[--_rad-item-corner-shape:var(--rad-select-corner-shape,var(--rad-control-corner-shape,round))] [corner-shape:var(--_rad-item-corner-shape)]',
+  selectPopupShapeClass,
+  '[--_rad-item-corner-shape:var(--rad-select-corner-shape,var(--rad-control-corner-shape,round))]',
   '[--_rad-select-popup-padding:var(--rad-select-content-padding,0.75rem)] p-[var(--_rad-select-popup-padding)] [--_rad-item-radius:calc(var(--_rad-select-popup-radius)-min(var(--_rad-select-popup-padding),var(--_rad-select-popup-radius)/2))]',
   // Put the clearance inside the overflow boundary to keep the option motion visible.
   'flex-col open:has-[>[data-slot~=select-viewport]]:flex has-[>[data-slot~=select-viewport]]:overflow-visible has-[>[data-slot~=select-viewport]]:p-0',
