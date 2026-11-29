@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { AudioPlayer, AudioPlayerGroup, LocaleProvider } from '../../src/index.js'
+import { AudioPlayer, AudioPlayerGroup, IconProvider, LocaleProvider } from '../../src/index.js'
 import { toneDataUrl } from '../../src/a2ui/mediaFixtures.js'
 import '../../.storybook/styles.css'
 
@@ -91,21 +91,41 @@ test('plays and pauses by click, switching the toggle name and state', async () 
   expect(onPlayingChange).toHaveBeenLastCalledWith(false)
 })
 
-test('plays and pauses from the keyboard', async () => {
+test('plays and pauses from the keyboard, switching the supplied decorative icon', async () => {
   const { host } = await mount(
-    <AudioPlayer
-      {...labels}
-      muted
-      src={clip}
-    />
+    <IconProvider
+      icons={{
+        play: props => (
+          <svg
+            {...props}
+            data-icon="play"
+          />
+        ),
+        pause: props => (
+          <svg
+            {...props}
+            data-icon="pause"
+          />
+        )
+      }}
+    >
+      <AudioPlayer
+        {...labels}
+        muted
+        src={clip}
+      />
+    </IconProvider>
   )
   await loaded(host)
+  expect(toggleOf(host).querySelector('[data-icon="play"]')).toHaveAttribute('aria-hidden', 'true')
   toggleOf(host).focus()
   await userEvent.keyboard('{Enter}')
   await expect.poll(() => toggleOf(host).getAttribute('aria-label')).toBe('Pause')
+  expect(toggleOf(host).querySelector('[data-icon="pause"]')).toHaveAttribute('aria-hidden', 'true')
   expect(media(host).paused).toBe(false)
   await userEvent.keyboard(' ')
   await expect.poll(() => toggleOf(host).getAttribute('aria-label')).toBe('Play')
+  expect(toggleOf(host).querySelector('[data-icon="play"]')).toHaveAttribute('aria-hidden', 'true')
   expect(media(host).paused).toBe(true)
 })
 

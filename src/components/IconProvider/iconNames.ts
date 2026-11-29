@@ -13,6 +13,8 @@ export const ICON_NAMES = [
   'colon',
   'copy',
   'grip',
+  'play',
+  'pause',
   'spinner'
 ] as const
 
