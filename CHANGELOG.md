@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## 0.6.0
+
+- TimeInput uses rounded focus highlights and lets Left and Right move between clock segments at the edge of each value.
+- TimeInput draws colons with an icon and gives AM/PM more space.
+- **Breaking** TimeInput removes the AM/PM underline and its `--rad-time-input-period-indicator-color` styling variable. Set `--rad-time-input-period-color` to customize the label.
+- TimeInput Storybook focuses on basic entry, seconds, and localized digits.
+
 ## 0.5.8
 
 - Accordion Storybook shows single, controlled, and multiple selection with shipping and returns.
