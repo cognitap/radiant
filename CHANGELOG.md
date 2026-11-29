@@ -6,6 +6,9 @@
 
 - Skeleton Storybook focuses on a single placeholder and a text block.
 - Themes can control the Skeleton pulse independently of interaction motion.
+
+## 0.2.33
+
 - Tree uses branch guides, Font Awesome chevrons, and shared checkbox styling for checked and mixed rows.
 - Adjacent selected Tree rows share one highlight and motion surface, and virtual trees keep their rows clear of the viewport edges.
 
