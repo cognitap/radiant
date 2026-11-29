@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.3.7
+
 - Toast uses the theme’s normal spacing for its padding.
 - Toast Storybook shows a save confirmation and a queue with an undo action.
 
