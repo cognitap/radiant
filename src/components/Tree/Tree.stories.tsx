@@ -27,15 +27,7 @@ const files: readonly TreeItem[] = [
 const meta = {
   title: 'Components/Tree',
   component: Tree,
-  args: { 'aria-label': 'Project files', items: files, defaultExpanded: ['research'] },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Browse nested items with arrow keys, Home, End, and locale-aware type-ahead. In RTL the horizontal keys reverse. Press Enter or Space to select. Checkboxes select loaded, enabled leaves and derive mixed parent state. Expand an async branch to load it and press Enter to retry a failed request. Provide a viewport height and fixed row height to virtualize visible items.'
-      }
-    }
-  }
+  args: { 'aria-label': 'Project files', items: files, defaultExpanded: ['research'] }
 } satisfies Meta<typeof Tree>
 export default meta
 type Story = StoryObj<typeof meta>
