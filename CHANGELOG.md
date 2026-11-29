@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.6.1
+
 - Slider’s focus outline follows the theme’s control corners.
 - Slider uses a slimmer, neutral track by default.
 - Slider lets Physis animate the thumb during dragging and keyboard adjustment.
