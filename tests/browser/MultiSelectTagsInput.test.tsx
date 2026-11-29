@@ -413,9 +413,37 @@ test('TagsInput commits Enter, desktop/mobile separators and native Backspace/re
   expect(change).toHaveBeenLastCalledWith(['alpha', 'beta', 'gamma'])
   await keys('{Backspace}')
   expect(change).toHaveBeenLastCalledWith(['alpha', 'beta'])
+  text(host).blur()
+  await click(host.querySelector('[data-slot~="tag"] > span')!)
+  expect(document.activeElement).toBe(text(host))
+  expect(change).toHaveBeenLastCalledWith(['alpha', 'beta'])
   await click(button(host, 'Remove alpha'))
   expect(change).toHaveBeenLastCalledWith(['beta'])
   expect(document.activeElement).toBe(text(host))
+})
+test('TagsInput keeps the single-row corner radius when tags wrap', async () => {
+  const theme = defineTheme({
+    id: 'round-tags-input',
+    name: 'Round TagsInput',
+    tokens: { control: { radius: '9999px' } }
+  })
+  const { host } = await mount(
+    <ThemeScope theme={theme}>
+      <div style={{ width: 260 }}>
+        <TagsInput
+          aria-label="Topics"
+          defaultValue={['research']}
+        />
+      </div>
+    </ThemeScope>
+  )
+  const well = host.querySelector<HTMLElement>('[data-slot="tags-input-control"]')!
+  const singleRow = well.offsetHeight
+  expect(singleRow).toBe(parseFloat(getComputedStyle(well).minHeight))
+  await fill(text(host), 'documentation updates')
+  await keys('{Enter}')
+  expect(well.offsetHeight).toBeGreaterThan(singleRow)
+  expect(parseFloat(getComputedStyle(well).borderTopLeftRadius)).toBeCloseTo(singleRow / 2)
 })
 test('TagsInput validates, limits, preserves rejected paste tokens and can recover from an oversized owned array', async () => {
   const { host } = await mount(

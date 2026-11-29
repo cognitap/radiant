@@ -39,7 +39,7 @@ const wellClass = [
   controlBorderClass,
   'box-border flex min-h-[var(--_rad-control-height)] w-full min-w-0 flex-wrap items-center gap-[var(--rad-tags-input-gap,0.5rem)] p-[0.25rem] cursor-text',
   'bg-[var(--rad-input-background,var(--rad-control-field-background,var(--rad-color-surface,oklch(1_0_0))))] [border-width:var(--rad-input-border-width,var(--rad-control-border-width,1px))] [border-style:var(--rad-input-border-style,var(--rad-control-border-style,solid))] [border-color:var(--rad-input-border-color,var(--rad-control-field-border-color,var(--_rad-control-border)))]',
-  'rounded-[var(--rad-input-radius,var(--rad-control-radius,0.5rem))] [corner-shape:var(--rad-input-corner-shape,var(--rad-control-corner-shape,round))] [box-shadow:var(--rad-input-shadow,var(--rad-control-field-shadow,none))] [backdrop-filter:var(--rad-control-field-backdrop-filter,none)]',
+  'rounded-[var(--rad-input-radius,min(var(--rad-control-radius,0.5rem),calc(var(--_rad-control-height)/2)))] [corner-shape:var(--rad-input-corner-shape,var(--rad-control-corner-shape,round))] [box-shadow:var(--rad-input-shadow,var(--rad-control-field-shadow,none))] [backdrop-filter:var(--rad-control-field-backdrop-filter,none)]',
   childFocusRingClass,
   'has-[>input:focus-visible]:[--_rad-focus-color:var(--rad-input-focus-color)] has-[>input:focus-visible]:[--_rad-focus-width:var(--rad-input-focus-width)] has-[>input:focus-visible]:[--_rad-focus-offset:var(--rad-input-focus-offset)] has-[>input:focus-visible]:[--_rad-focus-style:var(--rad-input-focus-style)]',
   'has-[>input[data-invalid]]:[--_rad-invalid-border:var(--rad-input-invalid-border,var(--rad-color-invalid,oklch(0.56_0.19_25)))] has-[>input[data-invalid]]:[border-color:var(--_rad-invalid-border)]',
@@ -200,9 +200,25 @@ export function TagsInput({
         className={cn(wellClass, controlMetrics({ controlSize }), parts?.wrapper?.className)}
         style={parts?.wrapper?.style}
         onPointerDown={event => {
-          if (event.target !== event.currentTarget || event.button !== 0 || !event.isPrimary) return
+          if (event.defaultPrevented || event.button !== 0 || !event.isPrimary) return
+          const { currentTarget: well, target } = event
+          const view = well.ownerDocument.defaultView
+          const textbox = input.current
+          if (
+            !view ||
+            !(target instanceof view.Element) ||
+            !textbox ||
+            textbox.matches(':disabled')
+          )
+            return
+          if (
+            target !== well &&
+            (target.closest('[data-slot~="tag"]')?.parentElement !== well ||
+              target.closest('button'))
+          )
+            return
           event.preventDefault()
-          input.current?.focus()
+          textbox.focus()
         }}
       >
         {selection.value.map(value => (
