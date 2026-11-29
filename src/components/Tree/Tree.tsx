@@ -34,6 +34,8 @@ import {
   type TreeNode
 } from './treeModel.js'
 import { useTreeLoading } from './useTreeLoading.js'
+import { CheckboxControl } from '../Checkbox/Checkbox.js'
+import { FontAwesomeChevronDown, StandardIcon } from '../IconProvider/IconProvider.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 
@@ -73,8 +75,72 @@ export type TreeProps = AccessibleName &
     | ({ type: 'multiple'; checkboxes?: boolean } & TreeSelection<string[]>)
   )
 
-const rowClass =
-  'box-border flex min-h-8 items-center gap-2 rounded-[var(--rad-control-radius,0.5rem)] [corner-shape:var(--rad-control-corner-shape,round)] py-1 pe-2 data-disabled:opacity-[var(--rad-state-disabled-opacity,0.5)] not-data-disabled:cursor-pointer not-data-disabled:hover:bg-[var(--rad-color-neutral)] data-selected:bg-[var(--rad-control-selected-background,var(--rad-color-neutral))] data-selected:font-semibold data-selected:[color:var(--rad-control-selected-foreground,var(--rad-color-foreground))] group-focus-visible/tree:data-active:outline-2 group-focus-visible/tree:data-active:outline-solid group-focus-visible/tree:data-active:outline-offset-[-2px] group-focus-visible/tree:data-active:rad-focus-edge group-focus-visible/tree:forced-colors:data-active:outline-[Highlight] forced-colors:data-selected:underline'
+const rowClass = [
+  'relative box-border flex min-h-8 select-none items-center gap-1.5 rounded-[var(--_rad-tree-row-radius)] [corner-shape:var(--rad-control-corner-shape,round)] py-1 pe-2',
+  'data-disabled:[&>:not([data-tree-guide])]:opacity-[var(--rad-state-disabled-opacity,0.5)] data-disabled:before:opacity-[var(--rad-state-disabled-opacity,0.5)] not-data-disabled:cursor-pointer',
+  'not-data-disabled:not-data-tree-joined:hover:bg-[var(--_rad-tree-selection)] data-selected:[color:var(--rad-control-selected-foreground,var(--rad-color-foreground))]',
+  // Keep the CSS highlight until the shared surface has been positioned.
+  'data-selected:before:pointer-events-none data-selected:before:absolute data-selected:before:inset-0 data-selected:before:-z-10 data-selected:before:rounded-[var(--_rad-tree-row-radius)] data-selected:before:[corner-shape:inherit] data-selected:before:bg-[var(--_rad-tree-selection)]',
+  'group-data-[tree-selection-ready]/tree:data-tree-joined:before:hidden',
+  'group-focus-visible/tree:data-active:outline-2 group-focus-visible/tree:data-active:outline-solid group-focus-visible/tree:data-active:outline-offset-[-2px] group-focus-visible/tree:data-active:rad-focus-edge group-focus-visible/tree:forced-colors:data-active:outline-[Highlight] forced-colors:data-selected:underline'
+].join(' ')
+
+const virtualInset = 8
+
+function adjacentSelections(
+  rows: TreeNode[],
+  checked: ReadonlyMap<string, boolean | 'mixed'> | null,
+  selected: ReadonlySet<string>
+) {
+  const ranges: { first: number; last: number }[] = []
+  const byValue = new Map<string, number>()
+  let first = -1
+  for (let index = 0; index <= rows.length; index++) {
+    const node = rows[index]
+    if (
+      node &&
+      !node.disabled &&
+      (checked ? checked.get(node.value) === true : selected.has(node.value))
+    ) {
+      if (first < 0) first = index
+      continue
+    }
+    if (first >= 0 && index - first > 1) {
+      ranges.push({ first, last: index - 1 })
+      for (let member = first; member < index; member++) byValue.set(rows[member]!.value, first)
+    }
+    first = -1
+  }
+  return { ranges, byValue }
+}
+
+function TreeGuides({ node }: { node: TreeNode }) {
+  if (!node.parent) return null
+  const guides = []
+  for (let current: TreeNode | null = node; current?.parent; current = current.parent) {
+    const direct = current === node
+    const continues = current.position < current.size
+    if (!direct && !continues) continue
+    guides.push(
+      <span
+        key={current.value}
+        aria-hidden="true"
+        data-tree-guide=""
+        className={cn(
+          'pointer-events-none absolute top-0 border-s border-[var(--rad-color-border)]',
+          continues ? 'bottom-0' : 'bottom-1/2',
+          direct &&
+            'after:absolute after:start-0 after:w-[max(0px,calc(var(--rad-tree-indent,0.875rem)-0.25rem))] after:border-b after:border-inherit',
+          direct && (continues ? 'after:top-1/2' : 'after:bottom-0')
+        )}
+        style={{
+          insetInlineStart: `calc(0.9375rem + ${current.level - 2} * var(--rad-tree-indent, 0.875rem))`
+        }}
+      />
+    )
+  }
+  return guides
+}
 
 export function treeValues(value: Selection, multiple: boolean, name: string) {
   if (
@@ -185,6 +251,10 @@ export function TreeRoot(
     () => (checkboxes ? branchChecks(model.roots, selected) : null),
     [checkboxes, model, selected]
   )
+  const joined = useMemo(
+    () => adjacentSelections(rows, checked, selected),
+    [rows, checked, selected]
+  )
   const [focused, setFocused] = useState<string | null>(null)
   let cursor = focused === null ? undefined : model.byValue.get(focused)
   while (cursor && (cursor.disabled || !byRow.has(cursor.value)))
@@ -212,6 +282,31 @@ export function TreeRoot(
     return () => observer.disconnect()
   }, [rowHeight])
 
+  useLayoutEffect(() => {
+    const element = root.current
+    if (!element || rowHeight || !joined.ranges.length) return
+    const document = element.ownerDocument
+    const faces = element.querySelectorAll<HTMLElement>(':scope > [data-slot="tree-selection"]')
+    const update = () => {
+      for (const face of faces) {
+        const first = document.getElementById(face.dataset.first!)
+        const last = document.getElementById(face.dataset.last!)
+        if (!first || !last) return
+        face.style.top = `${first.offsetTop}px`
+        face.style.height = `${last.offsetTop + last.offsetHeight - first.offsetTop}px`
+      }
+      element.setAttribute('data-tree-selection-ready', '')
+    }
+    const observer = new document.defaultView!.ResizeObserver(update)
+    observer.observe(element)
+    for (const row of element.querySelectorAll('[role="treeitem"]')) observer.observe(row)
+    update()
+    return () => {
+      observer.disconnect()
+      element.removeAttribute('data-tree-selection-ready')
+    }
+  }, [joined, rowHeight])
+
   useEffect(() => {
     for (const node of rows) {
       if (
@@ -234,9 +329,11 @@ export function TreeRoot(
         row?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
         return
       }
-      const start = index * rowHeight
-      const end = start + rowHeight
       const visibleHeight = element.clientHeight
+      const buffer = Math.min(virtualInset, Math.max(0, (visibleHeight - rowHeight) / 2))
+      const rowTop = index * rowHeight + virtualInset
+      const start = rowTop - buffer
+      const end = rowTop + rowHeight + buffer
       if (start < element.scrollTop || rowHeight > visibleHeight) element.scrollTop = start
       else if (end > element.scrollTop + visibleHeight) element.scrollTop = end - visibleHeight
       setScrollTop(element.scrollTop)
@@ -341,9 +438,13 @@ export function TreeRoot(
   }
 
   // Keep the active descendant mounted while the viewport is scrolled independently of focus.
-  const start = virtual ? Math.max(0, Math.floor(scrollTop / rowHeight) - 3) : 0
+  const start = virtual ? Math.max(0, Math.floor((scrollTop - virtualInset) / rowHeight) - 3) : 0
   const end = virtual
-    ? Math.min(rows.length, Math.ceil((scrollTop + (measuredHeight ?? height)) / rowHeight) + 3)
+    ? Math.min(
+        rows.length,
+        Math.ceil(Math.max(0, scrollTop + (measuredHeight ?? height) - virtualInset) / rowHeight) +
+          3
+      )
     : rows.length
   const windowed = rows.slice(start, end)
   if (virtual && active && activeIndex < start) windowed.unshift(active)
@@ -354,6 +455,39 @@ export function TreeRoot(
     return `${id}-${suffix.join('-')}`
   }
 
+  const surfaces = joined.ranges.flatMap(({ first, last }) => {
+    const from = virtual ? Math.max(first, start) : first
+    const to = virtual ? Math.min(last, end - 1) : last
+    if (from > to) return []
+    const surfaceId = itemId(rows[first]!) + '-selection'
+    return (
+      <span
+        key={surfaceId}
+        id={surfaceId}
+        aria-hidden="true"
+        data-slot="tree-selection"
+        data-first={virtual ? undefined : itemId(rows[first]!)}
+        data-last={virtual ? undefined : itemId(rows[last]!)}
+        className={cn(
+          'pointer-events-none absolute inset-x-0 rounded-[var(--_rad-tree-row-radius)] [corner-shape:var(--rad-control-corner-shape,round)] bg-[var(--_rad-tree-selection)]',
+          virtual && 'inset-x-2',
+          from > first && 'rounded-t-none',
+          to < last && 'rounded-b-none'
+        )}
+        style={
+          virtual
+            ? { top: virtualInset + from * rowHeight, height: (to - from + 1) * rowHeight }
+            : undefined
+        }
+      />
+    )
+  })
+
+  function isSelected(node: TreeNode | undefined) {
+    if (!node) return false
+    return checked ? checked.get(node.value) === true : selected.has(node.value)
+  }
+
   function renderRow(node: TreeNode): ReactElement {
     const index = byRow.get(node.value)!
     const rowId = itemId(node)
@@ -361,7 +495,9 @@ export function TreeRoot(
     const open = openItems.has(node.value)
     const hasGroup = !virtual && open && node.children.length > 0
     const check = checked?.get(node.value)
-    const chosen = checked ? check === true : selected.has(node.value)
+    const chosen = isSelected(node)
+    const groupStart = joined.byValue.get(node.value)
+    const shared = groupStart === undefined ? undefined : itemId(rows[groupStart]!) + '-selection'
     const status =
       open && node.load?.status === 'loading'
         ? loadingText
@@ -386,31 +522,49 @@ export function TreeRoot(
           aria-checked={check}
           data-slot="tree-item"
           data-value={node.value}
+          data-tree-selection={shared}
           data-active={node === active ? '' : undefined}
-          className={virtual ? 'absolute inset-x-0' : undefined}
-          style={virtual ? { top: index * rowHeight, height: rowHeight } : undefined}
+          className={cn(
+            'isolate hover:z-10 group-focus-visible/tree:data-active:z-10',
+            virtual ? 'absolute inset-x-2' : 'relative'
+          )}
+          style={virtual ? { top: virtualInset + index * rowHeight, height: rowHeight } : undefined}
         >
           <div
             data-slot="tree-row"
             data-active={node === active ? '' : undefined}
             data-disabled={node.disabled ? '' : undefined}
             data-selected={chosen ? '' : undefined}
-            className={cn(rowClass, virtual && 'h-full min-h-0 overflow-hidden py-0')}
+            data-tree-joined={shared ? '' : undefined}
+            className={cn(
+              rowClass,
+              shared &&
+                joined.byValue.get(rows[index - 1]?.value ?? '') === groupStart &&
+                'data-selected:before:rounded-t-none',
+              shared &&
+                joined.byValue.get(rows[index + 1]?.value ?? '') === groupStart &&
+                'data-selected:before:rounded-b-none',
+              virtual && 'h-full min-h-0 overflow-hidden py-0'
+            )}
             style={{
-              paddingInlineStart: `calc(0.5rem + ${node.level - 1} * var(--rad-tree-indent, 1.25rem))`
+              paddingInlineStart: `calc(0.5rem + ${node.level - 1} * var(--rad-tree-indent, 0.875rem))`
             }}
           >
+            <TreeGuides node={node} />
             <span
               aria-hidden="true"
               data-slot={node.branch ? 'tree-disclosure' : undefined}
-              className="grid min-h-6 w-6 shrink-0 place-items-center"
+              className="grid min-h-6 w-3.5 shrink-0 place-items-center"
             >
               {node.branch && (
-                <span
-                  className={cn(
-                    'block size-2 border-e border-t border-current',
-                    open ? 'rotate-[135deg] rtl:rotate-[-135deg]' : 'rotate-45 rtl:-rotate-45'
-                  )}
+                <StandardIcon
+                  name={open ? 'chevronDown' : 'chevronRight'}
+                  className={cn('size-3', !open && 'rtl:rotate-180')}
+                  fallback={
+                    <FontAwesomeChevronDown
+                      className={cn('size-3', !open && '-rotate-90 rtl:rotate-90')}
+                    />
+                  }
                 />
               )}
             </span>
@@ -418,17 +572,25 @@ export function TreeRoot(
               <span
                 aria-hidden="true"
                 data-slot="tree-checkbox"
-                className={cn(
-                  'grid size-4 shrink-0 place-items-center rounded-sm border border-[var(--rad-color-border)] text-xs leading-none forced-colors:border-[CanvasText]',
-                  check && 'bg-[var(--rad-color-accent)] [color:var(--rad-color-accent-foreground)]'
-                )}
+                className="inline-grid shrink-0"
               >
-                {check === 'mixed' ? '−' : check ? '✓' : ''}
+                <span
+                  inert
+                  className="pointer-events-none contents"
+                >
+                  <CheckboxControl
+                    controlSize="small"
+                    tabIndex={-1}
+                    checked={check === true}
+                    indeterminate={check === 'mixed'}
+                    readOnly
+                  />
+                </span>
               </span>
             ) : checkboxes ? (
               <span
                 aria-hidden="true"
-                className="size-4 shrink-0"
+                className="size-[var(--rad-checkbox-size,var(--rad-control-small-indicator-size,1rem))] shrink-0"
               />
             ) : null}
             {node.item.icon && (
@@ -476,9 +638,11 @@ export function TreeRoot(
       aria-multiselectable={type === 'multiple' || undefined}
       aria-activedescendant={active ? itemId(active) : undefined}
       data-slot={joinIds('tree', host['data-slot'])}
+      data-tree-selection-ready={virtual ? '' : undefined}
       className={cn(
-        'group/tree min-w-0 rounded-[var(--rad-control-radius,0.5rem)] [color:var(--rad-color-foreground)] font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)] text-sm',
+        'group/tree relative min-w-0 [--_rad-tree-row-radius:min(var(--rad-control-radius,0.5rem),0.5rem)] [--_rad-tree-selection:var(--rad-control-selected-background,var(--rad-color-neutral))] [color:var(--rad-color-foreground)] font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)] text-sm',
         active ? 'focus-visible:outline-none' : focusRingClass,
+        !virtual && 'rounded-[var(--_rad-tree-row-radius)]',
         virtual && scrollbarClass,
         virtual && 'w-72 max-w-full overflow-y-auto overscroll-contain',
         className
@@ -518,12 +682,16 @@ export function TreeRoot(
         <div
           role="none"
           className="relative"
-          style={{ height: rows.length * rowHeight }}
+          style={{ height: rows.length * rowHeight + 2 * virtualInset }}
         >
+          {surfaces}
           {windowed.map(renderRow)}
         </div>
       ) : (
-        model.roots.map(renderRow)
+        <>
+          {surfaces}
+          {model.roots.map(renderRow)}
+        </>
       )}
     </div>
   )

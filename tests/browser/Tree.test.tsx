@@ -77,15 +77,36 @@ test('multiple checkbox selection cascades to enabled loaded leaves and derives 
     />
   )
   const { tree, item, active } = widget(host)
+  const row = (value: string) => item(value).querySelector<HTMLElement>('[data-slot="tree-row"]')!
+  const checkbox = (value: string) =>
+    item(value).querySelector<HTMLInputElement>('[data-slot~="checkbox"]')!
   expect(tree).toHaveAttribute('aria-multiselectable', 'true')
   expect(item('reports')).toHaveAttribute('aria-checked', 'mixed')
+  expect(checkbox('reports').indeterminate).toBe(true)
+  expect(checkbox('alpha').checked).toBe(true)
+  expect(checkbox('budget').checked).toBe(false)
+  expect(checkbox('reports').closest('[inert]')).not.toBeNull()
   expect(item('blocked')).toHaveAttribute('aria-disabled', 'true')
+  expect(getComputedStyle(row('blocked')).opacity).toBe('1')
+  expect(getComputedStyle(row('blocked').querySelector('[data-tree-guide]')!).opacity).toBe('1')
+  expect(Number(getComputedStyle(row('blocked').querySelector('[id]')!).opacity)).toBeLessThan(1)
   await click(item('reports').querySelector<HTMLElement>('[data-slot="tree-checkbox"]')!)
   expect(active()).toBe('reports')
   expect(changes).toHaveBeenLastCalledWith(['alpha', 'budget'])
   expect(item('reports')).toHaveAttribute('aria-checked', 'true')
+  expect(checkbox('reports').indeterminate).toBe(false)
+  expect(checkbox('budget').checked).toBe(true)
+  expect(tree).toHaveFocus()
+  const selection = tree.querySelector<HTMLElement>('[data-slot="tree-selection"]')!
+  expect(item('reports').dataset.treeSelection).toBe(selection.id)
+  expect(item('alpha').dataset.treeSelection).toBe(selection.id)
+  expect(item('budget').dataset.treeSelection).toBeUndefined()
+  expect(selection.getBoundingClientRect().top).toBe(row('reports').getBoundingClientRect().top)
+  expect(selection.getBoundingClientRect().bottom).toBe(row('alpha').getBoundingClientRect().bottom)
+  expect(getComputedStyle(row('reports'), '::before').display).toBe('none')
   await key(' ')
   expect(changes).toHaveBeenLastCalledWith([])
+  expect(tree.querySelector('[data-slot="tree-selection"]')).toBeNull()
   expect(item('alpha')).toHaveAttribute('aria-checked', 'false')
   await click(item('reports').querySelector<HTMLElement>('[data-slot="tree-disclosure"]')!)
   expect(item('alpha')).toBeNull()
@@ -157,6 +178,50 @@ test('removing a loading node aborts its request and stale children cannot overw
   await act(async () => deliver([{ value: 'stale', label: 'Stale' }]))
   expect(active()).toBe('replacement')
   expect(item('stale')).toBeNull()
+})
+
+test('a virtual tree leaves its first row visible under a pill-shaped control theme', async () => {
+  const { host } = await mount(
+    <Tree
+      aria-label="Audit log"
+      items={records}
+      defaultExpanded={['reports']}
+      virtual={{ height: 160, rowHeight: 32 }}
+      style={{ '--rad-control-radius': '9999px' }}
+    />
+  )
+  const { item } = widget(host)
+  const row = item('reports').querySelector<HTMLElement>('[data-slot="tree-row"]')!
+  const { left, top } = row.getBoundingClientRect()
+  expect(document.elementFromPoint(left + 8, top + 10)?.closest('[role="treeitem"]')).toBe(
+    item('reports')
+  )
+  expect(getComputedStyle(row).userSelect).toBe('none')
+})
+
+test('a virtual selection paints only the rows around the visible window', async () => {
+  const items = Array.from({ length: 500 }, (_, index) => ({
+    value: String(index),
+    label: `Record ${index + 1}`
+  }))
+  const { host } = await mount(
+    <Tree
+      aria-label="Records"
+      items={items}
+      type="multiple"
+      defaultValue={items.map(item => item.value)}
+      virtual={{ height: 160, rowHeight: 32 }}
+    />
+  )
+  const { tree, item, focus } = widget(host)
+  const shape = tree.querySelector<HTMLElement>('[data-slot="tree-selection"]')!
+  expect(shape.offsetHeight).toBeLessThan(400)
+  await focus()
+  await key('{End}')
+  expect(item('499').dataset.treeSelection).toBe(shape.id)
+  const last = item('499').getBoundingClientRect()
+  expect(shape.getBoundingClientRect().bottom).toBe(last.bottom)
+  expect(shape.offsetHeight).toBeLessThan(400)
 })
 
 test('virtual rows retain active descendant and sibling metadata when navigation crosses the window', async () => {

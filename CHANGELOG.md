@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Tree uses branch guides, Font Awesome chevrons, and shared checkbox styling for checked and mixed rows.
+- Adjacent selected Tree rows share one highlight and motion surface, and virtual trees keep their rows clear of the viewport edges.
+
 ## 0.2.32
 
 - Menubar Storybook focuses on document commands and a controlled menu.

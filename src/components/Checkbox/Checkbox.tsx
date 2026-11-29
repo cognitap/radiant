@@ -95,7 +95,7 @@ export function Checkbox({
   'data-slot': slot,
   ...props
 }: CheckboxProps) {
-  const controlled = useNativeOwner('Checkbox', checked, defaultChecked)
+  useNativeOwner('Checkbox', checked, defaultChecked)
   const labelled = hasContent(label)
   const control = useFieldControl({
     id,
@@ -105,6 +105,65 @@ export function Checkbox({
     'aria-required': ariaRequired,
     'aria-describedby': ariaDescribedBy
   })
+  const controlNode = (
+    <CheckboxControl
+      {...props}
+      {...control}
+      ref={ref}
+      className={className}
+      controlSize={controlSize}
+      parts={parts}
+      insideLabel={labelled}
+      indeterminate={indeterminate}
+      checked={checked}
+      defaultChecked={defaultChecked}
+      data-slot={slot}
+    />
+  )
+
+  if (!labelled) return controlNode
+
+  return (
+    <label
+      dir={props.dir}
+      className={cn(rowClass, parts?.wrapper?.className)}
+      style={parts?.wrapper?.style}
+      data-slot="checkbox-wrapper"
+    >
+      {controlNode}
+      <span
+        className={cn(labelClass, controlMetrics({ controlSize }), parts?.label?.className)}
+        style={parts?.label?.style}
+        data-slot="checkbox-label"
+      >
+        {label}
+      </span>
+    </label>
+  )
+}
+
+type CheckboxControlProps = Omit<ComponentProps<'input'>, 'type' | 'style'> & {
+  controlSize?: ControlSize
+  indeterminate?: boolean
+  insideLabel?: boolean
+  parts?: ControlParts
+  style?: ThemeStyle
+  'data-slot'?: string
+}
+
+/** Shared checkbox face. Tree uses it inside a decorative wrapper while owning selection and focus. */
+export function CheckboxControl({
+  className,
+  controlSize = 'medium',
+  parts,
+  insideLabel = false,
+  indeterminate = false,
+  checked,
+  ref,
+  'data-slot': slot,
+  ...props
+}: CheckboxControlProps) {
+  const controlled = checked !== undefined
   const nodeRef = useRef<HTMLInputElement>(null)
   const initialise = useCallback(
     (node: HTMLInputElement | null) => {
@@ -125,23 +184,21 @@ export function Checkbox({
       if (controlled) nodeRef.current.defaultChecked = !!checked
     }
   })
-  const controlNode = (
+  return (
     <span
-      dir={!labelled ? props.dir : undefined}
+      dir={!insideLabel ? props.dir : undefined}
       className={cn(
         'relative inline-grid w-fit shrink-0',
         indicatorPressClass,
         'motion-safe:in-[[data-physis-scope]]:has-[>input:active:enabled]:scale-none',
-        !labelled && parts?.wrapper?.className
+        !insideLabel && parts?.wrapper?.className
       )}
-      style={!labelled ? parts?.wrapper?.style : undefined}
-      data-slot={!labelled ? 'checkbox-wrapper' : undefined}
+      style={!insideLabel ? parts?.wrapper?.style : undefined}
+      data-slot={!insideLabel ? 'checkbox-wrapper' : undefined}
     >
       <input
         {...props}
-        {...control}
         checked={checked}
-        defaultChecked={defaultChecked}
         ref={hostRef}
         className={cn(
           checkboxVariants(),
@@ -219,25 +276,5 @@ export function Checkbox({
         />
       )}
     </span>
-  )
-
-  if (!labelled) return controlNode
-
-  return (
-    <label
-      dir={props.dir}
-      className={cn(rowClass, parts?.wrapper?.className)}
-      style={parts?.wrapper?.style}
-      data-slot="checkbox-wrapper"
-    >
-      {controlNode}
-      <span
-        className={cn(labelClass, controlMetrics({ controlSize }), parts?.label?.className)}
-        style={parts?.label?.style}
-        data-slot="checkbox-label"
-      >
-        {label}
-      </span>
-    </label>
   )
 }
