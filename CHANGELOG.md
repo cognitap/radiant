@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Skeleton Storybook focuses on a single placeholder and a text block.
+- Themes can control the Skeleton pulse independently of interaction motion.
+
 ## 0.2.32
 
 - Menubar Storybook focuses on document commands and a controlled menu.
