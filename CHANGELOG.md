@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Stack Storybook uses one responsive action layout with orientation, spacing, and wrapping controls.
+
 ## 0.7.0
 
 - AudioPlayer uses larger themed corners and balances the spacing around the play icon and timestamp.
