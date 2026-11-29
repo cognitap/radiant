@@ -1,23 +1,25 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor, within } from 'storybook/test'
 import { toneDataUrl } from '../../a2ui/mediaFixtures.js'
-import { AudioPlayer, AudioPlayerGroup, LocaleProvider, Stack } from '../../index.js'
+import { AudioPlayer, AudioPlayerGroup, Stack } from '../../index.js'
 
 const clip = toneDataUrl(12)
+const shortClip = toneDataUrl(8)
 const labels = { playLabel: 'Play', pauseLabel: 'Pause', seekLabel: 'Seek' } as const
 
 const meta = {
   title: 'Components/AudioPlayer',
   component: AudioPlayer,
-  args: { ...labels, src: clip, 'aria-label': 'Voice note' },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'A player for short clips on one native `<audio>` element: a play/pause toggle whose name switches, a `Slider` scrubber and the elapsed and total time in the locale digits. `compact` keeps only the toggle and needs an accessible name. Inside an `AudioPlayerGroup`, starting one player pauses the one playing.'
-      }
-    }
-  }
+  args: { ...labels, src: clip, 'aria-label': 'Sample clip', controlSize: 'medium' },
+  argTypes: {
+    controlSize: { control: 'inline-radio', options: ['small', 'medium', 'large'] }
+  },
+  parameters: { layout: 'padded', controls: { include: ['controlSize'] } },
+  render: args => (
+    <div style={{ width: '100%', maxWidth: '24rem' }}>
+      <AudioPlayer {...args} />
+    </div>
+  )
 } satisfies Meta<typeof AudioPlayer>
 
 export default meta
@@ -31,69 +33,34 @@ export const Default: Story = {
   }
 }
 
-export const SharedControlSizes: Story = {
-  render: args => (
-    <Stack gap="normal">
-      {(['small', 'medium', 'large'] as const).map(size => (
-        <AudioPlayer
-          key={size}
-          {...labels}
-          src={args.src}
-          controlSize={size}
-          aria-label={`Voice note, ${size}`}
-        />
-      ))}
-    </Stack>
-  )
-}
-
 export const Compact: Story = {
-  render: args => (
-    <AudioPlayer
-      compact
-      playLabel="Play"
-      pauseLabel="Pause"
-      src={args.src}
-      aria-label="Preview of the ringtone"
-    />
-  )
-}
-
-export const OnePlayingAtATime: Story = {
-  render: args => (
+  render: ({ controlSize }) => (
     <AudioPlayerGroup>
       <Stack gap="normal">
-        <AudioPlayer
-          {...labels}
-          src={args.src}
-          aria-label="First message"
-        />
-        <AudioPlayer
-          {...labels}
-          src={args.src}
-          aria-label="Second message"
-        />
+        <div className="flex items-center gap-2">
+          <AudioPlayer
+            compact
+            playLabel="Play first clip"
+            pauseLabel="Pause first clip"
+            src={clip}
+            aria-label="First clip"
+            controlSize={controlSize}
+          />
+          <span>First clip</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <AudioPlayer
+            compact
+            playLabel="Play second clip"
+            pauseLabel="Pause second clip"
+            src={shortClip}
+            aria-label="Second clip"
+            controlSize={controlSize}
+          />
+          <span>Second clip</span>
+        </div>
       </Stack>
     </AudioPlayerGroup>
-  )
-}
-
-export const Widths: Story = {
-  render: args => (
-    <Stack gap="airy">
-      {['360px', '720px'].map(width => (
-        <div
-          key={width}
-          style={{ width, maxWidth: '100%' }}
-        >
-          <AudioPlayer
-            {...labels}
-            src={args.src}
-            aria-label={`Voice note at ${width}`}
-          />
-        </div>
-      ))}
-    </Stack>
   )
 }
 
@@ -103,18 +70,4 @@ export const LoadError: Story = {
     const canvas = within(canvasElement)
     await waitFor(() => expect(canvas.getByText('This clip cannot be played.')).toBeVisible())
   }
-}
-
-export const RightToLeft: Story = {
-  render: args => (
-    <LocaleProvider locale="ar-EG">
-      <AudioPlayer
-        playLabel="تشغيل"
-        pauseLabel="إيقاف مؤقت"
-        seekLabel="تقديم"
-        src={args.src}
-        aria-label="رسالة صوتية"
-      />
-    </LocaleProvider>
-  )
 }

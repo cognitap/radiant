@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## 0.7.0
+
+- AudioPlayer uses larger themed corners and balances the spacing around the play icon and timestamp.
+- AudioPlayer Storybook shows playback, grouped compact players, and a load error.
+- AudioPlayer uses Font Awesome play and pause icons and accepts app icons through IconProvider.
+
 ## 0.6.7
 
 - AspectRatio Storybook uses one responsive image crop with three ratio options.

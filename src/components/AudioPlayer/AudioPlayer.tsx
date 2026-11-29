@@ -22,7 +22,9 @@ import type { ControlSize, PartStyle } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { Button } from '../Button/Button.js'
 import { WithoutField } from '../Field/Field.js'
+import { StandardIcon } from '../IconProvider/IconProvider.js'
 import { Slider } from '../Slider/Slider.js'
+import { controlMetrics } from '../shared/controlStyles.js'
 import { formatClock, formatSpokenTime, isKnownDuration } from './audioTime.js'
 
 type Group = {
@@ -103,44 +105,34 @@ export type AudioPlayerProps = Omit<
     'data-slot'?: string
   }
 
+// Font Awesome Free 6.7.2 by Fonticons, Inc. (https://fontawesome.com).
+// CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Square viewports center the artwork.
 const PlayIcon = () => (
   <svg
-    viewBox="0 0 16 16"
+    viewBox="-64 0 512 512"
     aria-hidden="true"
     focusable="false"
     fill="currentColor"
   >
-    <path d="M4 2.5v11a.5.5 0 0 0 .76.43l9-5.5a.5.5 0 0 0 0-.86l-9-5.5A.5.5 0 0 0 4 2.5Z" />
+    <path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z" />
   </svg>
 )
 
 const PauseIcon = () => (
   <svg
-    viewBox="0 0 16 16"
+    viewBox="-96 0 512 512"
     aria-hidden="true"
     focusable="false"
     fill="currentColor"
   >
-    <rect
-      x="3"
-      y="2"
-      width="3.5"
-      height="12"
-      rx="1"
-    />
-    <rect
-      x="9.5"
-      y="2"
-      width="3.5"
-      height="12"
-      rx="1"
-    />
+    <path d="M48 64C21.5 64 0 85.5 0 112L0 400c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48L48 64zm192 0c-26.5 0-48 21.5-48 48l0 288c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48l-32 0z" />
   </svg>
 )
 
 const frameClass = [
   'box-border',
-  'p-[var(--rad-audio-player-padding,0.375rem)] rounded-[var(--rad-audio-player-radius,var(--rad-control-radius,0.5rem))]',
+  'p-[var(--rad-audio-player-padding,0.375rem)]',
+  'rounded-[var(--rad-audio-player-radius,max(var(--rad-surface-radius,0.75rem),min(var(--rad-control-radius,0.5rem),calc(var(--_rad-control-height)/2))))] [corner-shape:var(--rad-surface-corner-shape,round)]',
   '[border-style:solid] [border-width:var(--rad-audio-player-border-width,1px)] [border-color:var(--rad-audio-player-border-color,var(--rad-color-border,oklch(0.885_0.005_286)))]',
   'bg-[var(--rad-audio-player-background,var(--rad-color-surface,oklch(1_0_0)))]',
   'forced-colors:border-[CanvasText]'
@@ -148,6 +140,8 @@ const frameClass = [
 
 const timeClass = [
   'shrink-0 whitespace-nowrap tabular-nums',
+  // The play and pause marks fill roughly 10 px of the square button.
+  'me-[max(0px,calc(var(--_rad-control-height)/2_-_0.3125rem))]',
   'text-[length:var(--rad-audio-player-time-size,var(--rad-typography-roles-ui-supporting-size,0.8125rem))]',
   '[color:var(--rad-audio-player-time-color,var(--rad-color-muted-foreground,oklch(0.45_0.01_286)))]',
   'forced-colors:text-[CanvasText]'
@@ -339,7 +333,7 @@ export function AudioPlayer({
       )}
       className={cn(
         'inline-flex min-w-0 max-w-full flex-wrap items-center gap-[var(--rad-audio-player-gap,0.5rem)]',
-        !compact && cn('w-full', frameClass),
+        !compact && cn('w-full', controlMetrics({ controlSize }), frameClass),
         className
       )}
     >
@@ -407,11 +401,14 @@ export function AudioPlayer({
         disabled={failed || !playable}
         aria-label={playing ? pauseLabel : playLabel}
         data-slot="audio-player-toggle"
-        className={parts?.toggle?.className}
+        className={cn('[&>svg]:scale-75', parts?.toggle?.className)}
         style={parts?.toggle?.style}
         onClick={toggle}
       >
-        {playing ? <PauseIcon /> : <PlayIcon />}
+        <StandardIcon
+          name={playing ? 'pause' : 'play'}
+          fallback={playing ? <PauseIcon /> : <PlayIcon />}
+        />
       </Button>
       {compact ? null : (
         <>

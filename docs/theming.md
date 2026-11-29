@@ -186,6 +186,7 @@ import { IconProvider, ThemeScope } from '@cognitap/radiant'
 | `close`                       | `Combobox` clear, `Sidebar` drawer close (then icon-only), childless `DialogClose` and `DrawerClose` |
 | `calendar`                    | `DatePicker` and `DateRangePicker` triggers                                                          |
 | `grip`                        | `SortableList` and `DragAndDrop` handles                                                             |
+| `play`, `pause`               | `AudioPlayer` playback toggle                                                                        |
 | `spinner`                     | `Spinner`, including pending buttons                                                                 |
 
 No built-in component draws `chevronUp` yet.
