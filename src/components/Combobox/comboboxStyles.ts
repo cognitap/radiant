@@ -16,10 +16,11 @@ export const comboboxInputClass = [
 ].join(' ')
 
 export const comboboxContentClass = [
-  'fixed right-auto bottom-auto m-0 box-border min-w-0 overflow-hidden overscroll-contain',
+  'fixed right-auto bottom-auto m-0 box-border min-w-0 flex-col overflow-visible open:flex',
   'left-[var(--_rad-combobox-left,0px)] top-[var(--_rad-combobox-top,0px)] w-[var(--_rad-combobox-width,auto)] max-h-[var(--_rad-combobox-max-height,calc(100dvh-1rem))]',
-  'p-[var(--rad-combobox-content-padding,0.25rem)] rounded-[var(--rad-combobox-content-radius,var(--rad-surface-radius,0.75rem))] [corner-shape:var(--rad-surface-corner-shape,round)]',
-  '[--_rad-item-radius:max(0px,calc(var(--rad-combobox-content-radius,var(--rad-surface-radius,0.75rem))-var(--rad-combobox-content-padding,0.25rem)))] [--_rad-item-corner-shape:var(--rad-surface-corner-shape,round)]',
+  '[--_rad-combobox-content-radius:var(--rad-combobox-content-radius,min(var(--rad-combobox-radius,var(--rad-control-radius,0.5rem)),calc(var(--rad-combobox-height,var(--_rad-control-height))/2)))] rounded-[var(--_rad-combobox-content-radius)]',
+  '[--_rad-item-corner-shape:var(--rad-combobox-corner-shape,var(--rad-control-corner-shape,round))] [corner-shape:var(--_rad-item-corner-shape)]',
+  '[--_rad-combobox-content-padding:var(--rad-combobox-content-padding,0.75rem)] [--_rad-item-radius:calc(var(--_rad-combobox-content-radius)-min(var(--_rad-combobox-content-padding),var(--_rad-combobox-content-radius)/2))]',
   '[border-width:var(--rad-combobox-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-combobox-border-style,var(--rad-surface-border-style,solid))] [border-color:var(--rad-combobox-border-color,var(--rad-color-border))]',
   'bg-[var(--rad-combobox-content-background,var(--rad-surface-overlay-background,var(--rad-color-surface,white)))] [color:var(--rad-combobox-color,var(--rad-color-foreground))] [box-shadow:var(--rad-combobox-content-shadow,var(--rad-surface-overlay-shadow,0_24px_64px_-16px_rgb(0_0_0/0.3)))]',
   '[backdrop-filter:var(--rad-combobox-content-backdrop-filter,var(--rad-surface-backdrop-filter,none))]',
@@ -49,10 +50,10 @@ export const comboboxActionClass = [
 /** Chips and the editor share one field well, so the input inside it draws no box of its own. */
 export const comboboxWellClass = [
   controlBorderClass,
-  'box-border flex min-h-[var(--rad-combobox-height,var(--_rad-control-height))] w-full min-w-0 flex-wrap items-center gap-[var(--rad-multi-select-gap,0.5rem)] p-[0.25rem] cursor-text',
+  'relative box-border flex min-h-[var(--rad-combobox-height,var(--_rad-control-height))] w-full min-w-0 flex-wrap items-center gap-[var(--rad-multi-select-gap,0.5rem)] p-[0.25rem] has-[[data-slot~=combobox-trigger]]:pe-10 cursor-text',
   'bg-[var(--rad-combobox-background,var(--rad-control-field-background,var(--rad-color-surface,white)))] [color:var(--rad-combobox-color,var(--rad-color-foreground,oklch(0.21_0.006_286)))]',
   '[border-width:var(--rad-combobox-border-width,var(--rad-control-border-width,1px))] [border-style:var(--rad-combobox-border-style,var(--rad-control-border-style,solid))] [border-color:var(--rad-combobox-border-color,var(--rad-control-field-border-color,var(--_rad-control-border)))]',
-  'rounded-[var(--rad-combobox-radius,var(--rad-control-radius,0.5rem))] [corner-shape:var(--rad-combobox-corner-shape,var(--rad-control-corner-shape,round))] [box-shadow:var(--rad-combobox-shadow,var(--rad-control-field-shadow,none))] [backdrop-filter:var(--rad-control-field-backdrop-filter,none)]',
+  'rounded-[var(--rad-combobox-radius,min(var(--rad-control-radius,0.5rem),calc(var(--rad-combobox-height,var(--_rad-control-height))/2)))] [corner-shape:var(--rad-combobox-corner-shape,var(--rad-control-corner-shape,round))] [box-shadow:var(--rad-combobox-shadow,var(--rad-control-field-shadow,none))] [backdrop-filter:var(--rad-control-field-backdrop-filter,none)]',
   childFocusRingClass,
   'has-[>input:focus-visible]:[--_rad-focus-color:var(--rad-combobox-focus-color)] has-[>input:focus-visible]:[--_rad-focus-width:var(--rad-combobox-focus-width)] has-[>input:focus-visible]:[--_rad-focus-offset:var(--rad-combobox-focus-offset)] has-[>input:focus-visible]:[--_rad-focus-style:var(--rad-combobox-focus-style)]',
   'has-[>input[data-invalid]]:[--_rad-invalid-border:var(--rad-color-invalid,oklch(0.56_0.19_25))] has-[>input[data-invalid]]:[border-color:var(--_rad-invalid-border)]',

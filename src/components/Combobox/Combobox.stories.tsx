@@ -1,147 +1,51 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Combobox, Field } from '../../index.js'
 import {
-  Button,
-  Combobox,
-  ComboboxInput,
-  ComboboxPortal,
-  ComboboxContent,
-  Field,
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogTitle
-} from '../../index.js'
-import {
-  ComboboxTravelExample,
   ComboboxAsyncExample,
-  ComboboxControlledExample,
-  ComboboxMultipleExample,
-  cityOptions
+  cityOptions,
+  type ComboboxExampleOptions
 } from '../../../.storybook/examples/ComboboxExamples.js'
+
+const width = { width: 'min(24rem,100%)' }
 
 const meta = {
   title: 'Components/Combobox',
-  component: Combobox,
-  args: { items: cityOptions },
-  parameters: { layout: 'centered' }
-} satisfies Meta<typeof Combobox>
-export default meta
-type Story = StoryObj<typeof meta>
-export const Default: Story = { render: () => <ComboboxTravelExample /> }
-export const WithField: Story = {
-  render: () => (
-    <form className="grid w-80 max-w-full gap-3">
-      <Field
-        label="City"
-        required
-        description="Search for a city, then choose a result."
-      >
+  args: { controlSize: 'medium', disabled: false, readOnly: false, required: false },
+  argTypes: {
+    controlSize: { control: 'inline-radio', options: ['small', 'medium', 'large'] }
+  },
+  render: args => (
+    <div style={width}>
+      <Field label="Destination">
         <Combobox
-          items={cityOptions}
-          name="city"
-        />
-      </Field>
-      <Button type="submit">Submit</Button>
-    </form>
-  )
-}
-export const Controlled: Story = { render: () => <ComboboxControlledExample /> }
-export const SharedControlSizes: Story = {
-  render: () => (
-    <div className="grid w-80 max-w-full gap-5">
-      {(['small', 'medium', 'large'] as const).map(size => (
-        <Field
-          label={`${size} city`}
-          key={size}
-        >
-          <Combobox
-            items={cityOptions}
-            controlSize={size}
-          />
-        </Field>
-      ))}
-    </div>
-  )
-}
-export const ChoosingSeveralCities: Story = { render: () => <ComboboxMultipleExample /> }
-export const AsyncResults: Story = { render: () => <ComboboxAsyncExample /> }
-export const Open: Story = {
-  render: () => (
-    <Field
-      label="City"
-      className="w-80 max-w-full"
-    >
-      <Combobox
-        items={cityOptions}
-        defaultOpen
-        defaultValue="budapest"
-      />
-    </Field>
-  )
-}
-export const States: Story = {
-  render: () => (
-    <div className="grid w-80 max-w-full gap-5">
-      <Field
-        label="Disabled city"
-        disabled
-        description="An administrator manages this destination."
-      >
-        <Combobox
+          {...args}
           items={cityOptions}
           defaultValue="budapest"
         />
       </Field>
-      <Field
-        label="Invalid city"
-        error="Choose a destination."
-      >
-        <Combobox items={cityOptions} />
-      </Field>
-      <Field
-        label="Read-only city"
-        description="Focusable and submitted with the form, but not editable."
-      >
+    </div>
+  )
+} satisfies Meta<ComboboxExampleOptions>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {}
+
+export const ChoosingSeveralCities: Story = {
+  name: 'Multiple',
+  render: args => (
+    <div style={width}>
+      <Field label="Cities">
         <Combobox
+          {...args}
+          type="multiple"
           items={cityOptions}
-          defaultValue="oslo"
-          readOnly
+          defaultValue={['oslo', 'rome']}
         />
       </Field>
     </div>
   )
 }
-export const InDialog: Story = {
-  render: () => (
-    <Dialog>
-      <DialogTrigger>Choose a destination</DialogTrigger>
-      <DialogContent>
-        <DialogTitle>Your next gathering</DialogTitle>
-        <Field label="City">
-          <Combobox items={cityOptions} />
-        </Field>
-      </DialogContent>
-    </Dialog>
-  )
-}
-export const Customisation: Story = {
-  render: () => (
-    <Field
-      label="City"
-      className="w-80 max-w-full"
-    >
-      <Combobox items={cityOptions}>
-        <ComboboxInput
-          className="rounded-none border-2"
-          placeholder="Find your next city"
-        />
-        <ComboboxPortal>
-          <ComboboxContent
-            className="rounded-none border-2"
-            motion="off"
-          />
-        </ComboboxPortal>
-      </Combobox>
-    </Field>
-  )
-}
+
+export const AsyncResults: Story = { render: args => <ComboboxAsyncExample {...args} /> }
