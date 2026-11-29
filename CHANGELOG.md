@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.6.3
+
+- OTPField Storybook shows numeric and alphanumeric entry.
+- Clicking between OTPField slots puts the caret at the nearest slot.
+
 ## 0.6.2
 
 - Spoiler Storybook shows a clipped preview and short content that fits.
