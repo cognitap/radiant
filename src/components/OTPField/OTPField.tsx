@@ -187,11 +187,17 @@ export function OTPField({
             )
           if (!slots?.length) return
           const x = event.clientX
-          const index = [...slots].findIndex(slot => {
-            const box = slot.getBoundingClientRect()
-            return x >= box.left && x <= box.right
-          })
-          if (index < 0) return
+          let index = 0
+          let nearest = Infinity
+          for (const [slotIndex, slot] of slots.entries()) {
+            const { left, right } = slot.getBoundingClientRect()
+            const distance = Math.max(left - x, x - right, 0)
+            if (distance < nearest) {
+              index = slotIndex
+              nearest = distance
+            }
+            if (distance === 0) break
+          }
           event.preventDefault()
           node.focus()
           const caret = Math.min(index, node.value.length)
