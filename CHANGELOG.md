@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- LocaleProvider Storybook examples show a locale switch, nested writing directions, and document scope.
+
 ## 0.2.17
 
 - NavigationMenu Storybook shows one site menu with two panels and a direct link.
