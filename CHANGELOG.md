@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.3.3
+
 - Command Storybook shows grouped actions and a prefilled search.
 - Command gives results room to animate inside the scrolling list.
 - Command aligns the title and results with the search text, spaces out result rows and groups, and fits the outer corners around its compact inset.
