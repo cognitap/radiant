@@ -3,7 +3,6 @@ import { useRef, type RefObject } from 'react'
 import { cn } from 'cn'
 import { CalendarRoot, calendarPanelShape } from '../Calendar/Calendar.js'
 import { PopoverTrigger, PopoverContentRoot } from '../Popover/Popover.js'
-import { inlineActionClass } from '../shared/actionStyles.js'
 import { controlMetrics } from '../shared/controlStyles.js'
 import { StandardIcon } from '../IconProvider/IconProvider.js'
 import { requireAccessibleName } from '../../internal/accessibleName.js'
@@ -23,7 +22,7 @@ export function DateCalendarTrigger({
   return (
     <PopoverTrigger
       type="button"
-      variant="ghost"
+      variant="outline"
       tone="neutral"
       iconOnly
       controlSize={controlSize}
@@ -31,11 +30,6 @@ export function DateCalendarTrigger({
       aria-label={label}
       aria-haspopup="dialog"
       data-slot="date-picker-trigger"
-      className={cn(
-        inlineActionClass,
-        'size-(--_rad-date-segment-height) min-h-(--_rad-date-segment-height)',
-        '[--rad-button-radius:var(--_rad-date-segment-radius)] [--rad-button-corner-shape:var(--rad-control-corner-shape,round)]'
-      )}
     >
       <StandardIcon
         name="calendar"

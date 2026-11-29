@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## 0.5.7
+
+- DatePicker and DateRangePicker show an outlined calendar button outside their date editors.
+- Field borders use the same resting color as neutral outline buttons.
+- DateRangePicker Storybook focuses on an empty range, presets, and Hungarian date entry.
+
 ## 0.5.6
 
 - Carousel highlights the current slide number with the theme’s selected button style.

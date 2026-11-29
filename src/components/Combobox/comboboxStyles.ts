@@ -1,8 +1,8 @@
-import { controlBorderClass } from '../shared/controlStyles.js'
+import { fieldBorderClass } from '../shared/controlStyles.js'
 import { childFocusRingClass, focusRingClass } from '../shared/focusStyles.js'
 
 export const comboboxInputClass = [
-  controlBorderClass,
+  fieldBorderClass,
   'box-border w-full min-w-0 text-start pe-12',
   'h-[var(--rad-combobox-height,var(--_rad-control-height))] px-[var(--rad-combobox-padding,var(--_rad-control-padding))]',
   'font-[family-name:var(--rad-combobox-font-family,var(--rad-typography-roles-ui-body-family,system-ui,sans-serif))] text-[length:var(--rad-combobox-font-size,var(--_rad-control-font-size))] font-[number:var(--rad-combobox-font-weight,var(--rad-typography-roles-ui-body-weight,400))] leading-[var(--rad-typography-roles-ui-body-line-height,1.5)] tracking-[var(--rad-typography-roles-ui-body-letter-spacing,-0.011em)]',
@@ -49,7 +49,7 @@ export const comboboxActionClass = [
 
 /** Chips and the editor share one field well, so the input inside it draws no box of its own. */
 export const comboboxWellClass = [
-  controlBorderClass,
+  fieldBorderClass,
   'relative box-border flex min-h-[var(--rad-combobox-height,var(--_rad-control-height))] w-full min-w-0 flex-wrap items-center gap-[var(--rad-multi-select-gap,0.5rem)] p-[0.25rem] has-[[data-slot~=combobox-trigger]]:pe-10 cursor-text',
   'bg-[var(--rad-combobox-background,var(--rad-control-field-background,var(--rad-color-surface,white)))] [color:var(--rad-combobox-color,var(--rad-color-foreground,oklch(0.21_0.006_286)))]',
   '[border-width:var(--rad-combobox-border-width,var(--rad-control-border-width,1px))] [border-style:var(--rad-combobox-border-style,var(--rad-control-border-style,solid))] [border-color:var(--rad-combobox-border-color,var(--rad-control-field-border-color,var(--_rad-control-border)))]',

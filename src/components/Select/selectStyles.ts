@@ -1,8 +1,8 @@
-import { controlBorderClass } from '../shared/controlStyles.js'
+import { fieldBorderClass } from '../shared/controlStyles.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 
 export const selectTriggerClass = [
-  controlBorderClass,
+  fieldBorderClass,
   'relative box-border flex w-full min-w-0 cursor-pointer select-none items-center justify-between gap-2 text-start',
   '[&>span:first-child]:w-full [&>span:first-child]:min-w-0 [&>span:first-child]:justify-between',
   'h-[var(--rad-select-height,var(--_rad-control-height))] px-[var(--rad-select-padding,var(--_rad-control-padding))]',

@@ -2,7 +2,7 @@
 
 import { useId, useRef, type ComponentProps } from 'react'
 import { cn } from 'cn'
-import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
+import { fieldBorderClass, controlMetrics } from '../shared/controlStyles.js'
 import { useFieldControl } from '../Field/Field.js'
 import { FontAwesomeChevronDown, StandardIcon } from '../IconProvider/IconProvider.js'
 import { joinIds } from '../../internal/ids.js'
@@ -87,7 +87,7 @@ export function NativeSelect({
       data-slot={joinIds('native-select', props['data-slot'])}
       data-control-size={controlSize}
       className={cn(
-        controlBorderClass,
+        fieldBorderClass,
         metrics,
         'box-border block w-full min-w-0 appearance-none text-start',
         listbox ? listboxClass : dropdownClass,
