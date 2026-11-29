@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.3.2
+
 - EmptyState Storybook focuses on first use, no results, and failed loading, with Font Awesome icons.
 
 ## 0.3.1
