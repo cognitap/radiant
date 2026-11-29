@@ -4,9 +4,12 @@
 
 ## Unreleased
 
+- AspectRatio Storybook uses one responsive image crop with three ratio options.
+
 ## 0.6.6
 
-- AspectRatio Storybook uses one responsive image crop with three ratio options.
+- FileInput uses the error color for the focused trigger's border and outline when invalid.
+- FileInput Storybook shows single and multiple file selection.
 
 ## 0.6.5
 
