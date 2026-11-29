@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.28
+
 - Meter Storybook shows a storage reading and its three threshold states.
 - Meter fills the full track height in Chromium.
 
