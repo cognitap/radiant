@@ -520,21 +520,25 @@ export function CarouselIndicators({
       data-slot={joinIds('carousel-indicators', props['data-slot'])}
       className={cn('flex flex-wrap gap-2', className)}
     >
-      {state.items.map((item, index) => (
-        <Button
-          key={item.value}
-          variant="ghost"
-          tone="neutral"
-          controlSize={controlSize}
-          aria-label={indicatorLabel(index, state.count)}
-          aria-current={state.value === item.value ? 'true' : undefined}
-          data-selected={state.value === item.value ? '' : undefined}
-          aria-controls={state.viewportId}
-          onClick={() => state.setValue(item.value)}
-        >
-          {index + 1}
-        </Button>
-      ))}
+      {state.items.map((item, index) => {
+        const current = state.value === item.value
+        return (
+          <Button
+            key={item.value}
+            variant={current ? 'solid' : 'ghost'}
+            tone={current ? 'accent' : 'neutral'}
+            controlSize={controlSize}
+            className="forced-colors:aria-[current=true]:border-[Highlight] forced-colors:aria-[current=true]:text-[Highlight]"
+            aria-label={indicatorLabel(index, state.count)}
+            aria-current={current ? 'true' : undefined}
+            data-selected={current ? '' : undefined}
+            aria-controls={state.viewportId}
+            onClick={() => state.setValue(item.value)}
+          >
+            {index + 1}
+          </Button>
+        )
+      })}
     </div>
   )
 }
