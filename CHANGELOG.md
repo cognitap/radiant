@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- EmptyState Storybook focuses on first use, no results, and failed loading, with Font Awesome icons.
+
 ## 0.3.1
 
 - ListBox aligns the panel corners around its rows, uses Font Awesome checkmarks, and gives options room to animate.
