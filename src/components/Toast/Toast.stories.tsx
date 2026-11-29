@@ -1,86 +1,142 @@
+import { useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Button } from '../Button/Button.js'
 import {
   ToastProvider,
   ToastViewport,
   Toast,
   ToastTitle,
   ToastDescription,
+  ToastAction,
   ToastClose
-} from '../../index.js'
-import {
-  ToastSuccessExample,
-  ToastUndoExample,
-  ToastErrorExample,
-  ToastControlledExample,
-  ToastQueueExample
-} from '../../../.storybook/examples/ToastExamples.js'
+} from './Toast.js'
+
+const inline = {
+  position: 'relative',
+  inset: 'auto',
+  width: '100%',
+  marginBlockStart: 'var(--rad-spacing-group-gap)'
+} as const
+const actions = { display: 'flex', flexWrap: 'wrap', gap: 'var(--rad-spacing-tight)' } as const
+
 const meta = {
   title: 'Components/Toast',
   component: Toast,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'One visible notification per Provider, in FIFO registration order. Defaults to persistent duration=0. Optional timeouts start on visibility and pause while hovered, focused or the document is hidden; queued time never consumes the timer. Opening never moves focus. F8 reaches the notification (hotkey=false disables it); Escape inside dismisses it and focus returns to its opener when appropriate. Action and Close compose Button, including guards, cancellation, native props and refs. Announcements use persistent provider status/alert hosts and derive text from Title, Description and Action altText, excluding Close. Use Alert for durable feedback and AlertDialog for urgent decisions. Actual assistive-technology behavior requires manual verification.'
-      }
-    }
-  }
+  parameters: { layout: 'padded', controls: { disable: true } },
+  decorators: [
+    Story => (
+      <div style={{ width: '100%', maxWidth: '28rem', marginInline: 'auto' }}>
+        <Story />
+      </div>
+    )
+  ]
 } satisfies Meta<typeof Toast>
+
 export default meta
-type Story = StoryObj<typeof meta>
-const inline = { position: 'relative', inset: 'auto' } as const
-export const Default: Story = {
-  render: (_, { viewMode }) => (
+type Story = StoryObj<typeof Toast>
+
+function SaveDraft({ initialOpen }: { initialOpen: boolean }) {
+  const [open, setOpen] = useState(initialOpen)
+
+  return (
     <ToastProvider>
+      <Button onClick={() => setOpen(true)}>Save draft</Button>
       <ToastViewport
-        aria-label="Notifications"
-        style={inline}
-      >
-        <Toast defaultOpen={viewMode !== 'docs'}>
-          <ToastTitle>Draft saved</ToastTitle>
-          <ToastDescription>Your latest edits are stored.</ToastDescription>
-          <ToastClose
-            variant="ghost"
-            tone="neutral"
-          >
-            Dismiss
-          </ToastClose>
-        </Toast>
-      </ToastViewport>
-    </ToastProvider>
-  )
-}
-export const SuccessNotice: Story = { render: () => <ToastSuccessExample /> }
-export const UndoAction: Story = {
-  render: (_, { viewMode }) => <ToastUndoExample initialOpen={viewMode !== 'docs'} />
-}
-export const PersistentError: Story = {
-  render: (_, { viewMode }) => <ToastErrorExample initialOpen={viewMode !== 'docs'} />
-}
-export const Controlled: Story = { render: () => <ToastControlledExample /> }
-export const Queue: Story = { render: () => <ToastQueueExample /> }
-export const Customisation: Story = {
-  render: (_, { viewMode }) => (
-    <ToastProvider>
-      <ToastViewport
-        aria-label="Notifications"
-        hotkey={false}
+        aria-label="Draft notifications"
         style={inline}
       >
         <Toast
-          defaultOpen={viewMode !== 'docs'}
+          open={open}
+          onOpenChange={setOpen}
           tone="accent"
-          motion="off"
-          style={{
-            '--rad-toast-radius': '1.5rem',
-            '--rad-toast-padding': '2rem',
-            '--rad-toast-title-size': '1.5rem'
-          }}
         >
-          <ToastTitle level={3}>Draft saved</ToastTitle>
+          <ToastTitle>Draft saved</ToastTitle>
           <ToastDescription>Your latest edits are stored.</ToastDescription>
+          <div style={{ ...actions, marginBlockStart: 'var(--rad-spacing-tight)' }}>
+            <ToastClose
+              variant="ghost"
+              tone="neutral"
+            >
+              Dismiss
+            </ToastClose>
+          </div>
         </Toast>
       </ToastViewport>
     </ToastProvider>
   )
 }
+
+export const Default: Story = {
+  render: (_, { viewMode }) => <SaveDraft initialOpen={viewMode === 'story'} />
+}
+
+type Notice = { id: number; kind: 'save' | 'archive' }
+
+function DraftNotifications() {
+  const [archived, setArchived] = useState(false)
+  const [notices, setNotices] = useState<Notice[]>([])
+  const next = useRef(0)
+
+  function notify(kind: Notice['kind']) {
+    const notice = { id: ++next.current, kind }
+    setNotices(values => [...values, notice])
+  }
+
+  return (
+    <ToastProvider>
+      <div style={actions}>
+        <Button onClick={() => notify('save')}>Save draft</Button>
+        <Button
+          variant="outline"
+          aria-disabled={archived || undefined}
+          onClick={() => {
+            if (archived) return
+            setArchived(true)
+            notify('archive')
+          }}
+        >
+          Archive draft
+        </Button>
+      </div>
+      <p style={{ marginBlock: 'var(--rad-spacing-tight) 0' }}>
+        {archived ? 'Draft is archived.' : 'Draft is active.'}
+      </p>
+      <ToastViewport
+        aria-label="Draft notifications"
+        style={inline}
+      >
+        {notices.map(({ id, kind }) => (
+          <Toast
+            key={id}
+            defaultOpen
+            tone={kind === 'save' ? 'accent' : 'neutral'}
+            onOpenChange={open => {
+              if (!open) setNotices(values => values.filter(notice => notice.id !== id))
+            }}
+          >
+            <ToastTitle>{kind === 'save' ? 'Draft saved' : 'Draft archived'}</ToastTitle>
+            <div style={{ ...actions, marginBlockStart: 'var(--rad-spacing-tight)' }}>
+              {kind === 'archive' && (
+                <ToastAction
+                  altText="Undo archive is available in Draft notifications. Press F8 to reach it."
+                  variant="outline"
+                  onClick={() => setArchived(false)}
+                >
+                  Undo archive
+                </ToastAction>
+              )}
+              <ToastClose
+                variant="ghost"
+                tone="neutral"
+              >
+                Dismiss
+              </ToastClose>
+            </div>
+          </Toast>
+        ))}
+      </ToastViewport>
+    </ToastProvider>
+  )
+}
+
+export const Queue: Story = { render: () => <DraftNotifications /> }
