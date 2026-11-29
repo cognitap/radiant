@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.7.4
+
 - Resizable Storybook shows a two-panel split with orientation, direction, and disabled controls.
 - Resizable keeps its divider visible and centers hover feedback. Pointer clicks leave the focus ring hidden.
 
