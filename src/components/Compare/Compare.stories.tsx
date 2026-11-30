@@ -1,111 +1,91 @@
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Button } from '../Button/Button.js'
+import { CardTitle } from '../Card/Card.js'
 import {
-  Button,
   Compare,
   CompareItem,
   CompareItemBody,
   CompareItemFooter,
   CompareItemHeader,
   type CompareProps
-} from '../../index.js'
+} from './Compare.js'
 
+type CompareStoryArgs = Pick<CompareProps, 'gap'> & { planCount: 2 | 3 | 4 }
+
+const controls = ['Plans', 'Gap']
 const meta = {
   title: 'Components/Compare',
   component: Compare,
-  args: { gap: 'normal' },
-  argTypes: { gap: { control: 'inline-radio', options: ['tight', 'normal', 'airy'] } },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'A list of two to four CompareItems, each with CompareItemHeader, CompareItemBody and CompareItemFooter parts. Compare is an inline-size container: items stack until it is 32rem wide (48rem for four), then sit side by side with headers, bodies and footers on shared rows.'
-      }
-    }
-  }
-} satisfies Meta<typeof Compare>
+  args: { planCount: 3, gap: 'normal' },
+  argTypes: {
+    planCount: { name: 'Plans', control: 'inline-radio', options: [2, 3, 4] },
+    gap: { name: 'Gap', control: 'inline-radio', options: ['tight', 'normal', 'airy'] }
+  },
+  parameters: { controls: { include: controls }, docs: { controls: { include: controls } } }
+} satisfies Meta<CompareStoryArgs>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<CompareStoryArgs>
 
 const plans = [
   { name: 'Basic', price: 'Free', detail: 'One learner.' },
-  {
-    name: 'Plus',
-    price: '€8 a month',
-    detail: 'One learner, offline lessons and weekly reports by email.'
-  },
+  { name: 'Plus', price: '€8 a month', detail: 'Offline lessons and weekly progress reports.' },
   { name: 'Team', price: '€40 a month', detail: 'Up to ten learners.' },
-  { name: 'School', price: 'Ask us', detail: 'Whole classes.' }
+  { name: 'School', price: 'Ask us', detail: 'Manage multiple classes.' }
 ]
-
-const itemClass =
-  'rounded-[var(--rad-surface-radius,0.75rem)] border border-[var(--rad-color-border,oklch(0.885_0.005_286))] p-[var(--rad-spacing-normal,1rem)]'
-
-function Plans({ width, count = 3, ...props }: CompareProps & { width: string; count?: number }) {
-  return (
-    <div style={{ width, maxWidth: '100%' }}>
-      <Compare {...props}>
-        {plans.slice(0, count).map(plan => (
-          <CompareItem
-            key={plan.name}
-            className={itemClass}
-          >
-            <CompareItemHeader>
-              <strong>{plan.name}</strong>
-              <div>{plan.price}</div>
-            </CompareItemHeader>
-            <CompareItemBody>{plan.detail}</CompareItemBody>
-            <CompareItemFooter>
-              <Button>Choose {plan.name}</Button>
-            </CompareItemFooter>
-          </CompareItem>
-        ))}
-      </Compare>
-    </div>
-  )
+const panelStyle = {
+  background: 'var(--rad-card-background, var(--rad-color-surface))',
+  border:
+    'var(--rad-surface-border-width, 1px) var(--rad-surface-border-style, solid) var(--rad-card-border-color, var(--rad-color-border))',
+  borderRadius: 'var(--rad-card-radius, var(--rad-surface-radius, 0.75rem))',
+  cornerShape: 'var(--rad-card-corner-shape, var(--rad-surface-corner-shape, round))',
+  padding: 'var(--rad-spacing-normal, 1rem)'
 }
 
 export const Default: Story = {
-  render: args => (
-    <Plans
-      {...args}
-      width="720px"
-    />
-  )
-}
-
-export const Widths: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'The same Compare at 360px and 720px. The footers line up although the bodies differ.'
-      }
-    }
-  },
-  render: args => (
-    <div style={{ display: 'grid', gap: '1.5rem' }}>
-      <Plans
-        {...args}
-        width="360px"
-      />
-      <Plans
-        {...args}
-        width="720px"
-      />
-    </div>
-  )
-}
-
-export const FourItems: Story = {
-  parameters: {
-    docs: { description: { story: 'Four items wait for 48rem before sharing a row.' } }
-  },
-  render: args => (
-    <Plans
-      {...args}
-      count={4}
-      width="720px"
-    />
-  )
+  render: function ComparePlans({ gap, planCount }) {
+    const [selected, setSelected] = useState<string>()
+    const visiblePlans = plans.slice(0, planCount)
+    const selection = visiblePlans.find(plan => plan.name === selected)
+    return (
+      <div
+        style={{
+          display: 'grid',
+          gap: 'var(--rad-spacing-tight, 0.5rem)',
+          width: 'min(54rem, calc(100vw - 2rem))',
+          maxWidth: '100%'
+        }}
+      >
+        <Compare
+          aria-label="Learning plans"
+          gap={gap}
+        >
+          {visiblePlans.map(plan => (
+            <CompareItem
+              key={plan.name}
+              style={panelStyle}
+            >
+              <CompareItemHeader>
+                <CardTitle>{plan.name}</CardTitle>
+                <div>{plan.price}</div>
+              </CompareItemHeader>
+              <CompareItemBody>{plan.detail}</CompareItemBody>
+              <CompareItemFooter>
+                <Button
+                  variant="outline"
+                  tone="neutral"
+                  controlSize="small"
+                  onClick={() => setSelected(plan.name)}
+                >
+                  Choose {plan.name}
+                </Button>
+              </CompareItemFooter>
+            </CompareItem>
+          ))}
+        </Compare>
+        <output style={{ minHeight: '1.5em' }}>{selection && `${selection.name} selected.`}</output>
+      </div>
+    )
+  }
 }
