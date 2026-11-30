@@ -206,7 +206,7 @@ export function ColorPicker({
       >
         <fieldset
           aria-label={strings.area}
-          className="grid min-w-0 gap-2"
+          className="m-0 grid min-w-0 gap-2 border-0 p-0"
         >
           <ColorArea
             color={color}
@@ -225,7 +225,7 @@ export function ColorPicker({
         {swatches?.length ? (
           <fieldset
             aria-label={strings.swatches}
-            className="flex flex-wrap gap-1"
+            className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0"
             data-slot="color-picker-swatches"
           >
             {swatches.map(({ color: sample, label }, index) => {

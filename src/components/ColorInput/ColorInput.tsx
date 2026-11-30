@@ -14,6 +14,7 @@ import { WithoutField, useFieldControl } from '../Field/Field.js'
 import type { InputProps } from '../Input/Input.js'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../InputGroup/InputGroup.js'
 import { Popover, PopoverContent, PopoverPortal, PopoverTrigger } from '../Popover/Popover.js'
+import { inlineActionClass } from '../shared/actionStyles.js'
 
 export type ColorInputProps = Omit<InputProps, 'defaultValue' | 'value' | 'type' | 'children'> &
   ValueOwner<string> & {
@@ -63,7 +64,6 @@ export function ColorInput({
   })
   const color = parseColor(state.value)
   const normalized = color ? formatColor(color, format) : ''
-  const preview = color ? formatColor(color, 'oklch') : ''
   const invalid = state.value !== '' && !color
   const message = invalid ? invalidText || 'Enter a hex, RGB, or OKLCH color.' : ''
   const control = useFieldControl(props)
@@ -96,7 +96,11 @@ export function ColorInput({
       <InputGroup
         data-slot={joinIds('color-input', slot)}
         controlSize={controlSize}
-        className={className}
+        dir={props.dir}
+        className={cn(
+          '[--_rad-color-trigger-inset:3px] pe-[var(--_rad-color-trigger-inset)]',
+          className
+        )}
         style={style}
       >
         <InputGroupInput
@@ -130,7 +134,10 @@ export function ColorInput({
             aria-haspopup="dialog"
             data-slot="color-input-trigger"
             className={cn(
-              'size-[calc(var(--_rad-control-height)_-_0.5rem)] px-0 focus-visible:[--_rad-focus-offset:-1px]',
+              inlineActionClass,
+              '[--_rad-color-trigger-offset:calc(var(--rad-input-group-border-width,var(--rad-control-border-width,1px))_+_var(--_rad-color-trigger-inset))]',
+              'size-[calc(var(--rad-input-height,var(--_rad-control-height))_-_var(--_rad-color-trigger-offset)_-_var(--_rad-color-trigger-offset))] min-h-0',
+              '[--rad-button-radius:max(0px,calc(var(--rad-input-group-radius,var(--_rad-input-group-default-radius))_-_var(--_rad-color-trigger-offset)))] [--rad-button-corner-shape:var(--rad-control-corner-shape,round)] focus-visible:[--_rad-focus-offset:-1px]',
               parts?.trigger?.className
             )}
             style={parts?.trigger?.style}
@@ -139,9 +146,11 @@ export function ColorInput({
             <span
               aria-hidden="true"
               data-slot="color-input-swatch"
-              className="size-[calc(var(--_rad-control-height)*0.48)] rounded-[var(--rad-control-radius,0.25rem)] border border-[var(--rad-color-border)] forced-color-adjust-none"
+              className="size-[calc(var(--_rad-control-height)*0.48)] rounded-[var(--rad-control-radius,0.25rem)] [corner-shape:var(--rad-control-corner-shape,round)] border border-[var(--rad-color-border)] forced-color-adjust-none"
               style={{
-                background: preview ? `linear-gradient(${preview},${preview}),${checker}` : checker
+                background: normalized
+                  ? `linear-gradient(${normalized},${normalized}),${checker}`
+                  : checker
               }}
             />
           </PopoverTrigger>
@@ -155,7 +164,11 @@ export function ColorInput({
               aria-label={pickerLabel}
               align="end"
               data-slot="color-input-popup"
-              className={cn('w-[min(20rem,calc(100vw_-_1rem))] p-3', parts?.popup?.className)}
+              className={cn(
+                'w-[min(20rem,calc(100vw_-_1rem))] [--_rad-color-popup-padding:0.75rem] p-[var(--_rad-color-popup-padding)] scroll-p-[var(--_rad-color-popup-padding)]',
+                'rounded-[max(var(--rad-popover-radius,0px),calc(var(--rad-surface-radius,0.75rem)_+_var(--_rad-color-popup-padding)_+_var(--rad-popover-border-width,var(--rad-surface-border-width,1px))))] [corner-shape:var(--rad-surface-corner-shape,round)]',
+                parts?.popup?.className
+              )}
               style={parts?.popup?.style}
             >
               {pickerMounted && (
