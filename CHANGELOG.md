@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Grid Storybook shows a responsive course list with themed tile corners, a column limit, and gap controls.
+
 ## 0.7.4
 
 - Resizable Storybook shows a two-panel split with orientation, direction, and disabled controls.
