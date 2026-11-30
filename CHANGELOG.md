@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.7.7
+
 - Give the ColorPicker area stable themed corners and keep its selection marker visible at the edges.
 - Show the current color and opacity next to ColorPicker’s output value.
 
