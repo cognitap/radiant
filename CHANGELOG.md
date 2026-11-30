@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.9.5
+
 - Rating uses a themed hover and press surface, with lighter outlines for unselected stars. Storybook shows editable, read-only, and custom heart ratings.
 - Hover over any Rating mark to preview its score. Drag across the marks and release to select.
 
