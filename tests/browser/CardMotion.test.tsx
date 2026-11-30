@@ -132,12 +132,11 @@ test('CardLink paints the full native link and keeps the title free of hover und
     <CardLink
       ref={linkRef}
       href="#studio-project"
-      aria-labelledby="project-title"
       data-slot="project"
       style={{ width: '18rem' }}
     >
       <CardHeader>
-        <CardTitle id="project-title">Studio project</CardTitle>
+        <CardTitle>Studio project</CardTitle>
       </CardHeader>
       <CardContent>Ready to review</CardContent>
     </CardLink>
@@ -145,7 +144,7 @@ test('CardLink paints the full native link and keeps the title free of hover und
   const link = linkRef.current!
   expect(link).toBe(host.firstElementChild)
   expect(link.tagName).toBe('A')
-  expect(link).toHaveAccessibleName('Studio project')
+  expect(link).toHaveAccessibleName('Studio project Ready to review')
   expect(link.dataset.slot).toBe('link card card-link project')
   expect(link.hash).toBe('#studio-project')
   expect(link.draggable).toBe(false)

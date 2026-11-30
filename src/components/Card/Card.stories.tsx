@@ -115,17 +115,12 @@ export const Default: Story = {
 export const LinkCard: Story = {
   parameters: { controls: { disable: true } },
   render: function LinkCardStory() {
-    const id = useId()
-    const titleId = `${id}-title`
-    const destinationId = `${id}-project`
+    const destinationId = useId()
     return (
       <div style={{ ...storySize, display: 'grid', gap: '1rem' }}>
-        <CardLink
-          href={`#${destinationId}`}
-          aria-labelledby={titleId}
-        >
+        <CardLink href={`#${destinationId}`}>
           <CardHeader>
-            <CardTitle id={titleId}>Calmer inbox</CardTitle>
+            <CardTitle>Calmer inbox</CardTitle>
             <CardDescription>Studio project</CardDescription>
           </CardHeader>
           <CardContent>72% complete</CardContent>
