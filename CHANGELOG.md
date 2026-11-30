@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.9.1
+
 - Evenly inset the ColorInput picker trigger and make its swatch match the submitted color.
 - Keep ColorPicker’s internal groups borderless when using Radiant’s standalone stylesheet.
 - Keep a constrained Popover scrolled when its placement is recalculated.
