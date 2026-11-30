@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.7.6
+
+- InlineEdit Storybook uses one rename example that also shows how validation works.
+
 ## 0.7.5
 
 - Grid Storybook shows a responsive course list with themed tile corners, a column limit, and gap controls.
