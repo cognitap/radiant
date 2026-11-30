@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.9.2
+
+- Compare Storybook shows one responsive plan comparison with themed panels, working actions, and controls for plan count and spacing.
+
 ## 0.9.1
 
 - Evenly inset the ColorInput picker trigger and make its swatch match the submitted color.
