@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.8.0
+
+- Card Storybook lets you show, hide, and edit the header, body, and footer.
+- CardLink makes the whole card a single link with surface hover, keyboard focus, and press feedback.
+
 ## 0.7.9
 
 - SortableList Storybook uses one priority list for pointer and keyboard reordering.
