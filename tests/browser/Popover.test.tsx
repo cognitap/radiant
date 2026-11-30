@@ -238,6 +238,29 @@ test('collision flips, content mutations and scrolling update placement without 
   expect(document.activeElement).toBe(p.trigger)
 })
 
+test('a viewport-constrained popup keeps its scroll position when placement is measured again', async () => {
+  const { host } = await mount(
+    <Popover defaultOpen>
+      <PopoverTrigger style={{ position: 'fixed', top: '50%', left: 24 }}>Open</PopoverTrigger>
+      <PopoverContent>
+        <div style={{ minHeight: '75vh' }}>Long content</div>
+        <button type="button">Last control</button>
+      </PopoverContent>
+    </Popover>
+  )
+  const { panel, trigger } = parts(host)
+  const end = panel.scrollHeight - panel.clientHeight
+  expect(end).toBeGreaterThan(0)
+  panel.scrollTop = end
+  // An ancestor or viewport can move while a person is scrolling the popup.
+  trigger.style.left = '32px'
+  await expect.poll(() => panel.getBoundingClientRect().left).toBe(32)
+  expect(panel.scrollTop).toBe(end)
+  expect(panel.querySelector('button')!.getBoundingClientRect().bottom).toBeLessThan(
+    panel.getBoundingClientRect().bottom
+  )
+})
+
 test('motion entry, live reduced/off preferences, caller styles and ref cleanup retain their owners', async () => {
   const cleaned = vi.fn()
   const ref = () => cleaned

@@ -144,10 +144,6 @@ export function usePopoverSurface<Node extends HTMLElement>(
         '--_rad-popover-max-width',
         `${Math.max(0, view.width - 2 * collisionPadding)}px`
       )
-      node.style.setProperty(
-        '--_rad-popover-max-height',
-        `${Math.max(0, view.height - 2 * collisionPadding)}px`
-      )
       const css = win.getComputedStyle(node)
       const next = positionPopover({
         anchor: {
@@ -159,6 +155,8 @@ export function usePopoverSurface<Node extends HTMLElement>(
           height: box.height
         },
         width: node.offsetWidth,
+        // scrollHeight includes clipped content. Temporarily lifting the height limit
+        // can clamp scrollTop before the original limit is restored.
         height:
           node.scrollHeight + parseFloat(css.borderTopWidth) + parseFloat(css.borderBottomWidth),
         viewport: view,
