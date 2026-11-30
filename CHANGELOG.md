@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.8.0
+
 - Card Storybook lets you show, hide, and edit the header, body, and footer.
 - CardLink makes the whole card a single link with surface hover, keyboard focus, and press feedback.
 
