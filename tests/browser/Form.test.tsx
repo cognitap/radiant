@@ -1,4 +1,5 @@
-import { act, createRef, StrictMode, useEffect } from 'react'
+import { act, createRef, StrictMode, useEffect, useState } from 'react'
+import { useForm as useTanStackForm } from '@tanstack/react-form'
 import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
@@ -13,7 +14,6 @@ import {
   useForm,
   type FormProps
 } from '../../src/index.js'
-import { EditProfileWithTanStack } from '../../.storybook/examples/FormExamples.js'
 import type { DistributiveOmit } from '../../src/internal/types.js'
 import { mount, click } from './familyHarness.js'
 function Sample(props: DistributiveOmit<FormProps, 'aria-label'>) {
@@ -221,7 +221,41 @@ test('consumer submit/reset cancellation wins and controlled errors may refuse r
   expect(change).not.toHaveBeenCalled()
 })
 test('TanStack controls values through the same wrapper and reset restores its owner', async () => {
-  const { host } = await mount(<EditProfileWithTanStack />)
+  function ProfileForm() {
+    const [saved, setSaved] = useState('')
+    const profile = useTanStackForm({
+      defaultValues: { email: 'researcher@example.com' },
+      onSubmit: ({ value }) => setSaved(value.email)
+    })
+    return (
+      <Form
+        aria-label="Profile"
+        onSubmitValues={() => profile.handleSubmit()}
+        onReset={() => profile.reset()}
+      >
+        <profile.Field name="email">
+          {field => (
+            <FormField
+              name={field.name}
+              label="Email"
+              required
+            >
+              <Input
+                name={field.name}
+                type="email"
+                value={field.state.value}
+                onChange={event => field.handleChange(event.currentTarget.value)}
+              />
+            </FormField>
+          )}
+        </profile.Field>
+        <Button type="submit">Save</Button>
+        <Button type="reset">Reset</Button>
+        <output>{saved}</output>
+      </Form>
+    )
+  }
+  const { host } = await mount(<ProfileForm />)
   await act(async () => userEvent.fill(input(host, 'email'), 'changed@example.com'))
   await click(button(host))
   await vi.waitFor(() =>
