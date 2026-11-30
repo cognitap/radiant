@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.8.1
+
 - DragAndDrop rows slide aside to show the destination before drop.
 - DragAndDrop Storybook uses one task board that also shows how capacity works.
 - DragAndDrop containers follow the themed panel radius and corner shape.
