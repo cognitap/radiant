@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.7.6
+
 - InlineEdit Storybook uses one rename example that also shows how validation works.
 
 ## 0.7.5
