@@ -1,112 +1,61 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Split,
-  SplitMain,
-  SplitSecondary,
-  type SplitProps
-} from '../../index.js'
+import { Card, CardDescription, CardTitle } from '../Card/Card.js'
+import { Split, SplitMain, SplitSecondary, type SplitProps } from './Split.js'
+
+type SplitStoryArgs = Pick<SplitProps, 'ratio' | 'gap'> & { secondaryFirst?: boolean }
+
+const panelStyle = {
+  height: '100%',
+  borderRadius:
+    'var(--rad-card-radius, max(var(--rad-surface-radius), min(var(--rad-control-radius), calc(var(--rad-control-medium-height) / 2))))'
+}
 
 const meta = {
   title: 'Components/Split',
   component: Split,
-  args: { ratio: 'main', gap: 'normal' },
+  args: { ratio: 'main', gap: 'normal', secondaryFirst: false },
   argTypes: {
     ratio: { control: 'inline-radio', options: ['balanced', 'main'] },
-    gap: { control: 'inline-radio', options: ['tight', 'normal', 'airy'] }
+    gap: { control: 'inline-radio', options: ['tight', 'normal', 'airy'] },
+    secondaryFirst: { name: 'Secondary first', control: 'boolean' }
   },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'A div with SplitMain and SplitSecondary parts. Split is an inline-size container: below 40rem the parts stack; wider, they share a row sized by `ratio`. Both layouts keep source order, so put SplitSecondary first to show it at the start.'
-      }
-    }
-  }
-} satisfies Meta<typeof Split>
+  parameters: { controls: { include: ['ratio', 'gap', 'secondaryFirst'] } }
+} satisfies Meta<SplitStoryArgs>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<SplitStoryArgs>
 
 const main = (
-  <SplitMain>
-    <Card>
-      <CardHeader>
-        <CardTitle>Itinerary</CardTitle>
-      </CardHeader>
-      <CardContent>Day one: ride from the station to the lake.</CardContent>
+  <SplitMain key="itinerary">
+    <Card
+      padding="tight"
+      style={panelStyle}
+    >
+      <CardTitle>Itinerary</CardTitle>
+      <CardDescription>Ride from the station to the lake.</CardDescription>
     </Card>
   </SplitMain>
 )
 const secondary = (
-  <SplitSecondary>
-    <Card>
-      <CardHeader>
-        <CardTitle>Summary</CardTitle>
-      </CardHeader>
-      <CardContent>Three days, 140 km.</CardContent>
+  <SplitSecondary key="summary">
+    <Card
+      padding="tight"
+      style={panelStyle}
+    >
+      <CardTitle>Summary</CardTitle>
+      <CardDescription>Three days, 140 km.</CardDescription>
     </Card>
   </SplitSecondary>
 )
 
-function Trip({
-  width,
-  secondaryFirst = false,
-  ...props
-}: SplitProps & { width: string; secondaryFirst?: boolean }) {
-  return (
-    <div style={{ width, maxWidth: '100%' }}>
-      <Split {...props}>
-        {secondaryFirst ? null : main}
-        {secondary}
-        {secondaryFirst ? main : null}
-      </Split>
-    </div>
-  )
-}
-
 export const Default: Story = {
-  render: args => (
-    <Trip
-      {...args}
-      width="720px"
-    />
-  )
-}
-
-export const Widths: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'The same Split at 360px and 720px. Layout follows the Split width, not the viewport.'
-      }
-    }
-  },
-  render: args => (
-    <div style={{ display: 'grid', gap: '1.5rem' }}>
-      <Trip
-        {...args}
-        width="360px"
-      />
-      <Trip
-        {...args}
-        width="720px"
-      />
-    </div>
-  )
-}
-
-export const SecondaryAtStart: Story = {
-  args: { ratio: 'balanced' },
-  render: args => (
-    <Trip
-      {...args}
-      width="720px"
-      secondaryFirst
-    />
+  render: ({ ratio, gap, secondaryFirst }) => (
+    <Split
+      ratio={ratio}
+      gap={gap}
+      style={{ width: 'min(45rem, calc(100vw - 2rem))', maxWidth: '100%' }}
+    >
+      {secondaryFirst ? [secondary, main] : [main, secondary]}
+    </Split>
   )
 }
