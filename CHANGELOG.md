@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.9.6
+
 - NumberFormatter Storybook shows a single invoice with adjustable value, currency, and locale.
 
 ## 0.9.5
