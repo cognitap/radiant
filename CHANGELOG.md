@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.9.6
+
+- ScrollArea Storybook uses one themed activity log to demonstrate vertical and horizontal scrolling.
+
 ## 0.9.5
 
 - Rating uses a themed hover and press surface, with lighter outlines for unselected stars. Storybook shows editable, read-only, and custom heart ratings.
