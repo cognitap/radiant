@@ -1,72 +1,51 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from '../Button/Button.js'
-import { LocaleProvider } from '../LocaleProvider/LocaleProvider.js'
 import { NumberFormatter } from './NumberFormatter.js'
+
+type InvoiceArgs = {
+  value: number
+  currency: string
+}
+
+const controls = ['Value', 'Currency']
 
 const meta = {
   title: 'Components/NumberFormatter',
   component: NumberFormatter,
-  args: { value: 12_345.67 }
-} satisfies Meta<typeof NumberFormatter>
+  args: { value: 1299.95, currency: 'EUR' },
+  argTypes: {
+    value: { name: 'Value', control: 'number' },
+    currency: { name: 'Currency', control: 'select', options: ['EUR', 'USD', 'JPY'] }
+  },
+  parameters: { controls: { include: controls }, docs: { controls: { include: controls } } }
+} satisfies Meta<InvoiceArgs>
+
 export default meta
-type Story = StoryObj<typeof meta>
 
-export const Default: Story = {}
+export const Default: StoryObj<InvoiceArgs> = {
+  render: function InvoiceTotal({ value, currency = 'EUR' }) {
+    const [german, setGerman] = useState(false)
 
-function InvoiceTotal() {
-  const [locale, setLocale] = useState('en-US')
-  return (
-    <div className="grid justify-items-start gap-3">
-      <LocaleProvider locale={locale}>
-        <p>
+    return (
+      <div className="grid min-w-0 justify-items-start gap-3">
+        <p className="m-0 min-w-0 break-words">
           Invoice total{' '}
-          <NumberFormatter
-            value={1299.95}
-            options={{ style: 'currency', currency: 'EUR' }}
-          />
+          <output>
+            <NumberFormatter
+              value={value}
+              locale={german ? 'de-DE' : 'en-US'}
+              options={{ style: 'currency', currency }}
+            />
+          </output>
         </p>
-      </LocaleProvider>
-      <Button
-        variant="outline"
-        onClick={() => setLocale(locale === 'en-US' ? 'de-DE' : 'en-US')}
-      >
-        {locale === 'en-US' ? 'Use German formatting' : 'Use US formatting'}
-      </Button>
-    </div>
-  )
-}
-
-export const ReadAnInvoice: Story = { render: () => <InvoiceTotal /> }
-
-export const ReadExactEventCount: Story = {
-  render: () => (
-    <p>
-      Events processed{' '}
-      <NumberFormatter
-        value={9_007_199_254_740_993n}
-        locale="fr-FR"
-      />
-    </p>
-  )
-}
-export const ReviewDeliveryPerformance: Story = {
-  render: () => (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
-      <dt>On-time deliveries</dt>
-      <dd>
-        <NumberFormatter
-          value={0.963}
-          options={{ style: 'percent', maximumFractionDigits: 1 }}
-        />
-      </dd>
-      <dt>Average delivery time</dt>
-      <dd>
-        <NumberFormatter
-          value={3.5}
-          options={{ style: 'unit', unit: 'hour', unitDisplay: 'short' }}
-        />
-      </dd>
-    </dl>
-  )
+        <Button
+          variant="outline"
+          onClick={() => setGerman(current => !current)}
+        >
+          {german ? 'Use US formatting' : 'Use German formatting'}
+        </Button>
+      </div>
+    )
+  }
 }
