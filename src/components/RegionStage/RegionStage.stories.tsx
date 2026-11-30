@@ -34,13 +34,13 @@ const rooms = [
   }
 ]
 
-function PickRoom() {
+function PickRoom({ label }: { label: string }) {
   const [room, setRoom] = useState<string | null>('kitchen')
   const keys = useId()
   return (
     <div style={{ width: 'min(30rem, calc(100vw - 2rem))', maxWidth: '100%', minWidth: 0 }}>
       <RegionStage
-        aria-label="Office floor plan"
+        aria-label={label}
         aria-describedby={keys}
         value={room}
         onValueChange={setRoom}
@@ -93,5 +93,6 @@ function PickRoom() {
 }
 
 export const Default: StoryObj<typeof meta> = {
-  render: () => <PickRoom />
+  args: { 'aria-label': 'Office floor plan' },
+  render: args => <PickRoom label={args['aria-label'] ?? 'Office floor plan'} />
 }
