@@ -1,175 +1,75 @@
-import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import {
-  ScrollArea,
-  Button,
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectPortal,
-  SelectContent,
-  SelectItem,
-  Table,
-  TableCaption,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableHeader,
-  TableCell,
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogClose
-} from '../../index.js'
+import { ScrollArea } from '../../index.js'
+
 const meta = {
   title: 'Components/ScrollArea',
   component: ScrollArea,
-  args: { 'aria-label': 'Recent activity', orientation: 'vertical', visibility: 'hover' },
+  args: { 'aria-label': 'Activity log', orientation: 'both', visibility: 'always' },
   argTypes: {
     orientation: { control: 'select', options: ['vertical', 'horizontal', 'both'] },
     visibility: { control: 'select', options: ['hover', 'scroll', 'always'] }
-  },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'The native div is the named scrolling group and keyboard owner. Themed bars stay inside it, preserving wheel, touch and keyboard scrolling, including over the marks themselves. Give the viewport a constrained height or width; applications own content. Refs and native props reach the viewport; content, track and thumb styling have separate parts. In menus and listboxes, use tabIndex=-1 so the widget retains its focus sequence.'
-      }
-    }
   }
 } satisfies Meta<typeof ScrollArea>
 export default meta
-type Story = StoryObj<typeof meta>
-const entries = Array.from({ length: 24 }, (_, index) => ({
-  value: String(index),
-  label: `Project ${index + 1}`
-}))
-function Activity({ small = false }: { small?: boolean }) {
-  return (
-    <ol style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-      {entries.slice(0, small ? 2 : 24).map((item, index) => (
-        <li
-          key={item.value}
-          style={{ padding: '0.75rem', borderBottom: '1px solid var(--rad-color-border)' }}
-        >
-          <strong>{item.label}</strong>
-          <p style={{ margin: '0.25rem 0 0' }}>The team shared update {index + 1}.</p>
-        </li>
-      ))}
-    </ol>
-  )
-}
-export const Default: Story = {
+
+const activity = [
+  ['09:00', 'Alex Kim created the workspace'],
+  ['09:12', 'Jordan Lee uploaded the design notes'],
+  ['09:28', 'Jamie Park requested a review'],
+  ['09:42', 'Sam Rivera commented on the homepage layout'],
+  ['10:05', 'Jamie Park approved the draft'],
+  ['10:19', 'Jordan Lee shared the interactive prototype'],
+  ['10:34', 'Sam Rivera marked the feedback as resolved'],
+  ['10:48', 'Alex Kim scheduled the release']
+]
+
+export const Default: StoryObj<typeof meta> = {
   render: args => (
     <ScrollArea
       {...args}
-      style={{ width: '24rem', height: '16rem', maxWidth: '100%' }}
+      parts={{ content: { style: { padding: 'var(--rad-spacing-group-gap, 0.75rem)' } } }}
+      className="rounded-[var(--rad-popover-radius,var(--rad-surface-radius,0.75rem))] [corner-shape:var(--rad-popover-corner-shape,var(--rad-surface-corner-shape,round))] [border-style:var(--rad-surface-border-style,solid)] border-[color:var(--rad-color-border)] bg-[var(--rad-color-surface)]"
+      style={{
+        width: '100%',
+        maxWidth: '22rem',
+        borderWidth: 'var(--rad-surface-border-width,1px)',
+        height: args.orientation === 'horizontal' ? undefined : '13rem'
+      }}
     >
-      <Activity />
-    </ScrollArea>
-  )
-}
-export const ExploringWideRecords: Story = {
-  render: () => (
-    <ScrollArea
-      aria-label="Quarterly estimates"
-      orientation="both"
-      visibility="always"
-      style={{ width: '32rem', height: '16rem', maxWidth: '100%' }}
-    >
-      <Table style={{ minWidth: '48rem' }}>
-        <TableCaption>Quarterly estimates</TableCaption>
-        <TableHead>
-          <TableRow>
-            <TableHeader>Team</TableHeader>
-            {['Q1', 'Q2', 'Q3', 'Q4'].map(quarter => (
-              <TableHeader key={quarter}>{quarter}</TableHeader>
-            ))}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {entries.slice(0, 12).map((item, index) => (
-            <TableRow key={item.value}>
-              <TableHeader scope="row">{item.label}</TableHeader>
-              {[1, 2, 3, 4].map(quarter => (
-                <TableCell key={quarter}>{(index + 1) * quarter * 10} hours</TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </ScrollArea>
-  )
-}
-export const ChoosingFromLongLists: Story = {
-  render: () => (
-    <Select items={entries}>
-      <SelectTrigger aria-label="Project">
-        <SelectValue placeholder="Choose a project" />
-      </SelectTrigger>
-      <SelectPortal>
-        <SelectContent>
-          <ScrollArea
-            aria-label="Available projects"
-            tabIndex={-1}
-            style={{ maxHeight: '12rem' }}
-          >
-            {entries.map(item => (
-              <SelectItem
-                key={item.value}
-                value={item.value}
-              >
-                {item.label}
-              </SelectItem>
-            ))}
-          </ScrollArea>
-        </SelectContent>
-      </SelectPortal>
-    </Select>
-  )
-}
-function FilteringActivity() {
-  const [small, setSmall] = useState(false)
-  return (
-    <div style={{ display: 'grid', gap: '1rem', width: '24rem', maxWidth: '100%' }}>
-      <Button
-        variant="outline"
-        onClick={() => setSmall(!small)}
-      >
-        {small ? 'Show all activity' : 'Show recent activity'}
-      </Button>
-      <ScrollArea
-        aria-label="Filtered activity"
-        visibility="scroll"
-        style={{ height: '16rem' }}
-        parts={{
-          content: { style: { padding: '0.5rem' } },
-          thumb: { style: { '--rad-scroll-area-size': '8px' } }
+      <ol
+        // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops list semantics when markers are hidden.
+        role="list"
+        style={{
+          display: 'grid',
+          gap: 'var(--rad-spacing-group-gap, 0.75rem)',
+          listStyle: 'none',
+          margin: 0,
+          padding: 0,
+          whiteSpace: args.orientation === 'vertical' ? 'normal' : 'nowrap'
         }}
       >
-        <Activity small={small} />
-      </ScrollArea>
-    </div>
-  )
-}
-export const FilteringUpdates: Story = { render: () => <FilteringActivity /> }
-export const ReadingHistoryInDialog: Story = {
-  render: () => (
-    <Dialog>
-      <DialogTrigger>Read history</DialogTrigger>
-      <DialogContent>
-        <DialogTitle>Project history</DialogTitle>
-        <DialogDescription>Scroll through the updates before closing.</DialogDescription>
-        <ScrollArea
-          aria-label="Project history entries"
-          style={{ maxHeight: '16rem' }}
-        >
-          <Activity />
-        </ScrollArea>
-        <DialogClose>Close history</DialogClose>
-      </DialogContent>
-    </Dialog>
+        {activity.map(([time, message]) => (
+          <li
+            key={time}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '3rem minmax(0, 1fr)',
+              gap: 'var(--rad-spacing-tight, 0.5rem)'
+            }}
+          >
+            <time
+              dateTime={time}
+              style={{
+                color: 'var(--rad-color-muted-foreground)',
+                fontVariantNumeric: 'tabular-nums'
+              }}
+            >
+              {time}
+            </time>
+            <span>{message}</span>
+          </li>
+        ))}
+      </ol>
+    </ScrollArea>
   )
 }
