@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.9.0
+
+- Tabs gains opt-in drag selection with a spring outline that resizes as it moves between tabs.
+- Storybook shows the Tabs drag selection toggle.
+
 ## 0.8.1
 
 - DragAndDrop rows slide aside to show the destination before drop.
