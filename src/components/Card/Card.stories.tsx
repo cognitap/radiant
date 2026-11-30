@@ -1,167 +1,144 @@
-import { useId, useState } from 'react'
-import { CardDashboardExample, CardLinkExample } from '../../../.storybook/examples/CardExamples.js'
-import { ProfileExample } from '../../../.storybook/examples/ProfileForm.js'
+import { useId } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Button } from '../Button/Button.js'
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
+  CardLink,
   CardTitle,
-  Link
-} from '../../index.js'
-import { themes } from '../../examples/index.js'
+  type CardHeadingLevel,
+  type CardProps
+} from './Card.js'
+
+type CardStoryArgs = Pick<CardProps, 'padding'> & {
+  showHeader: boolean
+  title: string
+  description: string
+  headingLevel: CardHeadingLevel
+  showContent: boolean
+  content: string
+  showFooter: boolean
+  actionLabel: string
+}
+
+const storySize = { width: 'min(24rem, calc(100vw - 2rem))', maxWidth: '100%' }
+// Storybook filters controls by their display names when those are set.
+const controls = [
+  'Padding',
+  'Show header',
+  'Title',
+  'Description',
+  'Heading level',
+  'Show body',
+  'Body text',
+  'Show footer',
+  'Action label'
+]
 
 const meta = {
   title: 'Components/Card',
   component: Card,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'A passive div surface with CardHeader, CardTitle, CardDescription, CardContent and CardFooter parts. Each part takes native props, className, theme styles and ref. CardTitle renders h2 by default; level picks h1 to h6. Card has no state of its own: put Button, Link or a form inside.'
-      }
-    }
-  }
-} satisfies Meta<typeof Card>
+  args: {
+    padding: 'normal',
+    showHeader: true,
+    title: 'Kiln schedule',
+    description: 'Ceramics studio',
+    headingLevel: 2,
+    showContent: true,
+    content: 'The glaze fires overnight. Unload the shelves after 9 a.m.',
+    showFooter: true,
+    actionLabel: 'Pin note'
+  },
+  argTypes: {
+    padding: { name: 'Padding', control: 'inline-radio', options: ['tight', 'normal', 'airy'] },
+    showHeader: { name: 'Show header', control: 'boolean', table: { category: 'Header' } },
+    title: { name: 'Title', control: 'text', table: { category: 'Header' } },
+    description: { name: 'Description', control: 'text', table: { category: 'Header' } },
+    headingLevel: {
+      name: 'Heading level',
+      control: 'select',
+      options: [1, 2, 3, 4, 5, 6],
+      table: { category: 'Header' }
+    },
+    showContent: { name: 'Show body', control: 'boolean', table: { category: 'Body' } },
+    content: { name: 'Body text', control: 'text', table: { category: 'Body' } },
+    showFooter: { name: 'Show footer', control: 'boolean', table: { category: 'Footer' } },
+    actionLabel: { name: 'Action label', control: 'text', table: { category: 'Footer' } }
+  },
+  parameters: { controls: { include: controls }, docs: { controls: { include: controls } } }
+} satisfies Meta<CardStoryArgs>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<CardStoryArgs>
 
 export const Default: Story = {
-  render: () => (
-    <Card style={{ maxWidth: '24rem' }}>
-      <CardHeader>
-        <CardTitle>Studio note</CardTitle>
-        <CardDescription>No action on this card.</CardDescription>
-      </CardHeader>
-      <CardContent>The glaze fires overnight.</CardContent>
+  render: ({
+    padding,
+    showHeader,
+    title,
+    description,
+    headingLevel,
+    showContent,
+    content,
+    showFooter,
+    actionLabel
+  }) => (
+    <Card
+      padding={padding}
+      style={storySize}
+    >
+      {showHeader && (
+        <CardHeader>
+          <CardTitle level={headingLevel}>{title}</CardTitle>
+          {description && <CardDescription>{description}</CardDescription>}
+        </CardHeader>
+      )}
+      {showContent && <CardContent>{content}</CardContent>}
+      {showFooter && (
+        <CardFooter>
+          <Button
+            variant="outline"
+            tone="neutral"
+            defaultPressed={false}
+          >
+            {actionLabel.trim() || 'Pin note'}
+          </Button>
+        </CardFooter>
+      )}
     </Card>
   )
 }
 
-function ShippingCard() {
-  const id = useId()
-  const [tracking, setTracking] = useState(false)
-
-  return (
-    <Card style={{ maxWidth: '24rem' }}>
-      <CardHeader>
-        <CardTitle>Shipping</CardTitle>
-        <CardDescription>Leaves the studio tomorrow.</CardDescription>
-      </CardHeader>
-      <CardContent>
+export const LinkCard: Story = {
+  parameters: { controls: { disable: true } },
+  render: function LinkCardStory() {
+    const id = useId()
+    const titleId = `${id}-title`
+    const destinationId = `${id}-project`
+    return (
+      <div style={{ ...storySize, display: 'grid', gap: '1rem' }}>
+        <CardLink
+          href={`#${destinationId}`}
+          aria-labelledby={titleId}
+        >
+          <CardHeader>
+            <CardTitle id={titleId}>Calmer inbox</CardTitle>
+            <CardDescription>Studio project</CardDescription>
+          </CardHeader>
+          <CardContent>72% complete</CardContent>
+        </CardLink>
         <p
-          id={`${id}-details`}
+          id={destinationId}
           tabIndex={-1}
           className="target:[outline:var(--rad-focus-width)_var(--rad-focus-style)_var(--rad-color-focus)] target:[outline-offset:var(--rad-focus-offset)]"
           style={{ margin: 0 }}
         >
-          Ships in two days. The blue set is packed.
+          Project opened.
         </p>
-        <output style={{ display: 'block', marginTop: tracking ? '0.75rem' : 0 }}>
-          {tracking ? 'Tracking update: the package is being prepared for dispatch.' : null}
-        </output>
-      </CardContent>
-      <CardFooter>
-        <Button
-          type="button"
-          onClick={() => setTracking(true)}
-        >
-          Track
-        </Button>
-        <Link href={`#${id}-details`}>Details</Link>
-      </CardFooter>
-    </Card>
-  )
-}
-
-export const WithActions: Story = {
-  render: () => <ShippingCard />
-}
-
-export const LinkCard: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'The whole card opens one link. The link sits in CardTitle, so its name is the title alone; its ::after covers the relative Card. Keep other controls out of a link card.'
-      }
-    }
-  },
-  render: () => <CardLinkExample />
-}
-
-export const WithForm: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'The shared profile form inside Card. The form owns submission; Card adds only the surface.'
-      }
-    }
-  },
-  render: () => (
-    <ProfileExample
-      owner="native"
-      placement="card"
-    />
-  )
-}
-
-export const Padding: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story: 'The theme decides how much space each `padding` step is; `normal` is the default.'
-      }
-    }
-  },
-  render: () => (
-    <div style={{ display: 'grid', gap: '1rem', maxWidth: '24rem' }}>
-      {(['tight', 'normal', 'airy'] as const).map(padding => (
-        <Card
-          key={padding}
-          padding={padding}
-        >
-          <CardTitle level={3}>{padding}</CardTitle>
-        </Card>
-      ))}
-    </div>
-  )
-}
-
-export const Customisation: Story = {
-  render: () => (
-    <Card
-      data-slot="product"
-      style={{ maxWidth: '24rem', '--rad-card-padding': '1.25rem' }}
-    >
-      <div
-        style={{
-          height: '4.5rem',
-          borderRadius: '0.5rem',
-          background: 'linear-gradient(120deg, oklch(0.85 0.08 200), oklch(0.9 0.06 40))'
-        }}
-      />
-      <CardContent>The content can sit before the title.</CardContent>
-      <CardTitle
-        level={3}
-        style={{ '--rad-card-title-size': '1.25rem' }}
-      >
-        Soft set
-      </CardTitle>
-    </Card>
-  )
-}
-
-export const ProjectDashboard: Story = {
-  render: (_, { globals }) => (
-    <CardDashboardExample
-      theme={themes.find(theme => theme.id === globals.theme)}
-      mode={globals.mode === 'light' || globals.mode === 'dark' ? globals.mode : 'system'}
-    />
-  )
+      </div>
+    )
+  }
 }

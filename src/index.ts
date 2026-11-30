@@ -240,6 +240,7 @@ export {
   CardDescription,
   CardFooter,
   CardHeader,
+  CardLink,
   CardTitle
 } from './components/Card/Card.js'
 export type {
@@ -248,6 +249,8 @@ export type {
   CardFooterProps,
   CardHeaderProps,
   CardHeadingLevel,
+  CardLinkProps,
+  CardLinkRenderProps,
   CardProps,
   CardTitleProps
 } from './components/Card/Card.js'

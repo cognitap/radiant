@@ -18,6 +18,7 @@ import {
   CardDescription,
   CardContent,
   CardFooter,
+  CardLink,
   ThemeScope,
   defineTheme
 } from '../../src/index.js'
@@ -123,6 +124,36 @@ test('an explicit region and heading level stay on the card', async () => {
   expect(card.getAttribute('role')).toBe('region')
   expect(card.getAttribute('aria-labelledby')).toBe('pack-title')
   expect(card.querySelector('h3')?.id).toBe('pack-title')
+})
+
+test('CardLink paints the full native link and keeps the title free of hover underline', async () => {
+  const linkRef = createRef<HTMLAnchorElement>()
+  const { host } = await mount(
+    <CardLink
+      ref={linkRef}
+      href="#studio-project"
+      aria-labelledby="project-title"
+      data-slot="project"
+      style={{ width: '18rem' }}
+    >
+      <CardHeader>
+        <CardTitle id="project-title">Studio project</CardTitle>
+      </CardHeader>
+      <CardContent>Ready to review</CardContent>
+    </CardLink>
+  )
+  const link = linkRef.current!
+  expect(link).toBe(host.firstElementChild)
+  expect(link.tagName).toBe('A')
+  expect(link).toHaveAccessibleName('Studio project')
+  expect(link.dataset.slot).toBe('link card card-link project')
+  expect(link.hash).toBe('#studio-project')
+  expect(link.draggable).toBe(false)
+
+  const background = getComputedStyle(link).backgroundColor
+  await userEvent.hover(link.querySelector('[data-slot="card-content"]')!)
+  await expect.poll(() => getComputedStyle(link).backgroundColor).not.toBe(background)
+  expect(getComputedStyle(link).textDecorationLine).toBe('none')
 })
 
 type Layout = ReturnType<typeof useSpringLayout>

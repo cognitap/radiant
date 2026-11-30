@@ -5,6 +5,11 @@ import { cn } from 'cn'
 import { joinIds } from '../../internal/ids.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import type { Spacing } from '../../presentation.js'
+import {
+  ComposedLink,
+  type ComposedLinkProps,
+  type ComposedLinkRenderProps
+} from '../shared/composedLink.js'
 
 const colorMotionClass =
   'transition-colors duration-[var(--rad-motion-color-duration,150ms)] motion-reduce:transition-none'
@@ -79,6 +84,10 @@ export type CardProps = CardPartProps<'div'> & {
   padding?: Spacing
 }
 
+export type CardLinkRenderProps = ComposedLinkRenderProps
+export type CardLinkProps = Omit<ComposedLinkProps, 'variant' | 'tone' | 'controlSize'> &
+  Pick<CardProps, 'padding'>
+
 export type CardHeaderProps = CardPartProps<'div'>
 
 export type CardTitleProps = CardPartProps<'h2'> & {
@@ -98,6 +107,26 @@ export function Card({ padding, className, ...props }: CardProps) {
       {...props}
       className={cn(cardVariants({ padding }), className)}
       data-slot={joinIds('card', props['data-slot'])}
+    />
+  )
+}
+
+/** A single link that paints the card surface and takes its layout parts as children. */
+export function CardLink({ padding, className, draggable = false, ...props }: CardLinkProps) {
+  return (
+    <ComposedLink
+      {...props}
+      identity="card card-link"
+      variant="subtle"
+      tone="neutral"
+      draggable={draggable}
+      className={cn(
+        cardVariants({ padding }),
+        'no-underline hover:no-underline hover:[color:var(--rad-card-color,var(--rad-color-foreground,oklch(0.21_0.006_286)))]',
+        'hover:bg-[color-mix(in_oklch,var(--rad-card-background,var(--rad-color-surface,white)),currentColor_5%)] active:bg-[color-mix(in_oklch,var(--rad-card-background,var(--rad-color-surface,white)),currentColor_8%)]',
+        'forced-colors:hover:border-[Highlight] forced-colors:active:border-[Highlight]',
+        className
+      )}
     />
   )
 }
