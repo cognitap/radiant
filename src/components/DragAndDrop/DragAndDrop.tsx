@@ -153,7 +153,6 @@ type ContainerNodes = { box?: HTMLDivElement; list?: HTMLUListElement }
 type Grab = { value: string; from: string; to: string; index: number }
 type PointerDrag = {
   value: string
-  from: string
   startX: number
   startY: number
   x: number
@@ -178,13 +177,14 @@ type RootContext = {
   items: ReadonlyMap<string, ReactElement<DragAndDropItemProps>>
   grabbed: string | null
   dragging: string | null
+  previewing: boolean
   target: string | null
   full: (container: string) => string | null
   registerItem(value: string, kind: keyof ItemNodes, node: HTMLElement | null): void
   registerContainer(value: string, kind: keyof ContainerNodes, node: HTMLElement | null): void
   keyDown(value: string, event: ReactKeyboardEvent<HTMLButtonElement>): void
   keyUp(event: ReactKeyboardEvent<HTMLButtonElement>): void
-  click(value: string): void
+  click(value: string, event: ReactMouseEvent<HTMLButtonElement>): void
   blur(value: string): void
   pointerDown(value: string, event: ReactPointerEvent<HTMLButtonElement>): void
   place(container: string, event: ReactMouseEvent<HTMLDivElement>): void
@@ -192,6 +192,7 @@ type RootContext = {
 const Context = createContext<RootContext | null>(null)
 
 const DRAG_THRESHOLD = 3
+const PREVIEW_TRANSLATE = '--_rad-drag-and-drop-preview-translate'
 const RELEASE =
   'translate var(--rad-drag-and-drop-release-duration,var(--rad-motion-release-duration,160ms)) var(--rad-motion-release-ease,ease-out)'
 const COLUMNS = [
@@ -310,7 +311,7 @@ export function DragAndDrop({
   const keyActivated = useRef(false)
   const dragClick = useRef(false)
   const drag = useRef<PointerDrag | null>(null)
-  const releaseFrom = useRef({ x: 0, y: 0 })
+  const releaseFrom = useRef(new Map<string, { x: number; y: number }>())
   const keyGlide = useRef<{ item: string; x: number; y: number } | null>(null)
   const stopKeyGlide = useRef<(() => void) | undefined>(undefined)
   const host = useComposedRefs(root, ref)
@@ -356,22 +357,19 @@ export function DragAndDrop({
       pending.current = null
     })
   }
-  const clearMarkers = () => {
-    for (const { list } of containerNodes.current.values()) {
-      list?.removeAttribute('data-drop')
-      list?.style.removeProperty('--_rad-drag-and-drop-drop')
-    }
+  const clearMarker = (list: HTMLUListElement | undefined) => {
+    list?.removeAttribute('data-drop')
+    list?.style.removeProperty('--_rad-drag-and-drop-drop')
+    list?.style.removeProperty('--_rad-drag-and-drop-drop-height')
+    list?.style.removeProperty('--_rad-drag-and-drop-preview-height')
   }
-  /** Follow the pointer and the scroll, and mark the drop spot in the container under it. */
+  /** Measure the list slots and shift the visible rows independently of those slots. */
   const track = () => {
     const state = drag.current
     if (!state?.started) return
     const { slot, item } = itemNodes.current.get(state.value) ?? {}
-    const now = slot?.getBoundingClientRect()
-    const shiftX = now ? now.left - state.slot.left : 0,
-      shiftY = now ? now.top - state.slot.top : 0
-    if (item)
-      item.style.translate = `${state.x - state.startX - shiftX}px ${state.y - state.startY - shiftY}px`
+    if (!slot || !item || !root.current) return
+    const bounds = slot.getBoundingClientRect()
     let target: string | null = null
     for (const container of containers) {
       const rect = containerNodes.current.get(container)?.box?.getBoundingClientRect()
@@ -385,34 +383,69 @@ export function DragAndDrop({
         target = container
     }
     const current = latest.current.committed
+    const from = containerOf(current, state.value)
     const others = target
-      ? current[target]!.filter(other => other !== state.value)
-          .map(other => itemNodes.current.get(other)?.slot?.getBoundingClientRect())
-          .filter((rect): rect is DOMRect => rect !== undefined)
+      ? current[target]!.flatMap(value => {
+          const other = itemNodes.current.get(value)?.slot
+          return other && value !== state.value
+            ? [{ value, rect: other.getBoundingClientRect() }]
+            : []
+        })
       : []
     const index = dropIndex(
-      others.map(rect => rect.top + rect.height / 2),
+      others.map(({ rect }) => rect.top + rect.height / 2),
       state.y
     )
+    const previous = state.target
     state.target = target
     state.index = index
     if (latest.current.pointerTarget !== target) setPointerTarget(target)
-    clearMarkers()
-    const list = target ? containerNodes.current.get(target)?.list : undefined
-    const origin = current[state.from]!.indexOf(state.value)
-    if (
-      !target ||
-      !list ||
-      !others.length ||
-      (target === state.from && index === origin) ||
-      !latest.current.roomFor(target, state.value)
-    )
-      return
-    const space = parseFloat(list.ownerDocument.defaultView!.getComputedStyle(list).rowGap) || 0
-    const edge = index === 0 ? others[0]!.top - space / 2 : others[index - 1]!.bottom + space / 2
-    const top = list.getBoundingClientRect().top - list.scrollTop + list.clientTop
-    list.style.setProperty('--_rad-drag-and-drop-drop', `${edge - top}px`)
-    list.setAttribute('data-drop', '')
+    const destination = target ? containerNodes.current.get(target)?.list : undefined
+    const source = from ? containerNodes.current.get(from)?.list : undefined
+    if (previous && previous !== target) clearMarker(containerNodes.current.get(previous)?.list)
+
+    const offsets = new Map<string, number>()
+    if (target && from && source && destination && latest.current.roomFor(target, state.value)) {
+      const view = root.current.ownerDocument.defaultView!
+      const style = view.getComputedStyle(destination)
+      const gap = parseFloat(style.rowGap) || 0
+      const height = bounds.height
+      const distance = height + gap
+      const top =
+        destination.getBoundingClientRect().top - destination.scrollTop + destination.clientTop
+      const fromIndex = current[from]!.indexOf(state.value)
+      let edge = bounds.top
+      if (from === target) {
+        if (index < fromIndex) edge = others[index]!.rect.top
+        if (index > fromIndex) edge = others[index - 1]!.rect.bottom - height
+        current[from]!.forEach((value, position) => {
+          if (position < fromIndex && position >= index) offsets.set(value, distance)
+          if (position > fromIndex && position <= index) offsets.set(value, -distance)
+        })
+      } else {
+        const sourceGap = parseFloat(view.getComputedStyle(source).rowGap) || 0
+        for (const value of current[from]!.slice(fromIndex + 1))
+          offsets.set(value, -(height + sourceGap))
+        for (const { value } of others.slice(index)) offsets.set(value, distance)
+        edge = others[index]?.rect.top ?? (others.length ? others.at(-1)!.rect.bottom + gap : top)
+        const contentEnd = others.at(-1)?.rect.bottom ?? top
+        destination.style.setProperty(
+          '--_rad-drag-and-drop-preview-height',
+          `${contentEnd - top + height + (others.length ? gap : 0) + (parseFloat(style.paddingBottom) || 0)}px`
+        )
+      }
+      destination.style.setProperty('--_rad-drag-and-drop-drop', `${edge - top}px`)
+      destination.style.setProperty('--_rad-drag-and-drop-drop-height', `${height}px`)
+      if (!destination.hasAttribute('data-drop')) destination.setAttribute('data-drop', '')
+    } else clearMarker(destination)
+
+    for (const [value, row] of itemNodes.current) {
+      const offset = offsets.get(value)
+      const next = offset ? `0px ${offset}px` : ''
+      if (row.item && row.item.style.getPropertyValue(PREVIEW_TRANSLATE) !== next)
+        row.item.style.setProperty(PREVIEW_TRANSLATE, next)
+    }
+    item.style.translate = `${state.x - state.startX - (bounds.left - state.slot.left)}px ${state.y - state.startY - (bounds.top - state.slot.top)}px`
   }
 
   const containerIndex = (container: string) => containers.indexOf(container)
@@ -486,24 +519,22 @@ export function DragAndDrop({
       track()
       drag.current = null
       state.cleanup()
-      clearMarkers()
+      releaseFrom.current.clear()
+      for (const [value, { item }] of itemNodes.current) {
+        const rect = item?.getBoundingClientRect()
+        if (rect) releaseFrom.current.set(value, { x: rect.left, y: rect.top })
+      }
+      for (const { list } of containerNodes.current.values()) clearMarker(list)
       setPointerTarget(null)
       if (!state.started) return
-      // The click that follows a drag belongs to the drag.
+      // A cancelled drag can still produce a click when the pointer is eventually released.
       dragClick.current = true
-      root.current?.ownerDocument.defaultView?.setTimeout(() => {
-        dragClick.current = false
-      }, 0)
-      const item = itemNodes.current.get(state.value)?.item
       const from = containerOf(committed, state.value)
       // An item removed mid-drag ends the drag without reporting it back.
       if (!from) {
-        item?.style.removeProperty('translate')
-        setPointer(null)
+        setPointer({ value: state.value, phase: 'release' })
         return
       }
-      const rect = item?.getBoundingClientRect()
-      releaseFrom.current = { x: rect?.left ?? 0, y: rect?.top ?? 0 }
       const target = state.target && byContainer.has(state.target) ? state.target : null
       if (!commit || !target) announce(cancelText(describe(state.value, from, from, committed)))
       else if (!roomFor(target, state.value))
@@ -546,6 +577,7 @@ export function DragAndDrop({
     items: byValue,
     grabbed: grab?.value ?? null,
     dragging: pointer?.value ?? null,
+    previewing: pointer?.phase === 'drag',
     target,
     full(container) {
       if (!draggedValue || container !== target || roomFor(container, draggedValue)) return null
@@ -630,8 +662,14 @@ export function DragAndDrop({
         keyActivated.current = false
       }, 0)
     },
-    click(item) {
-      if (drag.current || dragClick.current || keyActivated.current || disabled) return
+    click(item, event) {
+      if (
+        drag.current ||
+        (dragClick.current && event.detail > 0) ||
+        keyActivated.current ||
+        disabled
+      )
+        return
       // Tapping the held item drops it; screen readers in browse mode click without detail.
       if (grab?.value === item) return actions.drop(true)
       if (!grab) return actions.pickUp(item)
@@ -656,15 +694,9 @@ export function DragAndDrop({
     },
     pointerDown(item, event) {
       const handle = event.currentTarget
-      if (
-        event.button !== 0 ||
-        !event.isPrimary ||
-        disabled ||
-        grab ||
-        drag.current ||
-        handle.matches(':disabled')
-      )
-        return
+      if (event.button !== 0 || !event.isPrimary) return
+      dragClick.current = false
+      if (disabled || grab || drag.current || handle.matches(':disabled')) return
       // A new grab finishes any glide still running from the last drop.
       if (pointer) setPointer(null)
       const from = containerOf(committed, item)!
@@ -703,7 +735,6 @@ export function DragAndDrop({
       })
       drag.current = {
         value: item,
-        from,
         startX: event.clientX,
         startY: event.clientY,
         x: event.clientX,
@@ -753,13 +784,29 @@ export function DragAndDrop({
     else if (note.requested) announce(cancelText(describe(note.item, to, to, committed)))
   })
 
-  // Glide the released item from where the pointer left it into its place.
+  // Start the release from the visible positions before any list changes height.
   useLayoutEffect(() => {
     if (pointer?.phase !== 'release') return
-    const item = itemNodes.current.get(pointer.value)?.item
-    const done = () => setPointer(current => (current === pointer ? null : current))
-    if (!item) return done()
-    return glideHome(item, releaseFrom.current, RELEASE, motion === 'off' || motionOff, done)
+    const rows = Array.from(releaseFrom.current).flatMap(([value, from]) => {
+      const item = itemNodes.current.get(value)?.item
+      return item ? [{ value, item, from }] : []
+    })
+    let remaining = rows.length
+    const finish = () => setPointer(current => (current === pointer ? null : current))
+    if (!remaining) return finish()
+    const cleanups = rows.map(({ value, item, from }) => {
+      item.style.removeProperty(PREVIEW_TRANSLATE)
+      return glideHome(
+        item,
+        from,
+        RELEASE,
+        motion === 'off' || (value === pointer.value && motionOff),
+        () => {
+          if (--remaining === 0) finish()
+        }
+      )
+    })
+    return () => cleanups.forEach(cleanup => cleanup?.())
   }, [pointer, motion, motionOff])
 
   // Glide a keyboard move into another container from where the item was.
@@ -898,7 +945,7 @@ function copy(value: DragAndDropValue): DragAndDropValue {
 
 const boxClass = [
   'box-border flex min-w-0 flex-col gap-[var(--rad-spacing-tight,0.5rem)] p-[var(--rad-drag-and-drop-container-padding,0.75rem)]',
-  'rounded-[var(--rad-drag-and-drop-container-radius,var(--rad-surface-radius,0.75rem))] [corner-shape:var(--rad-surface-corner-shape,round)]',
+  'rounded-[var(--rad-drag-and-drop-container-radius,max(var(--rad-surface-radius,0.75rem),min(var(--rad-control-radius,0.5rem),calc(var(--rad-control-medium-height,2.5rem)_/_2))))] [corner-shape:var(--rad-surface-corner-shape,round)]',
   '[border-width:var(--rad-drag-and-drop-container-border-width,var(--rad-control-border-width,1px))] [border-style:solid] [border-color:var(--rad-drag-and-drop-container-border-color,var(--rad-color-border,oklch(0.885_0.005_286)))]',
   'bg-[var(--rad-drag-and-drop-container-background,var(--rad-color-neutral,oklch(0.955_0.004_286)))] [color:var(--rad-color-foreground,oklch(0.21_0.006_286))]',
   'transition-[border-color,box-shadow] duration-[var(--rad-motion-color-duration,150ms)] motion-reduce:transition-none',
@@ -911,8 +958,8 @@ const boxClass = [
 const labelClass =
   'min-w-0 break-words font-[family-name:var(--rad-typography-roles-ui-label-family,system-ui,sans-serif)] text-[length:var(--rad-typography-roles-ui-label-size,0.875rem)] leading-[var(--rad-typography-roles-ui-label-line-height,1.43)] font-[number:var(--rad-drag-and-drop-label-weight,var(--rad-typography-roles-ui-label-weight,600))]'
 const listClass = [
-  'relative m-0 box-border flex min-h-[var(--rad-drag-and-drop-list-min-height,2.75rem)] w-full flex-1 min-w-0 list-none flex-col gap-[var(--rad-spacing-tight,0.5rem)] p-0',
-  "after:pointer-events-none after:absolute after:inset-x-0 after:top-[var(--_rad-drag-and-drop-drop,0px)] after:hidden after:h-[var(--rad-drag-and-drop-marker-width,2px)] after:-translate-y-1/2 after:rounded-full after:bg-[var(--rad-drag-and-drop-marker-color,var(--rad-color-focus,oklch(0.55_0.13_255)))] after:content-[''] data-drop:after:block forced-colors:after:bg-[Highlight]"
+  'relative m-0 box-border flex min-h-[max(var(--rad-drag-and-drop-list-min-height,2.75rem),var(--_rad-drag-and-drop-preview-height,0px))] w-full flex-1 min-w-0 list-none flex-col gap-[var(--rad-spacing-tight,0.5rem)] p-0',
+  "after:pointer-events-none after:absolute after:inset-x-0 after:top-[var(--_rad-drag-and-drop-drop,0px)] after:hidden after:h-[var(--_rad-drag-and-drop-drop-height,0px)] after:rounded-[var(--rad-drag-and-drop-item-radius,var(--rad-control-radius,0.5rem))] after:[corner-shape:var(--rad-control-corner-shape,round)] after:border-[length:var(--rad-drag-and-drop-marker-width,1px)] after:border-dashed after:border-[var(--rad-drag-and-drop-marker-color,var(--rad-color-border,oklch(0.885_0.005_286)))] after:content-[''] data-drop:after:block forced-colors:after:border-[Highlight]"
 ].join(' ')
 
 /** One named container: its label, then its items in a list. */
@@ -941,7 +988,7 @@ export function DragAndDropContainer({
   const { ref: layoutRef } = useTransitionHost(
     'layout',
     listRef,
-    root.motion === 'off' || root.motionOff
+    root.motion === 'off' || root.motionOff || root.dragging !== null
   )
   const items = root.order[value] ?? []
   const full = root.full(value)
@@ -1012,7 +1059,7 @@ export function DragAndDropContainer({
 }
 
 const itemClass = [
-  'relative box-border flex min-w-0 items-center gap-[var(--rad-drag-and-drop-item-gap,0.5rem)] py-[0.25rem] ps-[0.25rem] pe-[var(--rad-drag-and-drop-item-padding,0.75rem)] text-start',
+  'relative box-border flex min-w-0 items-center gap-[var(--rad-drag-and-drop-item-gap,0.5rem)] py-[0.25rem] ps-[0.25rem] pe-[var(--rad-drag-and-drop-item-padding,0.75rem)] text-start [translate:var(--_rad-drag-and-drop-preview-translate,none)]',
   'font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)] text-[length:var(--rad-typography-roles-ui-body-size,0.875rem)] leading-[var(--rad-typography-roles-ui-body-line-height,1.5)]',
   'rounded-[var(--rad-drag-and-drop-item-radius,var(--rad-control-radius,0.5rem))] [corner-shape:var(--rad-control-corner-shape,round)]',
   '[border-width:var(--rad-control-border-width,1px)] [border-style:solid] [border-color:var(--rad-drag-and-drop-item-border-color,var(--rad-color-border,oklch(0.885_0.005_286)))]',
@@ -1085,7 +1132,14 @@ export function DragAndDropItem({
           data-slot={joinIds('drag-and-drop-item', props['data-slot'])}
           data-grabbed={grabbed ? '' : undefined}
           data-dragging={dragging ? '' : undefined}
-          className={cn(itemClass, className)}
+          className={cn(
+            itemClass,
+            root.previewing &&
+              !dragging &&
+              root.motion !== 'off' &&
+              'transition-[box-shadow,border-color,translate]',
+            className
+          )}
         >
           <Button
             type="button"
@@ -1107,7 +1161,7 @@ export function DragAndDropItem({
             style={root.parts?.handle?.style}
             onKeyDown={event => root.keyDown(value, event)}
             onKeyUp={root.keyUp}
-            onClick={() => root.click(value)}
+            onClick={event => root.click(value, event)}
             onBlur={() => root.blur(value)}
             onPointerDown={event => root.pointerDown(value, event)}
           >
