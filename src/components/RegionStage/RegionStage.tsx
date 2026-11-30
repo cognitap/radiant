@@ -109,10 +109,9 @@ export type RegionStageViewportProps = Omit<
 }
 
 /**
- * Svg `g` host: a toggle button named by `aria-label` or `aria-labelledby`. Draws `d` as a path,
- * or its SVG shape children, which inherit fill and stroke and must not set their own so the
- * hover, selected and focus states show. `series` fills it with a categorical color. Values
- * must be unique within a RegionStage.
+ * Svg `g` host: a named toggle button. Use `rect` for a themed rectangular region, or draw a
+ * path with `d` or SVG shape children. Shapes inherit fill and stroke. `series` fills the
+ * region with a categorical color. Values must be unique within a RegionStage.
  */
 export type RegionStageRegionProps = Omit<
   ComponentProps<'g'>,
@@ -120,6 +119,7 @@ export type RegionStageRegionProps = Omit<
 > &
   AccessibleName & {
     value: string
+    rect?: RegionStageBox
     d?: string
     series?: SeriesNumber
     style?: ThemeStyle
@@ -217,12 +217,14 @@ const rootClass = [
 ].join(' ')
 
 const controlsClass = 'flex min-w-0 flex-wrap items-center gap-[var(--rad-spacing-tight,0.5rem)]'
+const panelCorners =
+  'rounded-[var(--rad-region-stage-radius,min(var(--rad-control-radius,0.5rem),calc(var(--rad-control-medium-height,2.5rem)_/_2)))] [corner-shape:var(--rad-surface-corner-shape,round)]'
 
 // Touch scrolls the page until the view is zoomed; then drags pan the drawing.
 const viewportClass = [
   'block box-border h-auto w-full max-w-full touch-pan-x touch-pan-y select-none overflow-hidden',
   'data-zoomed:touch-none data-zoomed:cursor-grab data-panning:cursor-grabbing',
-  'rounded-[var(--rad-region-stage-radius,var(--rad-control-radius,0.5rem))]',
+  panelCorners,
   '[border:var(--rad-region-stage-border-width,1px)_solid_var(--rad-region-stage-border-color,var(--rad-color-border,oklch(0.885_0.005_286)))]',
   'bg-[var(--rad-region-stage-background,var(--rad-color-surface,oklch(1_0_0)))]',
   'focus-visible:outline-[length:var(--rad-focus-width,2px)] focus-visible:outline-offset-0 focus-visible:outline-solid focus-visible:rad-focus-edge',
@@ -250,13 +252,46 @@ const selectedOutlineClass =
 const focusOutlineClass =
   '[stroke:var(--rad-color-focus,oklch(0.55_0.13_255))] forced-colors:[stroke:CanvasText]'
 
-const pinClass = [
-  'cursor-pointer outline-none',
-  '[fill:var(--rad-region-stage-pin-color,var(--rad-color-danger,oklch(0.58_0.2_27)))] [stroke:var(--rad-region-stage-pin-ring,var(--rad-color-surface,oklch(1_0_0)))] [stroke-width:2]',
-  'aria-expanded:[stroke:var(--rad-color-foreground,oklch(0.21_0.006_286))]',
-  'focus-visible:[stroke:var(--rad-color-focus,oklch(0.55_0.13_255))] focus-visible:[stroke-width:calc(var(--rad-focus-width,2px)*1.5)]',
-  'forced-colors:[fill:CanvasText] forced-colors:[stroke:Canvas] forced-colors:focus-visible:[stroke:CanvasText] forced-colors:focus-visible:[stroke-width:calc(var(--rad-focus-width,2px)*2)]'
+const surfaceFocusClass =
+  'group-focus-visible/region-stage-item:outline-[length:var(--rad-focus-width,2px)] group-focus-visible/region-stage-item:outline-offset-0 group-focus-visible/region-stage-item:outline-solid group-focus-visible/region-stage-item:rad-focus-edge forced-colors:group-focus-visible/region-stage-item:outline-[Highlight]'
+
+const rectangleClass = [
+  panelCorners,
+  '[border:1px_solid_var(--_rs-border,var(--rad-region-stage-region-stroke,var(--rad-color-border)))]',
+  'group-hover/region-stage-item:[border-color:var(--_rs-solid,var(--rad-color-foreground))]',
+  'bg-[var(--_rs-soft,var(--rad-region-stage-region-fill,var(--rad-color-neutral)))]',
+  'group-aria-pressed/region-stage-item:bg-[var(--_rs-solid,var(--rad-region-stage-selected-fill,var(--rad-color-accent)))]',
+  'group-aria-pressed/region-stage-item:outline-solid group-aria-pressed/region-stage-item:outline-[length:var(--rad-focus-width,2px)] group-aria-pressed/region-stage-item:outline-[var(--rad-color-foreground)] group-aria-pressed/region-stage-item:[--_rad-focus-ink:var(--rad-color-foreground)]',
+  surfaceFocusClass,
+  'forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:group-aria-pressed/region-stage-item:bg-[Highlight]'
 ].join(' ')
+
+const pinSurfaceClass = [
+  'rounded-[50%] [corner-shape:var(--rad-control-corner-shape,round)]',
+  '[border:2px_solid_var(--rad-region-stage-pin-ring,var(--rad-color-surface))]',
+  'bg-[var(--rad-region-stage-pin-color,var(--rad-color-danger))]',
+  'group-aria-expanded/region-stage-item:[border-color:var(--rad-color-foreground)]',
+  surfaceFocusClass,
+  'forced-colors:border-[Canvas] forced-colors:bg-[CanvasText]'
+].join(' ')
+
+function RegionStageSurface({ box, className }: { box: RegionStageBox; className: string }) {
+  return (
+    <foreignObject
+      {...box}
+      aria-hidden
+      className="pointer-events-none overflow-visible"
+    >
+      <div
+        data-slot="region-stage-surface"
+        className={cn(
+          'size-full box-border transition-[background-color,border-color] duration-[var(--rad-motion-color-duration,150ms)] motion-reduce:transition-none',
+          className
+        )}
+      />
+    </foreignObject>
+  )
+}
 
 /** Pan-and-zoom drawing with named, selectable regions and pins with callouts. */
 export function RegionStage(allProps: RegionStageProps) {
@@ -918,6 +953,7 @@ function takeTabStop(element: SVGGElement) {
 
 export function RegionStageRegion({
   value,
+  rect,
   d,
   series,
   className,
@@ -932,12 +968,22 @@ export function RegionStageRegion({
   requireAccessibleName('RegionStageRegion', props)
   if (typeof value !== 'string' || !value)
     throw new TypeError('RegionStageRegion requires a nonempty string value.')
-  if (d === undefined && children == null)
-    throw new TypeError('RegionStageRegion requires d or SVG shape children.')
+  if (!rect && d === undefined && children == null)
+    throw new TypeError('RegionStageRegion requires rect, d, or SVG shape children.')
+  if (
+    rect &&
+    (d !== undefined ||
+      children != null ||
+      ![rect.x, rect.y, rect.width, rect.height].every(Number.isFinite) ||
+      rect.width <= 0 ||
+      rect.height <= 0)
+  )
+    throw new TypeError('RegionStageRegion rect requires finite bounds and positive dimensions.')
   validateSeries(series)
   const shape = `${useId()}-shape`
   const { register, setFocused } = stage
-  useLayoutEffect(() => register(value, shape), [register, value, shape])
+  const outlineShape = rect ? undefined : shape
+  useLayoutEffect(() => register(value, outlineShape), [register, value, outlineShape])
   const selected = isItemOpen(stage.value, value)
   return (
     <g
@@ -950,7 +996,11 @@ export function RegionStageRegion({
       data-value={value}
       data-series={series}
       data-selected={selected ? '' : undefined}
-      className={cn(regionClass, series && seriesClass[series], className)}
+      className={cn(
+        rect ? 'group/region-stage-item cursor-pointer outline-none' : regionClass,
+        series && seriesClass[series],
+        className
+      )}
       onClick={event => {
         onClick?.(event)
         if (!event.defaultPrevented) stage.toggle(value)
@@ -965,7 +1015,7 @@ export function RegionStageRegion({
         onFocus?.(event)
         takeTabStop(event.currentTarget)
         if (!focusFromKeyboard(event.currentTarget)) return
-        setFocused(shape)
+        setFocused(outlineShape ?? null)
         const { x, y, width, height } = event.currentTarget.getBBox()
         reveal(stage, { x, y, width, height })
       }}
@@ -974,10 +1024,24 @@ export function RegionStageRegion({
         setFocused(null)
       }}
     >
-      <g id={shape}>
-        {d === undefined ? null : <path d={d} />}
-        {children}
-      </g>
+      {rect ? (
+        <>
+          <rect
+            {...rect}
+            fill="transparent"
+            stroke="none"
+          />
+          <RegionStageSurface
+            box={rect}
+            className={rectangleClass}
+          />
+        </>
+      ) : (
+        <g id={shape}>
+          {d === undefined ? null : <path d={d} />}
+          {children}
+        </g>
+      )}
     </g>
   )
 }
@@ -1114,15 +1178,22 @@ function PinBody({
       data-slot={joinIds('region-stage-pin', props['data-slot'])}
       data-state={expanded === undefined ? undefined : expanded ? 'open' : 'closed'}
       transform={`translate(${x} ${y}) scale(${round(scale)})`}
-      className={cn(pinClass, expanded === undefined && 'cursor-default', className)}
+      className={cn(
+        'group/region-stage-item outline-none',
+        expanded === undefined ? 'cursor-default' : 'cursor-pointer',
+        className
+      )}
     >
-      {/* A 24px hit area around a 12px marker. */}
+      {/* Keep a 24px hit area around the marker as its face moves. */}
       <circle
         r={12}
         fill="transparent"
         stroke="none"
       />
-      <circle r={6} />
+      <RegionStageSurface
+        box={{ x: -7, y: -7, width: 14, height: 14 }}
+        className={pinSurfaceClass}
+      />
     </g>
   )
 }
