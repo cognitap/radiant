@@ -1,68 +1,39 @@
-import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Button } from '../Button/Button.js'
-import { LocaleProvider } from '../LocaleProvider/LocaleProvider.js'
+import { Heart } from 'lucide-react'
 import { Rating } from './Rating.js'
 
 const meta = {
   title: 'Components/Rating',
   component: Rating,
-  args: { label: 'Delivery experience', defaultValue: 3 },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Choose a whole-number score with native radios, or display a read-only rating. Supply formatted value text and optional custom marks.'
-      }
-    }
-  }
+  args: { label: 'Rate this delivery', defaultValue: 3 },
+  argTypes: {
+    controlSize: { control: 'inline-radio', options: ['small', 'medium', 'large'] },
+    disabled: { control: 'boolean' }
+  },
+  parameters: { controls: { include: ['controlSize', 'disabled'] } }
 } satisfies Meta<typeof Rating>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-function ReviewDelivery() {
-  const [score, setScore] = useState('')
-  return (
-    <form
-      className="grid gap-3"
-      onReset={() => setScore('')}
-      onSubmit={event => {
-        event.preventDefault()
-        setScore(String(new FormData(event.currentTarget).get('score')))
-      }}
-    >
-      <Rating
-        label="Rate this delivery"
-        name="score"
-        required
-      />
-      <div className="flex gap-2">
-        <Button type="submit">Send rating</Button>
-        <Button
-          type="reset"
-          variant="outline"
-        >
-          Reset
-        </Button>
-      </div>
-      <output className="text-sm">{score && `Submitted ${score} out of 5`}</output>
-    </form>
-  )
-}
-export const ReviewADelivery: Story = { render: () => <ReviewDelivery /> }
 export const ShowAStoreRating: Story = {
-  args: { label: 'Store rating', readOnly: true, defaultValue: 4 }
+  name: 'Read-only',
+  args: { label: 'Store rating', readOnly: true, defaultValue: 4 },
+  parameters: { controls: { include: ['controlSize'] } }
 }
-export const RateAWorkshopInHebrew: Story = {
-  render: () => (
-    <LocaleProvider locale="he-IL">
-      <Rating
-        label="דירוג הסדנה"
-        formatValue={(value, max) => `${value} מתוך ${max}`}
-        defaultValue={2}
-      />
-    </LocaleProvider>
-  )
+
+export const Hearts: Story = {
+  args: {
+    label: 'How much did you like it?',
+    icon: {
+      filled: (
+        <Heart
+          fill="currentColor"
+          strokeWidth={1.25}
+        />
+      ),
+      empty: <Heart strokeWidth={1.25} />
+    }
+  }
 }
