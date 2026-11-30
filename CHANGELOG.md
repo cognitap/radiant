@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- SortableList Storybook uses one priority list for pointer and keyboard reordering.
+- SortableList rows slide aside during a drag to preview the item’s destination.
+
 ## 0.7.8
 
 - Split Storybook shows one responsive trip layout with themed panel corners, ratio, spacing, and panel order controls.
