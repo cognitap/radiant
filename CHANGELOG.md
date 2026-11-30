@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.7.9
+
 - SortableList Storybook uses one priority list for pointer and keyboard reordering.
 - SortableList rows slide aside during a drag to preview the item’s destination.
 
