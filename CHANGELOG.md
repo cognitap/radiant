@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Field labels and Fieldset legends use regular weight by default.
+- Fieldset Storybook shows group validation and how to disable a group in one contact-details example.
+
 ## 0.9.3
 
 - Form Storybook shows one invitation example with validation, submission errors, recovery, and reset.

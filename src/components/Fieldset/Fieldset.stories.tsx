@@ -1,114 +1,79 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Fieldset, Field, Input, Checkbox, Button } from '../../index.js'
+import { Button } from '../Button/Button.js'
+import { Field } from '../Field/Field.js'
+import { Input } from '../Input/Input.js'
+import { Fieldset, type FieldsetProps } from './Fieldset.js'
+
+type FieldsetStoryArgs = Pick<FieldsetProps, 'legend' | 'description' | 'disabled'>
+const controls = ['Legend', 'Help text', 'Disabled']
+
 const meta = {
   title: 'Components/Fieldset',
   component: Fieldset,
-  args: { legend: 'Shipping address', description: 'Where should we deliver your order?' },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'A native fieldset and legend for related fields. Composes Field relationships and disabled context: group help and errors belong to the fieldset, while nested Fields own each control label, help and required state. Root native attributes, style, className and refs reach the fieldset. Label, description and error part hooks retain Field identities; `parts.label` styles the legend. Applications own values, validation and submissions.'
-      }
-    }
-  }
-} satisfies Meta<typeof Fieldset>
+  args: {
+    legend: 'Contact details',
+    description: 'Enter an email address or a phone number.',
+    disabled: false
+  },
+  argTypes: {
+    legend: { name: 'Legend', control: 'text' },
+    description: { name: 'Help text', control: 'text' },
+    disabled: { name: 'Disabled', control: 'boolean' }
+  },
+  parameters: { controls: { include: controls }, docs: { controls: { include: controls } } }
+} satisfies Meta<FieldsetStoryArgs>
+
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<FieldsetStoryArgs>
+
 export const Default: Story = {
-  render: args => (
-    <Fieldset
-      {...args}
-      style={{ width: '24rem', ...args.style }}
-    >
-      <Field label="Street">
-        <Input
-          name="street"
-          autoComplete="shipping street-address"
-          defaultValue="10 Main St"
-        />
-      </Field>
-      <Field label="City">
-        <Input
-          name="city"
-          autoComplete="shipping address-level2"
-          defaultValue="Budapest"
-        />
-      </Field>
-    </Fieldset>
-  )
-}
-function Locked() {
-  const [locked, setLocked] = useState(true)
-  return (
-    <div style={{ display: 'grid', gap: '1rem', width: '24rem', maxWidth: '100%' }}>
-      <Button
-        variant="outline"
-        onClick={() => setLocked(!locked)}
+  render: function ContactDetails({ legend, description, disabled }) {
+    const [valid, setValid] = useState<boolean>()
+    return (
+      <form
+        style={{
+          display: 'grid',
+          gap: '1rem',
+          width: 'min(24rem, calc(100vw - 2rem))',
+          maxWidth: '100%'
+        }}
+        onSubmit={event => {
+          event.preventDefault()
+          const details = new FormData(event.currentTarget)
+          setValid(['email', 'phone'].some(name => String(details.get(name) ?? '').trim()))
+        }}
       >
-        {locked ? 'Unlock address' : 'Lock address'}
-      </Button>
-      <Fieldset
-        legend="Saved address"
-        disabled={locked}
-        description="Unlock to edit the saved destination."
-        parts={{ label: { className: 'italic' } }}
-        style={{ '--rad-fieldset-gap': '1rem' }}
-      >
-        <Field label="Street">
-          <Input
-            name="saved-street"
-            defaultValue="10 Main St"
-          />
-        </Field>
-        <Checkbox
-          name="default-address"
-          label="Use as default"
-          defaultChecked
-        />
-        <Button variant="soft">Apply changes</Button>
-      </Fieldset>
-    </div>
-  )
-}
-export const LockingASection: Story = { render: () => <Locked /> }
-function Validation() {
-  const [invalid, setInvalid] = useState(false)
-  return (
-    <form
-      style={{ display: 'grid', gap: '1rem', width: '24rem', maxWidth: '100%' }}
-      onSubmit={event => {
-        event.preventDefault()
-        setInvalid(true)
-      }}
-    >
-      <Fieldset
-        legend="Delivery details"
-        description="Use a supported destination."
-        error={
-          invalid ? 'We cannot deliver to this combination of city and postal code.' : undefined
-        }
-      >
-        <Field label="City">
-          <Input
-            name="city"
-            defaultValue="Budapest"
-          />
-        </Field>
-        <Field
-          label="Postal code"
-          required
-          description="Four digits for domestic delivery."
+        <Fieldset
+          legend={legend}
+          description={description}
+          disabled={disabled}
+          error={valid === false ? 'Enter at least one contact method.' : undefined}
+          onChange={() => setValid(undefined)}
         >
-          <Input
-            name="postal-code"
-            defaultValue="1000"
-          />
-        </Field>
-      </Fieldset>
-      <Button type="submit">Check destination</Button>
-    </form>
-  )
+          <Field label="Email">
+            <Input
+              type="email"
+              name="email"
+              autoComplete="email"
+            />
+          </Field>
+          <Field label="Phone">
+            <Input
+              type="tel"
+              name="phone"
+              autoComplete="tel"
+            />
+          </Field>
+          <Button
+            type="submit"
+            variant="outline"
+          >
+            Check details
+          </Button>
+        </Fieldset>
+        <output aria-label="Contact result">{valid && 'Contact details accepted.'}</output>
+      </form>
+    )
+  }
 }
-export const ValidatingRelatedFields: Story = { render: () => <Validation /> }
