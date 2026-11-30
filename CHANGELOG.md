@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- DragAndDrop rows slide aside to show the destination before drop.
+- DragAndDrop Storybook uses one task board that also shows how capacity works.
+- DragAndDrop containers follow the themed panel radius and corner shape.
+
 ## 0.8.0
 
 - Card Storybook lets you show, hide, and edit the header, body, and footer.

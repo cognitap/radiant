@@ -105,7 +105,7 @@ const center = (node: Element) => {
   const rect = node.getBoundingClientRect()
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
 }
-/** Drags a handle by mouse or touch onto the middle of a container's list. */
+/** Drags a handle by mouse or touch to the end of a container's list. */
 async function dragTo(
   host: HTMLElement,
   item: string,
@@ -115,9 +115,11 @@ async function dragTo(
   const from = handle(host, item)
   from.id = `handle-${item.replace(/\W/g, '')}`
   const list = container(host, label).querySelector('[data-slot="drag-and-drop-list"]')!
-  const a = center(from),
-    b = center(list)
-  await act(async () => commands.dragHandle(`#${from.id}`, b.x - a.x, cancel, touch, b.y - a.y))
+  const a = center(from)
+  const destination = list.getBoundingClientRect()
+  const x = destination.left + destination.width / 2
+  const y = destination.bottom - 8
+  await act(async () => commands.dragHandle(`#${from.id}`, x - a.x, cancel, touch, y - a.y))
 }
 
 test('keyboard moves between containers, reorders, drops and announces each step', async () => {
@@ -384,7 +386,7 @@ test('disabling the board mid-move ends the move', async () => {
   expect(change).not.toHaveBeenCalled()
 })
 
-test('a pointer drag reorders within a container at the drop marker', async () => {
+test('a pointer drag reorders within a container at the previewed position', async () => {
   const change = vi.fn()
   const { host } = await mount(
     <div style={{ width: '360px' }}>
@@ -492,6 +494,43 @@ const fire = (target: EventTarget, type: string, x: number, y: number) =>
     )
   })
 
+test('a cross-list drag makes room in the destination before committing', async () => {
+  const change = vi.fn()
+  const { host } = await mount(
+    <div style={{ width: '900px' }}>
+      <Board
+        defaultValue={{ todo: ['write', 'test'], doing: [], done: ['ship'] }}
+        onValueChange={change}
+      />
+    </div>
+  )
+  const write = handle(host, 'Write docs')
+  const run = handle(host, 'Run tests')
+  const ship = handle(host, 'Ship release')
+  const a = center(write)
+  const b = center(ship)
+  const runBefore = center(run).y
+  await fire(write, 'pointerdown', a.x, a.y)
+  await fire(document, 'pointermove', b.x, b.y - 10)
+  await expect.poll(() => center(run).y).toBeCloseTo(a.y, 0)
+  await expect.poll(() => center(ship).y).toBeGreaterThan(b.y + 35)
+  expect(container(host, 'Done').querySelector('[data-drop]')).not.toBeNull()
+  expect(change).not.toHaveBeenCalled()
+  await key('{Escape}')
+  await act(async () => {
+    await expect.poll(() => center(run).y).toBeCloseTo(runBefore, 0)
+    await expect.poll(() => center(ship).y).toBeCloseTo(b.y, 0)
+  })
+  expect(host.querySelector('[data-drop]')).toBeNull()
+  // WebKit can direct a delayed click back to the handle after Escape releases capture.
+  await fire(document, 'pointerup', b.x, b.y - 10)
+  await act(async () => {
+    write.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+  })
+  expect(write.getAttribute('aria-pressed')).toBe('false')
+  expect(change).not.toHaveBeenCalled()
+})
+
 test('a drag over a full container shows why it refuses', async () => {
   const change = vi.fn()
   const { host } = await mount(
@@ -506,6 +545,7 @@ test('a drag over a full container shows why it refuses', async () => {
   await fire(document, 'pointermove', b.x, b.y)
   await act(() => pause(50))
   expect(container(host, 'Doing').hasAttribute('data-full')).toBe(true)
+  expect(container(host, 'Doing').querySelector('[data-drop]')).toBeNull()
   expect(
     container(host, 'Doing').querySelector('[data-slot="drag-and-drop-full"]')!.textContent
   ).toBe('Doing holds one task.')
