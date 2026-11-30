@@ -4,9 +4,11 @@
 
 ## Unreleased
 
+- NumberFormatter Storybook shows a single invoice with adjustable value, currency, and locale.
+
 ## 0.9.6
 
-- NumberFormatter Storybook shows a single invoice with adjustable value, currency, and locale.
+- ScrollArea Storybook uses one themed activity log to demonstrate vertical and horizontal scrolling.
 
 ## 0.9.5
 
