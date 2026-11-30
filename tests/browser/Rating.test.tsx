@@ -1,7 +1,48 @@
 import { act } from 'react'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import { commands, userEvent } from 'vitest/browser'
 import { LocaleProvider, Rating } from '../../src/index.js'
 import { click, key, mount } from './familyHarness.js'
+
+test('hover previews either direction and dragging commits only the final score', async () => {
+  const change = vi.fn()
+  const { host } = await mount(
+    <form>
+      <Rating
+        label="Delivery"
+        name="score"
+        defaultValue={3}
+        onValueChange={change}
+      />
+      <button type="button">Outside</button>
+    </form>
+  )
+  const form = host.querySelector('form')!
+  const [first, , third, , fifth] = form.querySelectorAll<HTMLLabelElement>(
+    'label[data-slot="radio-wrapper"]'
+  )
+  const hover = (element: HTMLElement) => act(async () => userEvent.hover(element))
+  const selected = () => new FormData(form).get('score')
+  const filled = () => form.querySelectorAll('[data-filled]').length
+  await hover(first)
+  expect(filled()).toBe(1)
+  await hover(fifth)
+  expect(filled()).toBe(5)
+  expect(selected()).toBe('3')
+  expect(change).not.toHaveBeenCalled()
+  await hover(form.querySelector('button')!)
+  expect(filled()).toBe(3)
+
+  third.id = 'third-rating-option'
+  const offset = first.getBoundingClientRect().x - third.getBoundingClientRect().x
+  await act(async () => commands.dragHandle('#third-rating-option', offset, true, false))
+  expect(selected()).toBe('3')
+  expect(change).not.toHaveBeenCalled()
+  await act(async () => commands.dragHandle('#third-rating-option', offset, false, false))
+  expect(selected()).toBe('1')
+  expect(filled()).toBe(1)
+  expect(change).toHaveBeenCalledExactlyOnceWith(1)
+})
 
 test('rating uses native radios and restores the initial form value on reset', async () => {
   const { host } = await mount(
