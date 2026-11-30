@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.10.0
+
+- RegionStage uses themed panel corners and shows selection, zoom, and a pin callout in one floor-plan story.
+- RegionStage supports themed rectangular regions. Rectangles and interactive pins expose a surface for Physis.
+
 ## 0.9.7
 
 - NumberFormatter Storybook shows a single invoice with adjustable value, currency, and locale.

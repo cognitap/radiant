@@ -179,6 +179,37 @@ test('multiple selection adds and removes values; RTL swaps left and right', asy
   expect(onValueChange).toHaveBeenLastCalledWith(['a', 'b'])
 })
 
+test('a themed rectangle takes the same pointer and keyboard selection as a path', async () => {
+  await mount(
+    <RegionStage aria-label="Plan">
+      <RegionStageViewport viewBox="0 0 200 100">
+        <RegionStageRegion
+          value="room"
+          aria-label="Room"
+          rect={{ x: 10, y: 10, width: 80, height: 80 }}
+          style={{ '--rad-region-stage-radius': '12px' }}
+        />
+        <RegionStageRegion
+          value="hall"
+          aria-label="Hall"
+          d="M110 10h80v80h-80Z"
+        />
+      </RegionStageViewport>
+    </RegionStage>
+  )
+  const room = region('Room')
+  const surface = room.querySelector('[data-slot="region-stage-surface"]')!
+  expect(getComputedStyle(surface).borderTopLeftRadius).toBe('12px')
+  await click(room)
+  expect(room).toHaveAttribute('aria-pressed', 'true')
+  await act(async () => room.focus())
+  await key('{ArrowRight}')
+  expect(document.activeElement).toBe(region('Hall'))
+  await key('{Enter}')
+  expect(room).toHaveAttribute('aria-pressed', 'false')
+  expect(region('Hall')).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('keys and buttons zoom, pan and reset; buttons report their limits', async () => {
   await commands.emulatePreferences({ reducedMotion: 'reduce' })
   const { host } = await mount(<Plan maxZoom={2.25} />)
