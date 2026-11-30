@@ -111,6 +111,7 @@ type ListContext = {
   handleLabel: SortableListProps['handleLabel']
   grabbed: string | null
   dragging: string | null
+  previewing: boolean
   register(value: string, kind: keyof Nodes, node: HTMLElement | null): void
   keyDown(value: string, event: ReactKeyboardEvent<HTMLButtonElement>): void
   keyUp(event: ReactKeyboardEvent<HTMLButtonElement>): void
@@ -121,6 +122,7 @@ type ListContext = {
 const Context = createContext<ListContext | null>(null)
 
 const DRAG_THRESHOLD = 3
+const PREVIEW_TRANSLATE = '--_rad-sortable-list-preview-translate'
 
 type PointerDrag = {
   pointerId: number
@@ -128,7 +130,6 @@ type PointerDrag = {
   startY: number
   y: number
   slotTop: number
-  origin: number
   index: number
   started: boolean
   cleanup(): void
@@ -209,9 +210,15 @@ export function SortableList({
   const settled = useRef<Settled | null>(null)
   const keyActivated = useRef(false)
   const drag = useRef<PointerDrag | null>(null)
-  const releaseFrom = useRef(0)
+  const releaseFrom = useRef(new Map<string, number>())
   const host = useComposedRefs(list, ref)
-  const { ref: layoutRef, off: motionOff } = useTransitionHost('layout', host, motion === 'off')
+  // Pointer preview and release share one set of visual positions. The layout spring
+  // reattaches once they settle, so it cannot replay the already-previewed reorder.
+  const { ref: layoutRef, off: motionOff } = useTransitionHost(
+    'layout',
+    host,
+    motion === 'off' || pointer !== null
+  )
 
   const textOf = (item: string) =>
     byValue.get(item)?.props.textValue?.trim() ||
@@ -230,32 +237,51 @@ export function SortableList({
       pending.current = null
     })
   }
-  /** Follow the pointer and the scroll, and mark the drop spot among the other items. */
+  /** Keep the layout slots still for hit testing and move only their visible rows. */
   const track = () => {
     const state = drag.current,
       root = list.current
     if (!state?.started || !root) return
-    const { slot, item } = nodes.current.get(state.value) ?? {}
-    const shift = slot ? slot.getBoundingClientRect().top - state.slotTop : 0
-    if (item) item.style.translate = `0px ${state.y - state.startY - shift}px`
-    const others = latest.current.order
-      .filter(other => other !== state.value)
-      .map(other => nodes.current.get(other)?.slot?.getBoundingClientRect())
-      .filter((rect): rect is DOMRect => rect !== undefined)
+    const rows = latest.current.order.flatMap(value => {
+      const row = nodes.current.get(value)
+      return row?.slot && row.item
+        ? [{ value, item: row.item, bounds: row.slot.getBoundingClientRect() }]
+        : []
+    })
+    const from = rows.findIndex(row => row.value === state.value)
+    const dragged = rows[from]
+    if (!dragged) return
+    const others = rows.filter(row => row !== dragged)
     const index = dropIndex(
-      others.map(rect => rect.top + rect.height / 2),
+      others.map(({ bounds }) => bounds.top + bounds.height / 2),
       state.y
     )
     state.index = index
-    if (index === state.origin || !others.length) {
-      root.removeAttribute('data-drop')
-      return
-    }
-    const space = parseFloat(root.ownerDocument.defaultView!.getComputedStyle(root).rowGap) || 0
-    const edge = index === 0 ? others[0]!.top - space / 2 : others[index - 1]!.bottom + space / 2
+    const gap = parseFloat(root.ownerDocument.defaultView!.getComputedStyle(root).rowGap) || 0
+    const { top, height } = dragged.bounds
+    const gapTop =
+      index < from
+        ? others[index]!.bounds.top
+        : index > from
+          ? others[index - 1]!.bounds.bottom - height
+          : top
     const origin = root.getBoundingClientRect().top - root.scrollTop + root.clientTop
-    root.style.setProperty('--_rad-sortable-list-drop', `${edge - origin}px`)
-    root.setAttribute('data-drop', '')
+    dragged.item.style.translate = `0px ${state.y - state.startY - (top - state.slotTop)}px`
+    const distance = height + gap
+    rows.forEach(({ item }, position) => {
+      const offset =
+        position < from && position >= index
+          ? distance
+          : position > from && position <= index
+            ? -distance
+            : 0
+      const translation = offset ? `0px ${offset}px` : ''
+      if (item.style.getPropertyValue(PREVIEW_TRANSLATE) !== translation)
+        item.style.setProperty(PREVIEW_TRANSLATE, translation)
+    })
+    root.style.setProperty('--_rad-sortable-list-drop', `${gapTop - origin}px`)
+    root.style.setProperty('--_rad-sortable-list-drop-height', `${height}px`)
+    if (!root.hasAttribute('data-drop')) root.setAttribute('data-drop', '')
   }
 
   // Event handlers registered outside React read the latest render through this ref.
@@ -304,21 +330,20 @@ export function SortableList({
       const root = list.current
       root?.removeAttribute('data-drop')
       root?.style.removeProperty('--_rad-sortable-list-drop')
+      root?.style.removeProperty('--_rad-sortable-list-drop-height')
       if (!state.started) return
-      const item = nodes.current.get(state.value)?.item
+      releaseFrom.current.clear()
+      for (const [value, { item }] of nodes.current)
+        if (item) releaseFrom.current.set(value, item.getBoundingClientRect().top)
+
       const from = committed.indexOf(state.value)
-      // An item removed mid-drag ends the drag without reporting it back.
-      if (from < 0) {
-        item?.style.removeProperty('translate')
-        setPointer(null)
-        return
-      }
-      releaseFrom.current = item?.getBoundingClientRect().top ?? 0
-      const next = moveItem(committed, state.value, state.index)
-      if (!commit) announce(cancelText(textOf(state.value), from, committed.length))
-      else if (!sameSelection(next, committed)) {
-        settled.current = { item: state.value, from, requested: true }
-        request(next)
+      if (from >= 0) {
+        const next = moveItem(committed, state.value, state.index)
+        if (!commit) announce(cancelText(textOf(state.value), from, committed.length))
+        else if (!sameSelection(next, committed)) {
+          settled.current = { item: state.value, from, requested: true }
+          request(next)
+        }
       }
       setPointer({ value: state.value, phase: 'release' })
     }
@@ -337,6 +362,7 @@ export function SortableList({
     handleLabel,
     grabbed: grab?.value ?? null,
     dragging: pointer?.value ?? null,
+    previewing: pointer?.phase === 'drag',
     register: useCallback((item, kind, node) => {
       const entry = nodes.current.get(item) ?? {}
       if (node) Object.assign(entry, { [kind]: node })
@@ -452,7 +478,6 @@ export function SortableList({
         startY: event.clientY,
         y: event.clientY,
         slotTop: 0,
-        origin: committed.indexOf(item),
         index: committed.indexOf(item),
         started: false,
         cleanup: session.cleanup
@@ -482,19 +507,29 @@ export function SortableList({
     else if (note.requested) announce(cancelText(textOf(note.item), index, committed.length))
   })
 
-  // Glide the released item from where the pointer left it into its slot.
+  // Start from what is on screen, including rows that were still moving at release.
   useLayoutEffect(() => {
     if (pointer?.phase !== 'release') return
-    const item = nodes.current.get(pointer.value)?.item
-    const done = () => setPointer(current => (current === pointer ? null : current))
-    if (!item) return done()
-    return glideHome(
-      item,
-      { y: releaseFrom.current },
-      'translate var(--rad-sortable-list-release-duration,var(--rad-motion-release-duration,160ms)) var(--rad-motion-release-ease,ease-out)',
-      motion === 'off' || motionOff,
-      done
-    )
+    const rows = Array.from(releaseFrom.current).flatMap(([value, y]) => {
+      const item = nodes.current.get(value)?.item
+      return item ? [{ value, item, y }] : []
+    })
+    let remaining = rows.length
+    const finish = () => setPointer(current => (current === pointer ? null : current))
+    if (!remaining) return finish()
+    const cleanups = rows.map(({ value, item, y }) => {
+      item.style.removeProperty(PREVIEW_TRANSLATE)
+      return glideHome(
+        item,
+        { y },
+        'translate var(--rad-sortable-list-release-duration,var(--rad-motion-release-duration,160ms)) var(--rad-motion-release-ease,ease-out)',
+        motion === 'off' || (value === pointer.value && motionOff),
+        () => {
+          if (--remaining === 0) finish()
+        }
+      )
+    })
+    return () => cleanups.forEach(cleanup => cleanup?.())
   }, [pointer, motion, motionOff])
 
   useEffect(
@@ -534,7 +569,7 @@ export function SortableList({
           className={cn(
             'relative m-0 box-border flex w-full min-w-0 list-none flex-col p-0',
             pickLayoutClass('SortableList', spacingGapClasses, 'gap', gap),
-            "after:pointer-events-none after:absolute after:inset-x-0 after:top-[var(--_rad-sortable-list-drop,0px)] after:hidden after:h-[var(--rad-sortable-list-marker-width,2px)] after:-translate-y-1/2 after:rounded-full after:bg-[var(--rad-sortable-list-marker-color,var(--rad-color-focus,oklch(0.55_0.13_255)))] after:content-[''] data-drop:after:block forced-colors:after:bg-[Highlight]",
+            "after:pointer-events-none after:absolute after:inset-x-0 after:top-[var(--_rad-sortable-list-drop,0px)] after:hidden after:h-[var(--_rad-sortable-list-drop-height,0px)] after:rounded-[var(--rad-sortable-list-item-radius,var(--rad-control-radius,0.5rem))] after:[corner-shape:var(--rad-control-corner-shape,round)] after:border-[length:var(--rad-sortable-list-marker-width,1px)] after:border-dashed after:border-[var(--rad-sortable-list-marker-color,var(--rad-color-border,oklch(0.885_0.005_286)))] after:content-[''] data-drop:after:block forced-colors:after:border-[Highlight]",
             'data-dragging:cursor-grabbing data-dragging:[&_*]:cursor-grabbing',
             // Handles inside a disabled list keep full opacity so the list dims once.
             'data-disabled:opacity-[var(--rad-sortable-list-disabled-opacity,var(--rad-state-disabled-opacity,0.5))] data-disabled:[--_rad-disabled-opacity:1] forced-colors:data-disabled:opacity-100 forced-colors:data-disabled:[&_[data-slot~=sortable-list-item]]:border-[GrayText] forced-colors:data-disabled:[&_[data-slot~=sortable-list-item]]:text-[GrayText]',
@@ -588,7 +623,7 @@ export function SortableList({
 }
 
 const itemClass = [
-  'relative box-border flex min-w-0 items-center gap-[var(--rad-sortable-list-item-gap,0.5rem)] py-[0.25rem] ps-[0.25rem] pe-[var(--rad-sortable-list-item-padding,0.75rem)] text-start',
+  'relative box-border flex min-w-0 items-center gap-[var(--rad-sortable-list-item-gap,0.5rem)] py-[0.25rem] ps-[0.25rem] pe-[var(--rad-sortable-list-item-padding,0.75rem)] text-start [translate:var(--_rad-sortable-list-preview-translate,none)]',
   'font-[family-name:var(--rad-typography-roles-ui-body-family,system-ui,sans-serif)] text-[length:var(--rad-typography-roles-ui-body-size,0.875rem)] leading-[var(--rad-typography-roles-ui-body-line-height,1.5)]',
   'rounded-[var(--rad-sortable-list-item-radius,var(--rad-control-radius,0.5rem))] [corner-shape:var(--rad-control-corner-shape,round)]',
   '[border-width:var(--rad-sortable-list-item-border-width,var(--rad-control-border-width,1px))] [border-style:solid] [border-color:var(--rad-sortable-list-item-border-color,var(--rad-color-border,oklch(0.885_0.005_286)))]',
@@ -658,7 +693,14 @@ export function SortableListItem({
           data-slot={joinIds('sortable-list-item', props['data-slot'])}
           data-grabbed={grabbed ? '' : undefined}
           data-dragging={dragging ? '' : undefined}
-          className={cn(itemClass, className)}
+          className={cn(
+            itemClass,
+            list.previewing &&
+              !dragging &&
+              list.motion !== 'off' &&
+              'transition-[box-shadow,border-color,translate]',
+            className
+          )}
         >
           <Button
             type="button"

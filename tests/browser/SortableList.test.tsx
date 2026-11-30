@@ -250,6 +250,23 @@ test('pointer and touch drags drop at the pointer and cancel restores', async ()
   expect(host.querySelectorAll('li[data-rad-layout-slot]')).toHaveLength(4)
 })
 
+test('drag opens a gap before committing the order and closes it on cancellation', async () => {
+  const change = vi.fn()
+  const { host } = await mount(<List onValueChange={change} />)
+  const rice = handle(host, 'Rice')
+  const beans = handle(host, 'Beans')
+  const start = middle(rice)
+  const before = middle(beans)
+  await fire(rice, 'pointerdown', start)
+  await fire(document, 'pointermove', before + 5)
+  await expect.poll(() => middle(beans)).toBeCloseTo(start, 0)
+  expect(change).not.toHaveBeenCalled()
+  expect(values(host)).toEqual(['rice', 'beans', 'corn', 'squash'])
+  await fire(rice, 'pointercancel', before + 5)
+  await expect.poll(() => middle(beans)).toBeCloseTo(before, 0)
+  expect(change).not.toHaveBeenCalled()
+})
+
 test('a short press does not move or announce anything', async () => {
   const change = vi.fn()
   const { host } = await mount(<List onValueChange={change} />)
