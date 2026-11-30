@@ -58,7 +58,7 @@ export function ColorArea({
       aria-hidden="true"
       data-slot="color-picker-area"
       className={cn(
-        'relative isolate h-36 overflow-hidden rounded-[var(--rad-control-radius,0.5rem)] [corner-shape:var(--rad-control-corner-shape,round)]',
+        'relative isolate h-36 rounded-[var(--rad-surface-radius,0.75rem)] [corner-shape:var(--rad-surface-corner-shape,round)]',
         disabled ? 'cursor-not-allowed' : 'touch-none cursor-crosshair',
         part?.className
       )}
@@ -82,7 +82,7 @@ export function ColorArea({
         ref={canvas}
         width={width}
         height={height}
-        className="absolute inset-0 size-full rtl:-scale-x-100"
+        className="absolute inset-0 size-full rounded-[inherit] [corner-shape:inherit] rtl:-scale-x-100"
       />
       <span
         className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_black] rtl:translate-x-1/2"
@@ -90,7 +90,7 @@ export function ColorArea({
         style={{
           insetInlineStart: `${(color.C / maxChroma) * 100}%`,
           top: `${(1 - color.L) * 100}%`,
-          background: formatColor({ ...color, alpha: 1 }, 'oklch')
+          background: formatColor({ ...color, alpha: 1 }, 'hex')
         }}
       />
     </div>

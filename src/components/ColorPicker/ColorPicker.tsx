@@ -51,6 +51,8 @@ const gradientClass =
   '[--_rad-picker-direction:to_right] rtl:[--_rad-picker-direction:to_left] [&::-webkit-slider-runnable-track]:[background:var(--_rad-picker-track)] [&::-moz-range-track]:[background:var(--_rad-picker-track)]'
 const checker =
   'repeating-conic-gradient(var(--rad-color-neutral) 0% 25%,var(--rad-color-surface) 0% 50%) 0 0/8px 8px'
+const sampleClass =
+  'size-5 shrink-0 rounded-[var(--rad-control-radius,0.25rem)] [corner-shape:var(--rad-control-corner-shape,round)] forced-color-adjust-none'
 
 export function ColorPicker({
   value,
@@ -246,7 +248,7 @@ export function ColorPicker({
                 >
                   <span
                     aria-hidden="true"
-                    className="size-5 rounded-[var(--rad-control-radius,0.25rem)] forced-color-adjust-none"
+                    className={sampleClass}
                     style={{
                       background: `linear-gradient(${formatColor(shade, 'oklch')},${formatColor(shade, 'oklch')}),${checker}`
                     }}
@@ -259,13 +261,18 @@ export function ColorPicker({
         <output
           data-slot="color-picker-value"
           className={cn(
-            'text-xs tabular-nums [color:var(--rad-color-muted-foreground)] [overflow-wrap:anywhere]',
+            'flex min-w-0 items-center gap-2 text-xs tabular-nums [color:var(--rad-color-muted-foreground)] [overflow-wrap:anywhere]',
             parts?.output?.className
           )}
           style={parts?.output?.style}
           aria-live="off"
         >
-          {serialized}
+          <span
+            aria-hidden="true"
+            className={sampleClass}
+            style={{ background: `linear-gradient(${serialized},${serialized}),${checker}` }}
+          />
+          <span>{serialized}</span>
         </output>
         {eye && (
           <Button
