@@ -16,12 +16,14 @@ import { controlMetrics } from '../shared/controlStyles.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 import { composeAction } from '../../internal/events.js'
 import { joinIds } from '../../internal/ids.js'
+import { useTransitionHost } from '../../motion/host.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useControllableState } from '../../react/useControllableState.js'
 import type { ControlSize, Orientation } from '../../presentation.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { focusRingClass } from '../shared/focusStyles.js'
+import { nearestTab, positionTabIndicator } from './tabsIndicator.js'
 
 const rootClass =
   'grid min-w-0 gap-[var(--rad-tabs-gap,var(--rad-spacing-group-gap,0.75rem))] data-[orientation=vertical]:grid-cols-[max-content_minmax(0,1fr)] data-[orientation=vertical]:items-start'
@@ -34,10 +36,21 @@ const cornerShapeClass =
 const listClass = [
   listRadiusClass,
   cornerShapeClass,
-  '[--_rad-tabs-trigger-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-tabs-list-padding,0.25rem)-var(--rad-control-track-border-width,0px)))] inline-flex min-w-0 max-w-full gap-[var(--rad-tabs-list-gap,0.25rem)] rounded-[var(--_rad-tabs-list-radius)] bg-[var(--rad-tabs-list-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))] [border:var(--rad-control-track-border-width,0px)_var(--rad-control-border-style,solid)_var(--rad-color-border,oklch(0.885_0.005_286))] [box-shadow:var(--rad-control-track-shadow,none)] p-[var(--rad-tabs-list-padding,0.25rem)] data-[orientation=horizontal]:flex-row data-[orientation=horizontal]:overflow-x-auto data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch'
+  '[--_rad-tabs-trigger-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-tabs-list-padding,0.25rem)-var(--rad-control-track-border-width,0px)))] inline-flex min-w-0 max-w-full gap-[var(--rad-tabs-list-gap,0.25rem)] rounded-[var(--_rad-tabs-list-radius)] bg-[var(--rad-tabs-list-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))] [border:var(--rad-control-track-border-width,0px)_var(--rad-control-border-style,solid)_var(--rad-color-border,oklch(0.885_0.005_286))] [box-shadow:var(--rad-control-track-shadow,none)] p-[var(--rad-tabs-list-padding,0.25rem)] data-[orientation=horizontal]:flex-row data-[orientation=horizontal]:overflow-x-auto data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
+  '[--_rad-tabs-indicator-background:initial] [--_rad-tabs-indicator-border:initial] [--_rad-tabs-indicator-shadow:initial]',
+  'not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-background:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-border:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-shadow:none]'
 ].join(' ')
 const overflowClass =
   'data-[orientation=horizontal]:[scroll-padding-inline:var(--rad-tabs-list-padding,0.25rem)] not-forced-colors:data-overflowing:[scrollbar-width:none] not-forced-colors:data-overflowing:[&::-webkit-scrollbar]:hidden data-overflowing:not-data-dragging:cursor-grab data-dragging:cursor-grabbing data-dragging:[&_[role=tab]:enabled]:cursor-grabbing data-dragging:select-none'
+const indicatorClass = [
+  'pointer-events-none absolute top-0 left-0 z-0 box-border forced-colors:hidden',
+  '[translate:var(--_rad-indicator-x,var(--_rad-indicator-target-x,0px))_var(--_rad-indicator-y,var(--_rad-indicator-target-y,0px))] [width:var(--_rad-indicator-width,var(--_rad-indicator-target-width,0px))] [height:var(--_rad-indicator-height,var(--_rad-indicator-target-height,0px))]',
+  'rounded-[var(--rad-tabs-trigger-radius,var(--_rad-tabs-trigger-radius,0.25rem))]',
+  cornerShapeClass,
+  actionSelectionInkClass,
+  '[border:var(--rad-tabs-trigger-border-width,var(--rad-control-border-width,1px))_var(--rad-control-border-style,solid)_var(--rad-tabs-trigger-active-border,var(--_rad-action-selection-ink))]',
+  'bg-[var(--rad-tabs-trigger-active-background,var(--rad-control-selected-background,color-mix(in_oklab,var(--rad-color-accent,currentColor)_8%,var(--rad-color-surface,white))))] [box-shadow:var(--rad-control-selected-shadow,none)]'
+].join(' ')
 const triggerClass = [
   'box-border inline-flex min-w-0 shrink-0 cursor-pointer select-none items-center justify-center [border-style:var(--rad-control-border-style,solid)] text-center',
   'min-h-[var(--rad-tabs-trigger-height,var(--_rad-control-height))]',
@@ -53,10 +66,10 @@ const triggerClass = [
   '[color:var(--rad-tabs-trigger-color,var(--rad-color-muted-foreground,oklch(0.45_0.01_286)))]',
   'bg-[var(--rad-tabs-trigger-background,transparent)]',
   'hover:bg-[var(--rad-tabs-trigger-hover-background,var(--rad-color-surface,oklch(1_0_0)))]',
-  'data-selected:bg-[var(--rad-tabs-trigger-active-background,var(--rad-control-selected-background,color-mix(in_oklab,var(--rad-color-accent,currentColor)_8%,var(--rad-color-surface,white))))]',
+  'data-selected:bg-[var(--_rad-tabs-indicator-background,var(--rad-tabs-trigger-active-background,var(--rad-control-selected-background,color-mix(in_oklab,var(--rad-color-accent,currentColor)_8%,var(--rad-color-surface,white)))))]',
   'data-selected:[color:var(--rad-tabs-trigger-active-color,var(--rad-control-selected-foreground,var(--rad-color-foreground,oklch(0.21_0.006_286))))]',
   actionSelectionInkClass,
-  'data-selected:not-focus-visible:[border-color:var(--rad-tabs-trigger-active-border,var(--_rad-action-selection-ink))] data-selected:[box-shadow:var(--rad-control-selected-shadow,none)]',
+  'data-selected:not-focus-visible:[border-color:var(--_rad-tabs-indicator-border,var(--rad-tabs-trigger-active-border,var(--_rad-action-selection-ink)))] data-selected:[box-shadow:var(--_rad-tabs-indicator-shadow,var(--rad-control-selected-shadow,none))]',
   focusRingClass,
   'focus-visible:[--_rad-focus-color:var(--rad-tabs-focus-color)] focus-visible:[--_rad-focus-width:var(--rad-tabs-focus-width)] focus-visible:[--_rad-focus-offset:var(--rad-tabs-focus-offset)] focus-visible:[--_rad-focus-style:var(--rad-tabs-focus-style)]',
   'disabled:cursor-not-allowed disabled:opacity-[var(--rad-tabs-disabled-opacity,var(--rad-state-disabled-opacity,0.5))]',
@@ -90,6 +103,8 @@ export type TabsListProps = Omit<
   ComponentProps<'div'>,
   'role' | 'aria-orientation' | 'tabIndex' | 'style'
 > & {
+  /** Drag the selected tab along the list to choose another tab. */
+  dragToSelect?: boolean
   style?: ThemeStyle
   'data-slot'?: string
 }
@@ -136,7 +151,7 @@ export type TabsState = {
 }
 
 const TabsContext = createContext<{ state: TabsState; id: string } | null>(null)
-const TabsListContext = createContext(false)
+const TabsListContext = createContext<boolean | null>(null)
 
 export function useTabs(): TabsState | null {
   return useContext(TabsContext)?.state ?? null
@@ -202,7 +217,7 @@ export function Tabs({
   }
   return (
     <TabsContext.Provider value={{ state, id: id ?? generatedId }}>
-      <TabsListContext.Provider value={false}>
+      <TabsListContext.Provider value={null}>
         <div
           {...props}
           id={id ?? generatedId}
@@ -224,9 +239,9 @@ function triggers(list: HTMLDivElement) {
     tab => tab.closest('[role=tablist]') === list
   )
 }
-function enabledTriggers(list: HTMLDivElement) {
+function enabledTriggers(list: HTMLDivElement, tabs = triggers(list)) {
   const visible = list.getClientRects().length > 0
-  return triggers(list).filter(
+  return tabs.filter(
     tab =>
       !tab.matches(':disabled') &&
       tab.getAttribute('aria-disabled') !== 'true' &&
@@ -259,6 +274,7 @@ function markOverflow(list: HTMLDivElement, horizontal: boolean) {
 }
 // Lists whose arrow-key handler reveals the tab it focuses.
 const keyboardMoves = new WeakSet<HTMLElement>()
+const dragFocusTargets = new WeakSet<HTMLButtonElement>()
 // Scrolls only the list, so a selected tab off the list's edge never moves the page.
 function revealTab(list: HTMLDivElement, tab: HTMLElement, smooth: boolean) {
   const style = list.ownerDocument.defaultView?.getComputedStyle(list)
@@ -281,9 +297,16 @@ function revealTab(list: HTMLDivElement, tab: HTMLElement, smooth: boolean) {
     })
 }
 
+type Gesture = { id: number; x: number; y: number; moved: boolean } & (
+  | { kind: 'scroll'; left: number }
+  | { kind: 'selection'; tab: HTMLButtonElement; delta: number }
+)
+
 export function TabsList({
   ref,
   className,
+  children,
+  dragToSelect: drag = false,
   onFocus,
   onBlur,
   onKeyDown,
@@ -297,26 +320,53 @@ export function TabsList({
   ...props
 }: TabsListProps) {
   const { state: tabs } = useTabsContext()
+  const dragToSelect = drag && props.dangerouslySetInnerHTML == null
   const listRef = useRef<HTMLDivElement>(null)
   const hostRef = useComposedRefs(listRef, ref)
-  const gesture = useRef<{ id: number; x: number; left: number; moved: boolean } | null>(null)
+  const indicator = useRef<HTMLSpanElement>(null)
+  const { ref: indicatorRef } = useTransitionHost('indicator', indicator, !dragToSelect)
+  const horizontal = tabs.orientation === 'horizontal'
+  const gesture = useRef<Gesture | null>(null)
   const suppressClick = useRef(false)
-  const finishDrag = useCallback((list: HTMLDivElement, pointerId?: number) => {
+  const syncIndicator = useCallback(() => {
+    const list = listRef.current
+    const mark = indicator.current
+    if (!list || !mark) return
+    const items = triggers(list)
+    const selected = items.find(
+      tab => tab.hasAttribute('data-selected') && tab.getClientRects().length > 0
+    )
     const active = gesture.current
-    if (!active || (pointerId !== undefined && active.id !== pointerId)) return
-    gesture.current = null
-    if (active.moved) {
-      list.removeAttribute('data-dragging')
-      if (list.hasPointerCapture(active.id)) list.releasePointerCapture(active.id)
-    }
-  }, [])
+    const preview =
+      active?.kind === 'selection' && active.moved && active.tab === selected
+        ? { delta: active.delta, tabs: enabledTriggers(list, items) }
+        : undefined
+    positionTabIndicator(list, mark, selected, horizontal, preview)
+  }, [horizontal])
+  const finishDrag = useCallback(
+    (list: HTMLDivElement, pointerId?: number) => {
+      const active = gesture.current
+      if (!active || (pointerId !== undefined && active.id !== pointerId)) return
+      gesture.current = null
+      if (active.moved) {
+        list.removeAttribute('data-dragging')
+        if (list.hasPointerCapture(active.id)) list.releasePointerCapture(active.id)
+        if (active.kind === 'selection') syncIndicator()
+      }
+    },
+    [syncIndicator]
+  )
   useLayoutEffect(() => {
     const list = listRef.current
     if (!list) return
     const sync = () => syncTabStops(list, tabs.value)
     sync()
     const Observer = list.ownerDocument.defaultView?.MutationObserver
-    const observer = Observer ? new Observer(sync) : undefined
+    const observer = Observer
+      ? new Observer(records => {
+          if (records.some(record => record.target !== indicator.current)) sync()
+        })
+      : undefined
     observer?.observe(list, {
       subtree: true,
       childList: true,
@@ -333,23 +383,37 @@ export function TabsList({
     })
     return () => observer?.disconnect()
   }, [tabs.value, tabs.disabled])
-  const horizontal = tabs.orientation === 'horizontal'
   useLayoutEffect(() => {
     const list = listRef.current
     if (!list) return
     const mark = () => markOverflow(list, horizontal)
     mark()
     const view = list.ownerDocument.defaultView
-    const resize = view?.ResizeObserver ? new view.ResizeObserver(mark) : undefined
+    const measure = () => {
+      mark()
+      syncIndicator()
+    }
+    const resize = view?.ResizeObserver ? new view.ResizeObserver(measure) : undefined
     const watch = () => {
       resize?.disconnect()
       resize?.observe(list)
       for (const tab of triggers(list)) resize?.observe(tab)
-      mark()
+      measure()
     }
     watch()
-    const mutation = view?.MutationObserver ? new view.MutationObserver(watch) : undefined
-    mutation?.observe(list, { childList: true, subtree: true })
+    const mutation = view?.MutationObserver
+      ? new view.MutationObserver(records => {
+          if (records.some(record => record.type === 'childList')) watch()
+          else if (records.some(record => record.target !== indicator.current)) syncIndicator()
+        })
+      : undefined
+    mutation?.observe(list, {
+      childList: true,
+      subtree: true,
+      ...(dragToSelect && {
+        attributeFilter: ['class', 'style', 'hidden', 'dir', 'disabled', 'aria-disabled']
+      })
+    })
     list.addEventListener('scroll', mark, { passive: true })
     return () => {
       resize?.disconnect()
@@ -359,8 +423,9 @@ export function TabsList({
       list.removeAttribute('data-overflowing')
       list.removeAttribute('data-overflow-start')
       list.removeAttribute('data-overflow-end')
+      list.removeAttribute('data-selection-indicator')
     }
-  }, [horizontal, finishDrag])
+  }, [horizontal, dragToSelect, finishDrag, syncIndicator])
   const revealed = useRef(false)
   useLayoutEffect(() => {
     const list = listRef.current
@@ -369,45 +434,70 @@ export function TabsList({
       revealTab(list, tab, revealed.current)
       markOverflow(list, horizontal)
     }
+    if (list && gesture.current?.kind === 'selection') finishDrag(list)
+    syncIndicator()
     revealed.current = true
-  }, [tabs.value, horizontal])
+  }, [tabs.value, tabs.disabled, horizontal, finishDrag, syncIndicator])
   return (
-    <TabsListContext.Provider value={true}>
+    <TabsListContext.Provider value={dragToSelect}>
       <div
         {...props}
         ref={hostRef}
         role="tablist"
         tabIndex={undefined}
         aria-orientation={tabs.orientation}
-        className={cn(listClass, overflowClass, scrollbarClass, className)}
+        className={cn(
+          listClass,
+          overflowClass,
+          scrollbarClass,
+          dragToSelect && 'relative isolate',
+          className
+        )}
         data-slot={joinIds('tabs-list', props['data-slot'])}
         data-orientation={tabs.orientation}
         onPointerDown={event => {
           onPointerDown?.(event)
-          if (!event.isPrimary || event.button !== 0) return
+          if (!event.isPrimary || event.button !== 0 || gesture.current) return
           suppressClick.current = false
           const list = event.currentTarget
-          if (
-            event.defaultPrevented ||
-            event.pointerType !== 'mouse' ||
-            !list.hasAttribute('data-overflowing') ||
-            (event.target as Element).closest('[role=tablist]') !== list
-          )
-            return
-          gesture.current = {
+          const target = event.target as Element
+          if (event.defaultPrevented || target.closest('[role=tablist]') !== list) return
+          const start = {
             id: event.pointerId,
             x: event.clientX,
-            left: list.scrollLeft,
+            y: event.clientY,
             moved: false
+          }
+          const tab = target.closest<HTMLButtonElement>('button[role=tab][data-selected]:enabled')
+          if (
+            dragToSelect &&
+            !tabs.disabled &&
+            tab &&
+            tab.getAttribute('aria-disabled') !== 'true'
+          ) {
+            gesture.current = { ...start, kind: 'selection', tab, delta: 0 }
+          } else if (event.pointerType === 'mouse' && list.hasAttribute('data-overflowing')) {
+            gesture.current = { ...start, kind: 'scroll', left: list.scrollLeft }
           }
         }}
         onPointerMove={event => {
           onPointerMove?.(event)
           const active = gesture.current
           if (!active || active.id !== event.pointerId || event.defaultPrevented) return
-          const delta = event.clientX - active.x
+          const dx = event.clientX - active.x
+          const dy = event.clientY - active.y
+          const delta = horizontal ? dx : dy
           const list = event.currentTarget
           if (!active.moved) {
+            const cross = horizontal ? dy : dx
+            if (
+              active.kind === 'selection' &&
+              Math.abs(cross) >= 5 &&
+              Math.abs(cross) > Math.abs(delta)
+            ) {
+              finishDrag(list, event.pointerId)
+              return
+            }
             if (Math.abs(delta) < 5) return
             list.setPointerCapture(event.pointerId)
             active.moved = true
@@ -415,11 +505,41 @@ export function TabsList({
             list.setAttribute('data-dragging', '')
           }
           event.preventDefault()
-          list.scrollLeft = active.left - delta
+          if (active.kind === 'scroll') list.scrollLeft = active.left - delta
+          else {
+            active.delta = delta
+            syncIndicator()
+          }
         }}
         onPointerUp={event => {
           onPointerUp?.(event)
-          finishDrag(event.currentTarget, event.pointerId)
+          const list = event.currentTarget
+          const active = gesture.current
+          try {
+            if (
+              event.defaultPrevented ||
+              active?.id !== event.pointerId ||
+              !active.moved ||
+              active.kind !== 'selection'
+            )
+              return
+            const candidates = enabledTriggers(list)
+            if (!active.tab.hasAttribute('data-selected') || !candidates.includes(active.tab))
+              return
+            const delta = horizontal ? event.clientX - active.x : event.clientY - active.y
+            const target = nearestTab(candidates, active.tab, delta, horizontal)
+            if (target !== active.tab && target.dataset.value !== undefined) {
+              dragFocusTargets.add(target)
+              try {
+                target.focus({ preventScroll: true })
+              } finally {
+                dragFocusTargets.delete(target)
+              }
+              tabs.setValue(target.dataset.value)
+            }
+          } finally {
+            finishDrag(list, event.pointerId)
+          }
         }}
         onPointerCancel={event => {
           onPointerCancel?.(event)
@@ -501,7 +621,24 @@ export function TabsList({
           },
           () => tabs.disabled
         )}
-      />
+      >
+        {props.dangerouslySetInnerHTML == null ? (
+          <>
+            {dragToSelect && (
+              <span
+                ref={indicatorRef}
+                aria-hidden="true"
+                data-slot="tabs-indicator"
+                hidden
+                className={indicatorClass}
+              />
+            )}
+            {children}
+          </>
+        ) : (
+          children
+        )}
+      </div>
     </TabsListContext.Provider>
   )
 }
@@ -522,9 +659,9 @@ export function TabsTrigger({
   ...props
 }: TabsTriggerProps) {
   const { state: tabs, id } = useTabsContext()
-  const inList = useContext(TabsListContext)
+  const dragToSelect = useContext(TabsListContext)
   const pointerFocus = useRef(false)
-  if (!inList) throw new Error('TabsTrigger must render inside TabsList.')
+  if (dragToSelect === null) throw new Error('TabsTrigger must render inside TabsList.')
   checkValue(value)
   const selected = tabs.value === value
   const unavailable = disabled || tabs.disabled
@@ -582,7 +719,7 @@ export function TabsTrigger({
         if (!event.defaultPrevented) tabs.setValue(value)
       }}
       onFocus={event => {
-        const pointer = pointerFocus.current
+        const pointer = pointerFocus.current || dragFocusTargets.has(event.currentTarget)
         pointerFocus.current = false
         if (unavailable) return
         onFocus?.(event)
@@ -595,6 +732,12 @@ export function TabsTrigger({
           className: cn(
             triggerClass,
             controlMetrics({ controlSize: controlSize ?? tabs.controlSize }),
+            dragToSelect && [
+              'relative z-10 data-selected:enabled:cursor-grab',
+              tabs.orientation === 'horizontal'
+                ? 'data-selected:enabled:[touch-action:pan-y_pinch-zoom]'
+                : 'data-selected:enabled:[touch-action:pan-x_pinch-zoom]'
+            ],
             className
           )
         }

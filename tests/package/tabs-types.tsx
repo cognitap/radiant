@@ -31,7 +31,7 @@ createElement(
   root,
   createElement(
     TabsList,
-    { 'aria-label': 'Settings', ref: createRef<HTMLDivElement>() },
+    { 'aria-label': 'Settings', dragToSelect: true, ref: createRef<HTMLDivElement>() },
     createElement(
       TabsTrigger,
       {

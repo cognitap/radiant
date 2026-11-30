@@ -13,7 +13,8 @@ const meta = {
     orientation: 'horizontal',
     loop: true,
     disabled: false,
-    controlSize: 'medium'
+    controlSize: 'medium',
+    dragToSelect: false
   },
   argTypes: {
     activationMode: { control: 'inline-radio', options: ['automatic', 'manual'] },
@@ -24,7 +25,15 @@ const meta = {
   parameters: {
     layout: 'padded',
     controls: {
-      include: ['activationMode', 'orientation', 'loop', 'disabled', 'controlSize', 'dir']
+      include: [
+        'activationMode',
+        'orientation',
+        'loop',
+        'disabled',
+        'controlSize',
+        'dir',
+        'dragToSelect'
+      ]
     }
   }
 } satisfies Meta<typeof TabsExample>
@@ -36,6 +45,7 @@ const fixed = { parameters: { controls: { disable: true } } }
 export const Default: Story = {}
 export const Controlled: Story = { ...fixed, render: () => <TabsControlledExample /> }
 export const ManualActivation: Story = { args: { activationMode: 'manual' } }
+export const DragToSelect: Story = { args: { dragToSelect: true } }
 export const Disabled: Story = { args: { disabledActivity: true } }
 export const Overflow: Story = {
   parameters: { controls: { include: ['dir'] } },

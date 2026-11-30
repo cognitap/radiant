@@ -16,6 +16,7 @@ import {
   useTabs
 } from '../../src/index.js'
 import { TabsOverflowExample } from '../../.storybook/examples/TabsExamples.js'
+import { MotionProvider } from '../../src/motion/react.js'
 import type {} from './touchCommands.js'
 import '../../.storybook/styles.css'
 
@@ -51,16 +52,22 @@ type FixtureProps = {
   orientation?: 'horizontal' | 'vertical'
   loop?: boolean
   disabled?: boolean
+  dragToSelect?: boolean
+  value?: string
   onValueChange?: (value: string) => void
 }
-function Fixture({ mode = 'automatic', ...props }: FixtureProps) {
+function Fixture({ mode = 'automatic', dragToSelect, value, ...props }: FixtureProps) {
+  const selection = value === undefined ? { defaultValue: 'one' } : { value }
   return (
     <Tabs
-      defaultValue="one"
+      {...selection}
       activationMode={mode}
       {...props}
     >
-      <TabsList aria-label="Sections">
+      <TabsList
+        aria-label="Sections"
+        dragToSelect={dragToSelect}
+      >
         <TabsTrigger value="one">One</TabsTrigger>
         <TabsTrigger
           value="two"
@@ -84,6 +91,130 @@ function parts(host: HTMLElement) {
     panels: Array.from(host.querySelectorAll<HTMLDivElement>('[role=tabpanel]')),
     list: host.querySelector<HTMLDivElement>('[role=tablist]')!
   }
+}
+
+function dragDistance(source: HTMLElement, target: HTMLElement, vertical = false) {
+  const from = source.getBoundingClientRect()
+  const to = target.getBoundingClientRect()
+  return vertical
+    ? to.top + to.height / 2 - from.top - from.height / 2
+    : to.left + to.width / 2 - from.left - from.width / 2
+}
+
+test('the spring indicator moves and resizes while held, then selects on release', async () => {
+  const onValueChange = vi.fn()
+  function Controlled() {
+    const [value, setValue] = useState('one')
+    return (
+      <div id="drag-selection">
+        <MotionProvider>
+          <Fixture
+            dragToSelect
+            value={value}
+            onValueChange={next => {
+              onValueChange(next)
+              setValue(next)
+            }}
+          />
+        </MotionProvider>
+      </div>
+    )
+  }
+  const { host } = await mount(<Controlled />)
+  const { list, tabs, panels } = parts(host)
+  const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
+  const source = tabs[0]!
+  const target = tabs[2]!
+  const start = indicator.getBoundingClientRect()
+  const targetWidth = target.getBoundingClientRect().width
+  const delta = dragDistance(source, target)
+  let travel = 0
+  let widthWhileDragging = start.width
+  let selectionWhileDragging: string | null = null
+  const frames = new MutationObserver(() => {
+    if (!list.hasAttribute('data-dragging')) return
+    const rect = indicator.getBoundingClientRect()
+    travel = Math.max(travel, rect.left - start.left)
+    widthWhileDragging = Math.max(widthWhileDragging, rect.width)
+    selectionWhileDragging =
+      list.querySelector('[aria-selected=true]')?.getAttribute('data-value') ?? null
+  })
+  frames.observe(indicator, { attributeFilter: ['style'] })
+  try {
+    await act(async () =>
+      commands.dragHandle('#drag-selection [data-value=one][role=tab]', delta, false, false, 0, 350)
+    )
+  } finally {
+    frames.disconnect()
+  }
+  expect(travel).toBeGreaterThan(delta / 2)
+  expect(widthWhileDragging).toBeGreaterThan((start.width + targetWidth) / 2)
+  expect(selectionWhileDragging).toBe('one')
+  expect(target).toHaveAttribute('aria-selected', 'true')
+  expect(target).toHaveFocus()
+  expect(panels[2]!.hidden).toBe(false)
+  expect(onValueChange).toHaveBeenCalledExactlyOnceWith('three')
+  await expect.poll(() => dragDistance(indicator, target)).toBeCloseTo(0, 0)
+})
+
+test('a cancelled drag restores the indicator and an opt-out restores ordinary clicks', async () => {
+  const { host, render } = await mount(
+    <div id="cancel-selection">
+      <Fixture dragToSelect />
+    </div>
+  )
+  const { tabs, list } = parts(host)
+  const source = tabs[0]!
+  const target = tabs[2]!
+  const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
+  const selector = '#cancel-selection [data-value=one][role=tab]'
+  await act(async () => commands.dragHandle(selector, dragDistance(source, target), true, false))
+  expect(source).toHaveAttribute('aria-selected', 'true')
+  expect(dragDistance(indicator, source)).toBeCloseTo(0, 0)
+  expect(list).not.toHaveAttribute('data-dragging')
+  await render(
+    <div id="cancel-selection">
+      <Fixture />
+    </div>
+  )
+  expect(list.querySelector('[data-slot=tabs-indicator]')).toBeNull()
+  await act(async () => commands.dragHandle(selector, dragDistance(source, target), false, false))
+  expect(source).toHaveAttribute('aria-selected', 'true')
+  await act(async () => userEvent.click(target))
+  expect(target).toHaveAttribute('aria-selected', 'true')
+})
+
+for (const orientation of ['horizontal', 'vertical'] as const) {
+  test(`touch drags select enabled tabs in a ${orientation} RTL list with reduced motion`, async () => {
+    await commands.emulatePreferences({ forcedColors: 'none', reducedMotion: 'reduce' })
+    const { host } = await mount(
+      <div id="touch-selection">
+        <MotionProvider>
+          <Fixture
+            dragToSelect
+            orientation={orientation}
+            dir="rtl"
+            mode="manual"
+          />
+        </MotionProvider>
+      </div>
+    )
+    const { list, tabs } = parts(host)
+    const vertical = orientation === 'vertical'
+    const delta = dragDistance(tabs[0]!, tabs[2]!, vertical)
+    await act(async () =>
+      commands.dragHandle(
+        '#touch-selection [data-value=one][role=tab]',
+        vertical ? 0 : delta,
+        false,
+        true,
+        vertical ? delta : 0
+      )
+    )
+    expect(tabs[2]).toHaveAttribute('aria-selected', 'true')
+    const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
+    expect(dragDistance(indicator, tabs[2]!, vertical)).toBeCloseTo(0, 0)
+  })
 }
 
 test('StrictMode hydration preserves named tab/panel IDs, initial selection and one Tab entry per owner', async () => {
