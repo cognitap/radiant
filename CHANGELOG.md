@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.9.4
+
 - Field labels and Fieldset legends use regular weight by default.
 - Fieldset Storybook shows group validation and how to disable a group in one contact-details example.
 
