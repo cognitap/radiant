@@ -9,6 +9,10 @@
 - RegionStage uses themed panel corners and shows selection, zoom, and a pin callout in one floor-plan story.
 - RegionStage supports themed rectangular regions. Rectangles and interactive pins expose a surface for Physis.
 
+## 0.9.6
+
+- ScrollArea Storybook uses one themed activity log to demonstrate vertical and horizontal scrolling.
+
 ## 0.9.5
 
 - Rating uses a themed hover and press surface, with lighter outlines for unselected stars. Storybook shows editable, read-only, and custom heart ratings.
