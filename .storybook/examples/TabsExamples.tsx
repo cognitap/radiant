@@ -7,13 +7,14 @@ import {
   TabsTrigger,
   type TabsProps
 } from '../../src/index.js'
+import { MotionProvider } from '../../src/motion/react.js'
 
 type ExampleProps = Pick<
   TabsProps,
   'activationMode' | 'orientation' | 'loop' | 'disabled' | 'controlSize' | 'onValueChange'
-> & { dir?: 'ltr' | 'rtl'; disabledActivity?: boolean; value?: string }
+> & { dir?: 'ltr' | 'rtl'; disabledActivity?: boolean; value?: string; dragToSelect?: boolean }
 
-export function TabsExample({ disabledActivity, value, ...props }: ExampleProps) {
+export function TabsExample({ disabledActivity, value, dragToSelect, ...props }: ExampleProps) {
   const selection = value === undefined ? { defaultValue: 'overview' } : { value }
   return (
     <Tabs
@@ -21,16 +22,21 @@ export function TabsExample({ disabledActivity, value, ...props }: ExampleProps)
       {...selection}
       style={{ width: 'min(24rem, 100%)' }}
     >
-      <TabsList aria-label="Project sections">
-        <TabsTrigger value="overview">Overview</TabsTrigger>
-        <TabsTrigger
-          value="activity"
-          disabled={disabledActivity}
+      <MotionProvider>
+        <TabsList
+          aria-label="Project sections"
+          dragToSelect={dragToSelect}
         >
-          Activity
-        </TabsTrigger>
-        <TabsTrigger value="files">Files</TabsTrigger>
-      </TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger
+            value="activity"
+            disabled={disabledActivity}
+          >
+            Activity
+          </TabsTrigger>
+          <TabsTrigger value="files">Files</TabsTrigger>
+        </TabsList>
+      </MotionProvider>
       <TabsContent value="overview">Project details</TabsContent>
       <TabsContent value="activity">Recent changes</TabsContent>
       <TabsContent value="files">Project files</TabsContent>
