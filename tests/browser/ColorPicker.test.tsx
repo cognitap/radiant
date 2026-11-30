@@ -13,6 +13,7 @@ test('hydrated picker shares keyboard axes, pointer plane, alpha and swatches', 
       format="oklch"
       onValueChange={change}
       swatches={[{ color: '#FF000080', label: 'Rose' }]}
+      style={{ '--rad-control-radius': '9999px', '--rad-surface-radius': '14px' }}
     />,
     true
   )
@@ -29,6 +30,9 @@ test('hydrated picker shares keyboard axes, pointer plane, alpha and swatches', 
   await key('{ArrowLeft}')
   expect(output).toHaveTextContent('oklch(51% 0.12 240 / 0.99)')
   const area = host.querySelector<HTMLElement>('[data-slot="color-picker-area"]')!
+  const canvas = area.querySelector('canvas')!
+  expect(getComputedStyle(area).overflow).toBe('visible')
+  expect(getComputedStyle(canvas).borderTopLeftRadius).toBe('14px')
   await act(async () => userEvent.click(area))
   expect(Number(axis('lightness').value)).toBeCloseTo(0.5, 1)
   expect(Number(axis('chroma').value)).toBeCloseTo(0.2, 1)
@@ -37,6 +41,10 @@ test('hydrated picker shares keyboard axes, pointer plane, alpha and swatches', 
   expect(swatch).toHaveAttribute('aria-pressed', 'true')
   expect(Number(axis('alpha').value)).toBeCloseTo(0.5, 1)
   expect(change).toHaveBeenCalledTimes(4)
+  await act(async () => axis('lightness').focus())
+  await key('{End}')
+  const marker = area.querySelector('[data-slot="color-picker-marker"]')!
+  expect(getComputedStyle(marker).backgroundColor).toBe('rgb(255, 255, 255)')
 })
 
 test('controlled color and changing formats stay synchronized with their owner', async () => {

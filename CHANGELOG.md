@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Give the ColorPicker area stable themed corners and keep its selection marker visible at the edges.
+- Show the current color and opacity next to ColorPicker’s output value.
+
 ## 0.7.6
 
 - InlineEdit Storybook uses one rename example that also shows how validation works.
