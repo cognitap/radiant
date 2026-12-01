@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.6
+
 - DragAndDrop keeps unloaded items in their saved order when a visible item moves within or between containers.
 
 ## 0.13.5
