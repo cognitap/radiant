@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.11.1
+
 - A2UI media loads the absolute URL approved by the host and applies the policies of all enclosing media providers.
 
 ## 0.11.0
