@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.10.7
+
 - Timeline connects its markers continuously, uses themed corners on inner marks, and aligns timestamps in one column. The current item is indicated by its marker.
 - Timeline Storybook uses one shipment history with a reading-direction control.
 
