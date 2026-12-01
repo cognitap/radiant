@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.13.1
+
+- Tree, TreeSelect and Cascader discard children from a replaced loader and refresh expanded branches with the current data source.
+
 ## 0.13.0
 
 - Breaking for A2UI RelationGraph. Generated graphs previously drew every node and edge. Graphs over 64 nodes or 128 edges now show a text summary with a sample of node labels. Split large diagrams to keep them interactive.

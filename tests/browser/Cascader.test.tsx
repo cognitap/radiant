@@ -327,3 +327,61 @@ test('columns compact when the viewport itself is narrow', async () => {
     await page.viewport(size[0], size[1])
   }
 })
+
+test('an open descendant reloads from its new parent source without navigating again', async () => {
+  const oldRegion = vi.fn().mockResolvedValue([{ value: 'old', label: 'Old city' }])
+  const newRegion = vi.fn().mockResolvedValue([{ value: 'new', label: 'New city' }])
+  const oldCountry = vi
+    .fn()
+    .mockResolvedValue([{ value: 'region', label: 'Region', loadChildren: oldRegion }])
+  const newCountry = vi
+    .fn()
+    .mockResolvedValue([{ value: 'region', label: 'Region', loadChildren: newRegion }])
+  const cascader = (loadChildren: typeof oldCountry) => (
+    <Cascader
+      aria-label="Destination"
+      items={[{ value: 'country', label: 'Country', loadChildren }]}
+    />
+  )
+  const view = await mount(cascader(oldCountry))
+  const { trigger, option } = picker(view.host)
+  await click(trigger)
+  await click(option('country'))
+  await click(option('region'))
+  await expect.poll(() => option('old')).not.toBeNull()
+  await view.render(cascader(newCountry))
+  await expect.poll(() => option('new')).not.toBeNull()
+  expect(option('old')).toBeNull()
+  expect(newCountry).toHaveBeenCalledOnce()
+  expect(newRegion).toHaveBeenCalledOnce()
+})
+
+test('a former descendant reused at the root cannot redirect a pending branch refresh', async () => {
+  const previous = vi
+    .fn()
+    .mockResolvedValue([
+      { value: 'region', label: 'Region', children: [{ value: 'old', label: 'Old city' }] }
+    ])
+  const current = vi.fn().mockResolvedValue([{ value: 'new', label: 'New city' }])
+  const pickerView = (loadChildren: typeof previous, extra: boolean) => (
+    <Cascader
+      aria-label="Destination"
+      items={[
+        { value: 'country', label: 'Country', loadChildren },
+        ...(extra ? [{ value: 'region', label: 'Independent region' }] : [])
+      ]}
+    />
+  )
+  const view = await mount(pickerView(previous, false))
+  const { trigger, option, columns } = picker(view.host)
+  await click(trigger)
+  await click(option('country'))
+  await click(option('region'))
+  expect(option('old')).not.toBeNull()
+  await view.render(pickerView(current, true))
+  await expect.poll(() => option('new')).not.toBeNull()
+  expect(columns()).toHaveLength(2)
+  expect(columns()[0]).toContainElement(option('region'))
+  expect(columns()[1]).toContainElement(option('new'))
+  expect(current).toHaveBeenCalledOnce()
+})
