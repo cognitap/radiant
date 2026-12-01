@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.13.7
+
+- A horizontal TabsList clips the block axis without scrolling it, so a trackpad never moves the row of tabs up or down.
+
 ## 0.13.6
 
 - DragAndDrop keeps unloaded items in their saved order when a visible item moves within or between containers.
