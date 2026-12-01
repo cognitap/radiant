@@ -271,7 +271,7 @@ export function AppShellHeader({ className, ...props }: AppShellHeaderProps) {
           role="banner"
           data-slot={joinIds('app-shell-header', props['data-slot'])}
           className={cn(
-            'box-border flex min-w-0 items-center justify-between gap-4 min-h-[var(--rad-app-shell-header-min-height,3.5rem)] p-[var(--rad-app-shell-header-padding,1rem)] border-0 border-b-[length:var(--rad-app-shell-header-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-app-shell-header-border-color,var(--rad-color-border))] bg-[var(--rad-app-shell-header-background,var(--rad-color-surface))] text-[var(--rad-app-shell-header-color,var(--rad-color-foreground))]',
+            'box-border flex min-w-0 items-center justify-between gap-4 min-h-[var(--rad-app-shell-header-min-height,3.5rem)] p-[var(--rad-app-shell-header-padding,var(--rad-spacing-normal,1rem))] border-0 border-b-[length:var(--rad-app-shell-header-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-app-shell-header-border-color,var(--rad-color-border))] bg-[var(--rad-app-shell-header-background,var(--rad-color-surface))] text-[var(--rad-app-shell-header-color,var(--rad-color-foreground))]',
             className
           )}
         />
@@ -301,7 +301,7 @@ export function AppShellMain({ className, ...props }: AppShellMainProps) {
           tabIndex={-1}
           data-slot={joinIds('app-shell-main', props['data-slot'])}
           className={cn(
-            'relative box-border size-full min-h-0 min-w-0 overflow-auto p-[var(--rad-app-shell-main-padding,var(--rad-surface-padding,1.5rem))]',
+            'relative box-border size-full min-h-0 min-w-0 overflow-auto p-[var(--rad-app-shell-main-padding,var(--rad-spacing-normal,1rem))]',
             focusRingClass,
             focusRingInsetClass,
             scrollbarClass,
@@ -322,7 +322,7 @@ export function AppShellSkipLink({ className, ...props }: AppShellSkipLinkProps)
       identity="app-shell-skip-link"
       href={`#${shell.mainId}`}
       className={cn(
-        'sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded focus:bg-[var(--rad-color-surface)] focus:p-3',
+        'sr-only start-2 top-2 focus:not-sr-only focus:absolute focus:z-50 focus:rounded focus:bg-[var(--rad-color-surface)] focus:p-3',
         className
       )}
     />
@@ -414,7 +414,7 @@ export function Sidebar({
       data-collapsed={collapsed ? '' : undefined}
       data-state={shell.mobile ? (shell.open ? 'open' : 'closed') : collapsed ? 'closed' : 'open'}
       className={cn(
-        'relative box-border flex size-full min-h-0 min-w-0 flex-col overflow-auto gap-[var(--rad-sidebar-gap,1rem)] p-[var(--rad-sidebar-padding,0.5rem)] border-0 border-e-[length:var(--rad-sidebar-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-sidebar-border-color,var(--rad-color-border))] bg-[var(--rad-sidebar-background,var(--rad-color-surface))] text-[var(--rad-sidebar-color,var(--rad-color-foreground))]',
+        'relative box-border flex size-full min-h-0 min-w-0 flex-col overflow-auto gap-[var(--rad-sidebar-gap,1rem)] p-[var(--rad-sidebar-padding,var(--rad-spacing-normal,1rem))] border-0 border-e-[length:var(--rad-sidebar-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-sidebar-border-color,var(--rad-color-border))] bg-[var(--rad-sidebar-background,var(--rad-color-surface))] text-[var(--rad-sidebar-color,var(--rad-color-foreground))]',
         scrollbarClass,
         className
       )}
@@ -424,7 +424,9 @@ export function Sidebar({
         data-slot="sidebar-label"
         className={cn(
           'm-0 font-[family-name:var(--rad-typography-roles-ui-title-family,system-ui,sans-serif)] text-[length:var(--rad-sidebar-label-size,1rem)] font-[number:var(--rad-typography-roles-ui-title-weight,600)] tracking-[var(--rad-typography-roles-ui-title-letter-spacing,-0.015em)]',
-          collapsed || shell.mobile ? 'sr-only' : undefined,
+          collapsed || shell.mobile
+            ? 'sr-only'
+            : '[margin-block-end:calc(var(--rad-field-gap,var(--rad-spacing-field-gap,0.375rem))_-_var(--rad-sidebar-gap,1rem))]',
           parts?.label?.className
         )}
         style={parts?.label?.style}
@@ -466,7 +468,7 @@ export function Sidebar({
           }
         }}
       >
-        <div className="flex items-center justify-between gap-3 p-3">
+        <div className="flex items-center justify-between gap-3 p-[var(--rad-sidebar-padding,var(--rad-spacing-normal,1rem))]">
           <DrawerTitle className="m-0 text-base">{label}</DrawerTitle>
           <DrawerClose
             variant="ghost"
@@ -527,9 +529,15 @@ export function SidebarTrigger({
       aria-haspopup={shell.mobile ? 'dialog' : undefined}
       data-state={(shell.mobile ? shell.open : !shell.collapsed) ? 'open' : 'closed'}
       data-slot={joinIds('sidebar-trigger', props['data-slot'])}
-      onClick={composeAction(onClick, () =>
-        shell.mobile ? shell.setOpen(!shell.open) : shell.setCollapsed(!shell.collapsed)
-      )}
+      onClick={composeAction(onClick, event => {
+        if (shell.mobile) {
+          // Native modal focus returns to the focused element at open, and WebKit may not focus a clicked button.
+          if (!shell.open) event.currentTarget.focus({ preventScroll: true })
+          shell.setOpen(!shell.open)
+        } else {
+          shell.setCollapsed(!shell.collapsed)
+        }
+      })}
     />
   )
 }
