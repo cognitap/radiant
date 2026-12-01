@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.10.2
+
 - Table Storybook shows one team directory with cell actions, density, and horizontal scrolling.
 - Wide tables scroll with the left and right arrow keys in WebKit.
 - Framed tables have a single bottom border.
