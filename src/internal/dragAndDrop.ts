@@ -83,8 +83,8 @@ export function hasRoom(
 }
 
 /**
- * Apply a visible drop to the saved layout. Only the dragged item changes position;
- * every rendered container and any unloaded container in the saved value are retained.
+ * Apply a visible drop to the saved layout, keeping the relative order of the other stored
+ * entries. Unlisted neighbors ahead of the drop become explicit in the destination.
  */
 export function relocate(
   raw: Readonly<Record<string, readonly string[] | undefined>> | undefined,

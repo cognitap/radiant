@@ -117,3 +117,13 @@ test('a drop beside a stored neighbor leaves fallback items in their unloaded co
     assert.deepEqual(arrangeContainers(moved, ['first', 'second', 'archive'], items).archive, ['u'])
   }
 })
+
+test('dropping after a fallback records the preceding key and retains its saved container entry', () => {
+  const raw = { first: ['a'], second: ['x'], archive: ['u'] }
+  const items = ['a', 'x', 'u']
+  const moved = drop(raw, ['first', 'second'], items, 'x', 'first', 2)
+  assert.deepEqual(moved, { first: ['a', 'u', 'x'], second: [], archive: ['u'] })
+  assert.deepEqual(arrangeContainers(moved, ['first', 'second'], items).first, ['a', 'u', 'x'])
+  // When both containers render, their declaration order determines which displays a shared key.
+  assert.deepEqual(arrangeContainers(moved, ['first', 'second', 'archive'], items).archive, [])
+})
