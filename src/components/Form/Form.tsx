@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
-import { Field, type FieldProps } from '../Field/Field.js'
+import { Field, hasFieldContent, type FieldProps } from '../Field/Field.js'
 import { Alert, type AlertProps } from '../Alert/Alert.js'
 import { cn } from 'cn'
 import { joinIds } from '../../internal/ids.js'
@@ -252,18 +252,19 @@ export function useFormFieldError(name?: string) {
   const form = useForm()
   const outer = useContext(FormFieldName)
   const error = form && name ? namedError(form.errors, name) : undefined
-  return { error, shownByParent: !!error && name === outer }
+  return { error, shownByParent: name !== undefined && name === outer }
 }
 
 export type FormFieldProps = DistributiveOmit<FieldProps, 'name'> & { name: string }
 /** Name matches the real input's name; Field retains label and error relationships. */
 export function FormField({ name, error, ...props }: FormFieldProps) {
   const { errors } = useRequiredForm()
+  const feedback = error ?? namedError(errors, name)
   return (
-    <FormFieldName.Provider value={name}>
+    <FormFieldName.Provider value={hasFieldContent(feedback) ? name : undefined}>
       <Field
         {...props}
-        error={error ?? namedError(errors, name)}
+        error={feedback}
         data-slot={joinIds('form-field', props['data-slot'])}
       />
     </FormFieldName.Provider>

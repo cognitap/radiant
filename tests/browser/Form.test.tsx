@@ -723,3 +723,36 @@ test('declined time steps and programmatic values leave server errors in place',
   expect(input).not.toHaveBeenCalled()
   expect(host.querySelector('[data-slot="field-error"]')).toHaveTextContent('Review the time')
 })
+
+test('an explicit end-date error is announced and focused only on the end editor', async () => {
+  const { host } = await mount(
+    <Form aria-label="Trip">
+      {({ focusInvalid }) => (
+        <>
+          <FormField
+            name="to"
+            label="Trip dates"
+            error="Review arrival"
+          >
+            <DateRangePicker
+              startLabel="Departure"
+              endLabel="Arrival"
+              startName="from"
+              endName="to"
+            />
+          </FormField>
+          <Button onClick={focusInvalid}>Review</Button>
+        </>
+      )}
+    </Form>
+  )
+  const start = host.querySelector<HTMLInputElement>('[data-form-name="from"]')!
+  const end = host.querySelector<HTMLInputElement>('[data-form-name="to"]')!
+  expect(start).not.toHaveAttribute('aria-invalid', 'true')
+  expect(start).not.toHaveAccessibleDescription('Review arrival')
+  expect(end).toHaveAccessibleDescription('Review arrival')
+  await click(
+    Array.from(host.querySelectorAll('button')).find(node => node.textContent === 'Review')!
+  )
+  expect(end).toHaveFocus()
+})
