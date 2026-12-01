@@ -83,28 +83,38 @@ export function hasRoom(
 }
 
 /**
- * The value to report after moving `item` to `index` in `to` (a position among the rendered
- * items): only that item moves. Unknown containers, and items not rendered yet, keep their place
- * in `raw`; every rendered container is present.
+ * Apply a visible drop to the saved layout, keeping the relative order of the other stored
+ * entries. Unlisted neighbors ahead of the drop become explicit in the destination.
  */
 export function relocate(
   raw: Readonly<Record<string, readonly string[] | undefined>> | undefined,
-  containers: readonly string[],
-  items: readonly string[],
+  layout: ContainerLayout,
   item: string,
-  to: string,
-  index: number
+  to: string
 ): ContainerLayout {
-  const layout = moveToContainer(arrangeContainers(raw, containers, items), item, to, index)
-  const known = new Set(items)
-  const listed = (key: string) => {
-    const list = raw && Object.hasOwn(raw, key) ? raw[key] : undefined
-    return Array.isArray(list) ? list.filter(value => value !== item) : []
-  }
   const next: ContainerLayout = {}
-  for (const container of containers) setOwnEntry(next, container, listed(container))
-  for (const key of Object.keys(raw ?? {}))
-    if (!Object.hasOwn(next, key) && Array.isArray(raw![key])) setOwnEntry(next, key, listed(key))
-  next[to] = [...layout[to]!, ...next[to]!.filter(value => !known.has(value))]
+  for (const key of Object.keys(layout)) setOwnEntry(next, key, [])
+  for (const [key, list] of Object.entries(raw ?? {}))
+    if (Array.isArray(list))
+      setOwnEntry(
+        next,
+        key,
+        list.filter(value => value !== item)
+      )
+
+  const destination = next[to]!
+  const visible = layout[to]!
+  const position = visible.indexOf(item)
+  const stored = new Set(destination)
+  // Unlisted items render after the saved entries. Record only those needed ahead of the drop.
+  for (const key of visible.slice(0, position)) {
+    if (!stored.has(key)) destination.push(key)
+  }
+  const following = visible[position + 1]
+  const preceding = visible[position - 1]
+  let at = 0
+  if (following !== undefined && stored.has(following)) at = destination.indexOf(following)
+  else if (preceding !== undefined) at = destination.indexOf(preceding) + 1
+  destination.splice(at, 0, item)
   return next
 }

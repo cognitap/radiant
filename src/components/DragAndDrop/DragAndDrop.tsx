@@ -353,7 +353,7 @@ export function DragAndDrop({
     settled.current = { item, from, index: committed[from]!.indexOf(item), requested }
     if (!requested) return
     pending.current = [JSON.stringify(next)]
-    owner.request(relocate(owner.value, containers, known, item, to, index))
+    owner.request(relocate(owner.value, next, item, to))
     queueMicrotask(() => {
       pending.current = null
     })
