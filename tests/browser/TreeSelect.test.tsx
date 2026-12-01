@@ -244,3 +244,26 @@ test('a wrapped trigger and its popup share corners and leave clearance around t
   expect(frame.bottom - Math.max(...tagFrames.map(tag => tag.bottom))).toBeCloseTo(inset, 1)
   expect(frame.right - chevron.getBoundingClientRect().right).toBeCloseTo(inset, 1)
 })
+
+test('cached children from a replaced loader cannot collide with the new collection', async () => {
+  const previous = vi.fn().mockResolvedValue([{ value: 'shared', label: 'Old child' }])
+  const current = vi.fn().mockResolvedValue([{ value: 'fresh', label: 'Fresh child' }])
+  const tree = (loadChildren: typeof previous, extra: boolean) => (
+    <TreeSelect
+      aria-label="Folder"
+      defaultExpanded={['folder']}
+      items={[
+        { value: 'folder', label: 'Folder', loadChildren },
+        ...(extra ? [{ value: 'shared', label: 'New root' }] : [])
+      ]}
+    />
+  )
+  const view = await mount(tree(previous, false))
+  const { trigger, item } = picker(view.host)
+  await click(trigger)
+  await expect.poll(() => item('shared')?.textContent).toContain('Old child')
+  await view.render(tree(current, true))
+  await expect.poll(() => item('fresh')?.textContent).toContain('Fresh child')
+  expect(item('shared')).toHaveAttribute('aria-level', '1')
+  expect(current).toHaveBeenCalledOnce()
+})

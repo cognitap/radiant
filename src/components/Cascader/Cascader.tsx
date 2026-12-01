@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { cn } from 'cn'
 import { requireAccessibleName } from '../../internal/accessibleName.js'
 import { joinIds } from '../../internal/ids.js'
@@ -88,11 +88,14 @@ export function Cascader({
     .join(' / ')
   const submitted =
     committed && (committed.disabled || isCascaderBranch(committed)) ? '' : (selection.value ?? '')
-  const [branch, setBranch] = useState<string | null>(null)
+  const [openBranches, setOpenBranches] = useState<string[]>([])
   const [cursor, setCursor] = useState<Cursor>({ column: 0 })
-  const trail = treePath(branch === null ? undefined : model.byValue.get(branch)).filter(
-    node => !node.disabled && isCascaderBranch(node)
-  )
+  // An ancestor may need to reload before the deepest open branch exists again.
+  const survivingBranch = openBranches
+    .map(key => model.byValue.get(key))
+    .find(node => node !== undefined)
+  const trail = treePath(survivingBranch).filter(node => !node.disabled && isCascaderBranch(node))
+  const lastBranch = trail.at(-1)
   const depth = Math.min(cursor.column, trail.length)
 
   const control = useFieldControl(attributes)
@@ -118,6 +121,10 @@ export function Cascader({
   const shown = open && !control.disabled
   const invalid = control['aria-invalid'] || (reportedInvalid && !submitted) || undefined
 
+  useEffect(() => {
+    if (shown && lastBranch && !lastBranch.load) load(lastBranch)
+  }, [shown, lastBranch, load])
+
   function close(restore = true) {
     restoreFocus.current = restore
     setOpen(false)
@@ -126,7 +133,11 @@ export function Cascader({
   function show() {
     if (control.disabled || trigger?.matches(':disabled')) return
     const parent = committed?.disabled ? null : committed?.parent
-    setBranch(parent?.value ?? null)
+    setOpenBranches(
+      treePath(parent ?? undefined)
+        .reverse()
+        .map(node => node.value)
+    )
     setCursor({ column: parent?.level ?? 0, value: committed?.value })
     restoreFocus.current = true
     setOpen(true)
@@ -134,9 +145,12 @@ export function Cascader({
 
   function navigateInto(node: TreeNode, column: number) {
     if (isCascaderBranch(node)) {
-      setBranch(node.value)
+      setOpenBranches(
+        treePath(node)
+          .reverse()
+          .map(parent => parent.value)
+      )
       setCursor({ column: column + 1 })
-      if (!node.load) load(node)
     } else {
       selection.request(node.value)
       close()

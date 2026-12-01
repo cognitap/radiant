@@ -263,3 +263,32 @@ test('virtual rows retain active descendant and sibling metadata when navigation
   expect(active()).toBe('0')
   expect(tree.scrollTop).toBe(0)
 })
+
+test('replacing a loader aborts pending children and preserves results from the current source', async () => {
+  let finish!: (children: readonly TreeItem[]) => void
+  const previous = vi.fn(
+    (_signal: AbortSignal) =>
+      new Promise<readonly TreeItem[]>(resolve => {
+        finish = resolve
+      })
+  )
+  const current = vi.fn().mockResolvedValue([{ value: 'current', label: 'Current file' }])
+  const tree = (loadChildren: NonNullable<TreeItem['loadChildren']>) => (
+    <Tree
+      aria-label="Files"
+      items={[{ value: 'folder', label: 'Folder', loadChildren }]}
+      defaultExpanded={['folder']}
+    />
+  )
+  const view = await mount(tree(previous))
+  const { item } = widget(view.host)
+  expect(previous).toHaveBeenCalledOnce()
+  await view.render(tree(current))
+  await expect.poll(() => item('current')).not.toBeNull()
+  expect(previous.mock.calls[0]![0].aborted).toBe(true)
+  await act(async () => finish([{ value: 'old', label: 'Earlier file' }]))
+  await view.render(tree(current))
+  expect(current).toHaveBeenCalledOnce()
+  expect(item('current')).not.toBeNull()
+  expect(item('old')).toBeNull()
+})

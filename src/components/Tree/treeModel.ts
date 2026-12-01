@@ -11,9 +11,10 @@ export type TreeItem = {
   | { children?: never; loadChildren: (signal: AbortSignal) => Promise<readonly TreeItem[]> }
 )
 
-export type TreeLoad =
+export type TreeLoad = { loader: NonNullable<TreeItem['loadChildren']> } & (
   | { status: 'loading' | 'error' }
   | { status: 'loaded'; children: readonly TreeItem[] }
+)
 
 export type TreeNode = {
   item: TreeItem
@@ -39,7 +40,8 @@ export function buildTree(items: readonly TreeItem[], loads: ReadonlyMap<string,
       if (typeof item.label !== 'string' || !item.label.trim()) {
         throw new TypeError('Tree items must have a nonempty label.')
       }
-      const load = item.loadChildren ? loads.get(item.value) : undefined
+      const cached = loads.get(item.value)
+      const load = cached && cached.loader === item.loadChildren ? cached : undefined
       const children = item.children ?? (load?.status === 'loaded' ? load.children : [])
       const node: TreeNode = {
         item,

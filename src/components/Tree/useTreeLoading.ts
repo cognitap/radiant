@@ -19,7 +19,7 @@ export function useTreeLoading(items: readonly TreeItem[]) {
     const { byValue } = buildTree(items, cache.current)
     const next = new Map(cache.current)
     for (const value of next.keys()) {
-      if (byValue.get(value)?.item.loadChildren) continue
+      if (byValue.get(value)?.load) continue
       pending.current.get(value)?.abort()
       pending.current.delete(value)
       next.delete(value)
@@ -49,18 +49,19 @@ export function useTreeLoading(items: readonly TreeItem[]) {
       const controller = new AbortController()
       const loader = item.loadChildren
       pending.current.set(value, controller)
-      save(value, { status: 'loading' })
+      save(value, { loader, status: 'loading' })
       void Promise.resolve()
         .then(() => (controller.signal.aborted ? [] : loader(controller.signal)))
         .then(children => {
           if (controller.signal.aborted) return
           // Validate against all accepted results before exposing the new collection.
-          const next = new Map(cache.current).set(value, { status: 'loaded', children })
+          const result: TreeLoad = { loader, status: 'loaded', children }
+          const next = new Map(cache.current).set(value, result)
           buildTree(requestItems.current, next)
-          save(value, { status: 'loaded', children })
+          save(value, result)
         })
         .catch(() => {
-          if (!controller.signal.aborted) save(value, { status: 'error' })
+          if (!controller.signal.aborted) save(value, { loader, status: 'error' })
         })
         .finally(() => {
           if (pending.current.get(value) === controller) pending.current.delete(value)
