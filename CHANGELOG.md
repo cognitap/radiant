@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- RelationGraph uses themed node corners and draws selection on the node border so it moves with Physis.
+- RelationGraph Storybook shows one selectable release cycle with a layout control.
+
 ## 0.10.3
 
 - Stage follows themed panel corners, including the exposed edge of a docked view.

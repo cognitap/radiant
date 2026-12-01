@@ -322,6 +322,11 @@ test('single selection follows Enter, Space and clicks, and the controlled value
       <RelationGraph
         {...org}
         type="single"
+        style={{
+          '--rad-control-radius': '9999px',
+          '--rad-control-medium-height': '40px',
+          '--rad-relation-graph-selected-color': 'red'
+        }}
         value={value}
         onValueChange={next => {
           changes.push(next)
@@ -334,6 +339,9 @@ test('single selection follows Enter, Space and clicks, and the controlled value
   await expect.element(page.getByRole('listbox', { name: 'Organization' })).toBeInTheDocument()
   const option = (id: string) => host.querySelector<HTMLElement>(`[data-id="${id}"]`)!
   expect(option('web').getAttribute('aria-selected')).toBe('true')
+  expect(getComputedStyle(option('web')).borderRadius).toBe('20px')
+  expect(getComputedStyle(option('web')).borderTopColor).toBe('rgb(255, 0, 0)')
+  expect(getComputedStyle(option('web')).boxShadow).toBe('none')
   // The selected node is the tab stop.
   expect(option('web').tabIndex).toBe(0)
   await act(async () => option('web').focus())
@@ -346,6 +354,8 @@ test('single selection follows Enter, Space and clicks, and the controlled value
   await click(option('design'))
   expect(changes).toEqual(['eng', null, 'design'])
   expect(option('design').hasAttribute('data-selected')).toBe(true)
+  expect(getComputedStyle(option('design')).borderTopColor).toBe('rgb(255, 0, 0)')
+  expect(getComputedStyle(option('web')).borderTopColor).not.toBe('rgb(255, 0, 0)')
 })
 
 test('multiple selection toggles each node', async () => {
