@@ -702,3 +702,100 @@ test('SelectTrigger ignores toggle props', async () => {
   )
   expect(trigger(host).hasAttribute('aria-pressed')).toBe(false)
 })
+
+test.each([true, false])(
+  'required validity and submission distinguish null from an empty choice (empty first: %s)',
+  async emptyFirst => {
+    const empty = { value: '', label: 'No destination' }
+    const rome = { value: 'rome', label: 'Rome' }
+    const choices = emptyFirst ? [empty, rome] : [rome, empty]
+    const received = vi.fn()
+    const changed = vi.fn()
+    const submitted = vi.fn()
+    const formView = (initial: string | null) => (
+      <form
+        onChange={changed}
+        onSubmit={event => {
+          event.preventDefault()
+          submitted(new FormData(event.currentTarget).get('city'))
+        }}
+      >
+        <Field label="City">
+          <Select
+            items={choices}
+            name="city"
+            required
+            defaultValue={initial}
+            onValueChange={received}
+          />
+        </Field>
+        <button type="submit">Save</button>
+      </form>
+    )
+    // Native selection and constraint validation before React hydrates the server markup.
+    for (const initial of [null, '']) {
+      const markup = document.createElement('div')
+      markup.innerHTML = renderToString(formView(initial))
+      expect(native(markup).validity.valueMissing).toBe(initial === null)
+      expect(native(markup).selectedOptions[0]?.text).toBe(
+        initial === null ? 'No selection' : empty.label
+      )
+    }
+    const { host } = await mount(formView(null), true)
+    const form = host.querySelector('form')!
+    await click(form.querySelector('[type=submit]')!)
+    expect(submitted).not.toHaveBeenCalled()
+    expect(trigger(host)).toHaveFocus()
+    await click(trigger(host))
+    await click(host.querySelector('[role=option][data-value=""]')!)
+    expect(received).toHaveBeenCalledExactlyOnceWith('')
+    expect(changed).toHaveBeenCalledOnce()
+    expect(native(host).validity.valueMissing).toBe(false)
+    await click(form.querySelector('[type=submit]')!)
+    expect(submitted).toHaveBeenCalledExactlyOnceWith('')
+    await act(async () => form.reset())
+    await expect.poll(() => trigger(host).textContent).toContain('Select an option')
+    expect(native(host).validity.valueMissing).toBe(true)
+    expect(received).toHaveBeenCalledOnce()
+  }
+)
+
+test('native empty-choice changes respect a controlled owner and reset to its exact option', async () => {
+  const changes = vi.fn()
+  const choices = [
+    { value: 'rome', label: 'Rome' },
+    { value: '', label: 'No destination' }
+  ]
+  const view = (value: string | null) => (
+    <form>
+      <Field label="City">
+        <Select
+          items={choices}
+          required
+          value={value}
+          onValueChange={changes}
+          name="city"
+        />
+      </Field>
+    </form>
+  )
+  const { host, render } = await mount(view(null), true)
+  const select = native(host)
+  const choose = (index: number) =>
+    act(async () => {
+      select.selectedIndex = index
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  await choose(2)
+  expect(changes).toHaveBeenCalledExactlyOnceWith('')
+  expect(select.selectedIndex).toBe(0)
+  expect(select.validity.valueMissing).toBe(true)
+  await render(view(''))
+  await choose(0)
+  expect(changes).toHaveBeenLastCalledWith(null)
+  expect(select.selectedIndex).toBe(2)
+  await act(async () => select.form!.reset())
+  expect(select.selectedIndex).toBe(2)
+  expect(select.validity.valueMissing).toBe(false)
+  expect(new FormData(select.form!).get('city')).toBe('')
+})

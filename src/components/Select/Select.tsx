@@ -145,9 +145,12 @@ export function Select({
   const pendingUser = useRef<string | null>(null)
   const dispatching = useRef(false)
   const searchBuffer = useRef({ text: '', at: 0, matcher })
-  const selected = items.find(item => item.value === selection.value)
-  const nativeValue = selected?.value ?? ''
-  const [initialNativeValue] = useState(nativeValue)
+  // The first native option is the placeholder. Authored choices, including "", follow it.
+  const nativeIndex = items.findIndex(item => item.value === selection.value) + 1
+  const [initialValue] = useState(selection.value)
+  const resetIndex = selection.controlled
+    ? nativeIndex
+    : items.findIndex(item => item.value === initialValue) + 1
   const isOpen = expansion.value && !disabled && !readOnly
   const unavailable = () => disabled || readOnly || !!trigger?.matches(':disabled')
   const setOpen = (next: boolean) => {
@@ -178,17 +181,27 @@ export function Select({
       pendingUser.current = null
     })
   }
-  const latest = useRef({ selection, close, nativeValue })
+  const latest = useRef({ selection, close, nativeIndex })
   useLayoutEffect(() => {
-    latest.current = { selection, close, nativeValue }
+    latest.current = { selection, close, nativeIndex }
   })
   useLayoutEffect(() => {
     const node = bridge.current
     if (!node) return
-    node.value = nativeValue
-    if (selection.controlled)
-      for (const option of node.options) option.defaultSelected = option.value === nativeValue
-    if (pendingUser.current !== null && pendingUser.current === nativeValue) {
+    Array.from(node.options).forEach((option, index) => {
+      const isDefault = index === resetIndex
+      if (option.defaultSelected !== isDefault) option.defaultSelected = isDefault
+    })
+  }, [items, resetIndex])
+  useLayoutEffect(() => {
+    const node = bridge.current
+    if (!node) return
+    if (node.selectedIndex !== nativeIndex) node.selectedIndex = nativeIndex
+    if (
+      pendingUser.current !== null &&
+      pendingUser.current === selection.value &&
+      nativeIndex > 0
+    ) {
       pendingUser.current = null
       dispatching.current = true
       try {
@@ -209,7 +222,7 @@ export function Select({
       resetTimer = win.setTimeout(() => {
         if (event.defaultPrevented || !node.isConnected) return
         latest.current.selection.reset()
-        if (latest.current.selection.controlled) node.value = latest.current.nativeValue
+        if (latest.current.selection.controlled) node.selectedIndex = latest.current.nativeIndex
         latest.current.close(false)
       }, 0)
     }
@@ -275,7 +288,7 @@ export function Select({
         tabIndex={-1}
         className="sr-only"
         data-slot="select-native"
-        defaultValue={initialNativeValue}
+        defaultValue={initialValue ?? undefined}
         onFocus={() => trigger?.focus()}
         onInvalid={event => {
           event.preventDefault()
@@ -283,16 +296,18 @@ export function Select({
         }}
         onChange={event => {
           if (dispatching.current) return
-          const next = event.currentTarget.value
-          if (unavailable()) {
-            event.currentTarget.value = latest.current.nativeValue
+          const node = event.currentTarget
+          const index = node.selectedIndex
+          const item = items[index - 1]
+          if (unavailable() || (index !== 0 && (!item || item.disabled))) {
+            node.selectedIndex = nativeIndex
             return
           }
-          if (items.some(item => item.value === next && !item.disabled)) selection.request(next)
-          if (selection.controlled) event.currentTarget.value = nativeValue
+          selection.request(item?.value ?? null)
+          if (selection.controlled) node.selectedIndex = nativeIndex
         }}
       >
-        {!items.some(item => item.value === '') && <option value="">No selection</option>}
+        <option value="">No selection</option>
         {items.map(item => (
           <option
             key={item.value}
