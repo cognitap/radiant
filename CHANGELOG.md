@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.10.4
+
 - RelationGraph uses themed node corners and draws selection on the node border so it moves with Physis.
 - RelationGraph Storybook shows one selectable release cycle with a layout control.
 
