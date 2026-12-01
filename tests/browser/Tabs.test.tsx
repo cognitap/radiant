@@ -979,6 +979,21 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
   list.scrollLeft = list.scrollWidth / 2 - list.clientWidth / 2
   await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: true })
 
+  // A sideways wheel over the gap between triggers lands on the track and still scrolls the list.
+  const track = list.parentElement!
+  const wheel = (deltaX: number, deltaY = 0) => {
+    const event = new WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable: true })
+    track.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  const left = list.scrollLeft
+  expect(wheel(40)).toBe(true)
+  expect(list.scrollLeft).toBeCloseTo(left + 40, 0)
+  expect(wheel(5, 40)).toBe(false)
+  expect(list.scrollLeft).toBeCloseTo(left + 40, 0)
+  list.scrollLeft = list.scrollWidth
+  expect(wheel(40)).toBe(false)
+
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'no-preference' })
   expect(getComputedStyle(list).scrollbarWidth).toBe('auto')
 

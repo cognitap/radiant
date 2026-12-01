@@ -443,10 +443,23 @@ export function TabsList({
       })
     })
     list.addEventListener('scroll', mark, { passive: true })
+    // The list ignores the pointer between triggers, so a sideways wheel there lands on the track.
+    // Hand it to the list as if it had landed on the list itself.
+    const track = list.parentElement
+    const wheel = (event: WheelEvent) => {
+      if (!horizontal || event.target !== track || event.ctrlKey) return
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? list.clientWidth : 1
+      const before = list.scrollLeft
+      list.scrollLeft += event.deltaX * unit
+      if (list.scrollLeft !== before) event.preventDefault()
+    }
+    track?.addEventListener('wheel', wheel, { passive: false })
     return () => {
       resize?.disconnect()
       mutation?.disconnect()
       list.removeEventListener('scroll', mark)
+      track?.removeEventListener('wheel', wheel)
       finishDrag(list)
       list.removeAttribute('data-overflowing')
       list.removeAttribute('data-overflow-start')
