@@ -159,6 +159,8 @@ export function Select({
   const nativeIndex = bridgeIndex(selection.value)
   const [initialValue] = useState(selection.value)
   const resetIndex = selection.controlled ? nativeIndex : bridgeIndex(initialValue)
+  const nativeDefault =
+    resetIndex < 0 ? undefined : (items[hasPlaceholder ? resetIndex - 1 : resetIndex]?.value ?? '')
   const isOpen = expansion.value && !disabled && !readOnly
   const unavailable = () => disabled || readOnly || !!trigger?.matches(':disabled')
   const setOpen = (next: boolean) => {
@@ -297,7 +299,7 @@ export function Select({
         tabIndex={-1}
         className="sr-only"
         data-slot="select-native"
-        defaultValue={initialValue ?? (requiresExplicitChoice ? undefined : '')}
+        defaultValue={nativeDefault}
         onFocus={() => trigger?.focus()}
         onInvalid={event => {
           event.preventDefault()

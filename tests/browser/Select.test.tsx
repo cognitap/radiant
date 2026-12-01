@@ -832,3 +832,23 @@ test('native value writers can choose the authored empty key from a nonempty val
   await act(async () => select.form!.reset())
   expect(select.value).toBe('rome')
 })
+
+test('an optional missing saved value submits the same empty key before and after hydration', async () => {
+  const view = (
+    <form>
+      <Select
+        name="city"
+        defaultValue="obsolete"
+        items={[
+          { value: 'rome', label: 'Rome' },
+          { value: '', label: 'No destination' }
+        ]}
+      />
+    </form>
+  )
+  const markup = document.createElement('div')
+  markup.innerHTML = renderToString(view)
+  expect(new FormData(native(markup).form!).get('city')).toBe('')
+  const { host } = await mount(view, true)
+  expect(new FormData(native(host).form!).get('city')).toBe('')
+})
