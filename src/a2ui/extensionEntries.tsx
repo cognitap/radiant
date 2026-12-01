@@ -33,6 +33,7 @@ import {
 } from '../components/Stage/Stage.js'
 import { SortableList, SortableListItem } from '../components/SortableList/SortableList.js'
 import { arrangeOrder } from '../internal/sortable.js'
+import { setOwnEntry } from '../internal/record.js'
 import {
   DragAndDrop,
   DragAndDropContainer,
@@ -683,7 +684,11 @@ function readPlacement(value: unknown): DragAndDropValue {
   const placement: DragAndDropValue = {}
   for (const [key, items] of Object.entries(raw))
     if (Array.isArray(items))
-      placement[key] = items.filter((item): item is string => typeof item === 'string')
+      setOwnEntry(
+        placement,
+        key,
+        items.filter((item): item is string => typeof item === 'string')
+      )
   return placement
 }
 
