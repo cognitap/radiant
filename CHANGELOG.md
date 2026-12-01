@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.11.0
+
 - AppShell keeps the hidden skip link inside the viewport so RTL and LTR switch layouts at the same width.
 - Sidebar headings use the same gap to their first item as field labels use to their input.
 - AppShell mirrors the sidebar spring from the outer edge in both text directions.
