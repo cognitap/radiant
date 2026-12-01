@@ -160,8 +160,10 @@ export function bindDialogMotion(host: HTMLElement, initial: MotionProfile): Mot
         child.disabled = true
     }
     for (const [key, value] of bounds.variables) ghost.style.setProperty(key, value)
-    ghost.style.font = getComputedStyle(node).font
-    ghost.style.colorScheme = getComputedStyle(node).colorScheme
+    const style = getComputedStyle(node)
+    ghost.style.font = style.font
+    ghost.style.colorScheme = style.colorScheme
+    ghost.style.direction = style.direction
     Object.assign(ghost.style, {
       position: 'fixed',
       margin: '0px',
