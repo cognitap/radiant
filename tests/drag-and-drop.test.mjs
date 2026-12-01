@@ -43,3 +43,19 @@ test('a reported move keeps unknown containers and items that have not rendered'
   })
   assert.deepEqual(relocate(undefined, ['a', 'b'], ['x'], 'x', 'b', 0), { a: [], b: ['x'] })
 })
+
+test('container identifiers round-trip as own data properties', () => {
+  const raw = { ['__proto__']: ['x'], constructor: [], archived: ['z'] }
+  const containers = ['__proto__', 'constructor']
+  const layout = arrangeContainers(raw, containers, ['x'])
+  assert.equal(containerOf(layout, 'x'), '__proto__')
+  assert.equal(moveToContainer(layout, 'x', 'toString', 0), layout)
+  assert.equal(hasRoom(layout, 'toString', 'x', 1), true)
+  assert.equal(sameLayout({ ['__proto__']: [] }, { other: [] }), false)
+  const moved = relocate(raw, containers, ['x'], 'x', 'constructor', 0)
+  assert.deepEqual(JSON.parse(JSON.stringify(moved)), {
+    ['__proto__']: [],
+    constructor: ['x'],
+    archived: ['z']
+  })
+})

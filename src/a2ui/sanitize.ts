@@ -1,3 +1,5 @@
+import { setOwnEntry } from '../internal/record.js'
+
 export type A2uiMessage = Readonly<Record<string, unknown>>
 
 function stripThemeFromObject(value: Record<string, unknown>): Record<string, unknown> {
@@ -9,7 +11,7 @@ function stripThemeFromObject(value: Record<string, unknown>): Record<string, un
       if (Object.keys(cleanedMeta).length > 0) next.metadata = cleanedMeta
       continue
     }
-    next[key] = entry
+    setOwnEntry(next, key, entry)
   }
   return next
 }
@@ -22,12 +24,12 @@ function stripThemeFromMetadata(metadata: Record<string, unknown>): Record<strin
       const ext: Record<string, unknown> = {}
       for (const [extKey, extValue] of Object.entries(entry as Record<string, unknown>)) {
         if (extKey === 'theme') continue
-        ext[extKey] = extValue
+        setOwnEntry(ext, extKey, extValue)
       }
       if (Object.keys(ext).length > 0) next.extensions = ext
       continue
     }
-    next[key] = entry
+    setOwnEntry(next, key, entry)
   }
   return next
 }

@@ -580,6 +580,40 @@ test('pointercancel returns the item and a removed item ends its drag', async ()
   expect(contents(host)).toEqual({ 'To do': ['Run tests'], Doing: ['Ship release'], Done: [] })
 })
 
+test('submits named containers and reports them through keyboard moves', async () => {
+  const change = vi.fn()
+  const { host } = await mount(
+    <form>
+      <DragAndDrop
+        aria-label="Board"
+        name="board"
+        {...text}
+        defaultValue={{ todo: [], ['__proto__']: ['write'] }}
+        onValueChange={change}
+      >
+        <DragAndDropContainer
+          value="todo"
+          label="To do"
+        />
+        <DragAndDropContainer
+          value="__proto__"
+          label="Review"
+        />
+        <DragAndDropItem value="write">Write docs</DragAndDropItem>
+      </DragAndDrop>
+    </form>
+  )
+  const form = host.querySelector('form')!
+  expect(submitted(form)).toEqual({ todo: [], ['__proto__']: ['write'] })
+  await act(async () => handle(host, 'Write docs').focus())
+  await key(' ')
+  await key('{ArrowLeft}')
+  await key(' ')
+  expect(change).toHaveBeenCalledOnce()
+  expect(JSON.stringify(change.mock.calls[0]![0])).toBe(JSON.stringify(submitted(form)))
+  expect(submitted(form)).toEqual({ todo: ['write'], ['__proto__']: [] })
+})
+
 test('items that stream in join their container, or the first one', async () => {
   const value = { todo: ['test'], done: ['ship'] }
   const { host, render } = await mount(

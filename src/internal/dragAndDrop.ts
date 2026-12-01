@@ -1,3 +1,5 @@
+import { setOwnEntry } from './record.js'
+
 /** Item values by container value, every container present, in container order. */
 export type ContainerLayout = Record<string, string[]>
 
@@ -16,7 +18,7 @@ export function arrangeContainers(
   const layout: ContainerLayout = {}
   for (const container of containers) {
     const listed = value && Object.hasOwn(value, container) ? value[container] : undefined
-    layout[container] = []
+    setOwnEntry(layout, container, [])
     if (!Array.isArray(listed)) continue
     for (const item of listed)
       if (present.has(item) && !seen.has(item)) {
@@ -45,9 +47,13 @@ export function moveToContainer(
 ): ContainerLayout {
   const next: ContainerLayout = {}
   for (const [container, items] of Object.entries(layout))
-    next[container] = items.filter(value => value !== item)
-  const target = next[to]
-  if (!target) return layout
+    setOwnEntry(
+      next,
+      container,
+      items.filter(value => value !== item)
+    )
+  if (!Object.hasOwn(next, to)) return layout
+  const target = next[to]!
   const at = Math.max(0, Math.min(target.length, index))
   target.splice(at, 0, item)
   return next
@@ -58,9 +64,10 @@ export function sameLayout(left: ContainerLayout, right: ContainerLayout) {
   const keys = Object.keys(left)
   if (keys.length !== Object.keys(right).length) return false
   return keys.every(key => {
+    if (!Object.hasOwn(right, key)) return false
     const a = left[key]!,
-      b = right[key]
-    return !!b && a.length === b.length && a.every((item, index) => item === b[index])
+      b = right[key]!
+    return a.length === b.length && a.every((item, index) => item === b[index])
   })
 }
 
@@ -71,7 +78,7 @@ export function hasRoom(
   item: string,
   capacity: number | undefined
 ) {
-  const items = layout[container] ?? []
+  const items = Object.hasOwn(layout, container) ? layout[container]! : []
   return capacity === undefined || items.includes(item) || items.length < capacity
 }
 
@@ -95,9 +102,9 @@ export function relocate(
     return Array.isArray(list) ? list.filter(value => value !== item) : []
   }
   const next: ContainerLayout = {}
-  for (const container of containers) next[container] = listed(container)
+  for (const container of containers) setOwnEntry(next, container, listed(container))
   for (const key of Object.keys(raw ?? {}))
-    if (!Object.hasOwn(next, key) && Array.isArray(raw![key])) next[key] = listed(key)
+    if (!Object.hasOwn(next, key) && Array.isArray(raw![key])) setOwnEntry(next, key, listed(key))
   next[to] = [...layout[to]!, ...next[to]!.filter(value => !known.has(value))]
   return next
 }

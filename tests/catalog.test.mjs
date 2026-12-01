@@ -567,6 +567,12 @@ test('catalog action contract delivers isolated state snapshots and interactive 
   assert.deepEqual(arrayRoot, [{ enabled: false }])
   assert.equal(Object.isFrozen(arrayRoot), true)
   assert.equal(Object.isFrozen(arrayRoot[0]), true)
+  const named = { ['__proto__']: { label: 'Field' }, constructor: 'Name' }
+  const state = snapshotSurfaceState(named)
+  assert.deepEqual(state, named)
+  assert.equal(Object.getPrototypeOf(state), Object.prototype)
+  assert.ok(Object.isFrozen(state['__proto__']))
+  assert.deepEqual(JSON.parse(JSON.stringify(state)), named)
   assert.equal(snapshotSurfaceState('ok'), 'ok')
   assert.equal(snapshotSurfaceState(42), 42)
   assert.equal(snapshotSurfaceState(null), null)
