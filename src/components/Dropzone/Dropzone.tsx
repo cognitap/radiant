@@ -84,6 +84,7 @@ export function Dropzone({
   }
   const field = useField()
   const input = useRef<HTMLInputElement>(null)
+  const dropChange = useRef<Event | null>(null)
   const inputRef = useComposedRefs(input, ref)
   const labelId = useId()
   const descriptionId = useId()
@@ -108,6 +109,7 @@ export function Dropzone({
         rejected.push({ file, reason: 'count' })
       else accepted.push(file)
     }
+    const previous = Array.from(node.files ?? [])
     if (dropped || rejected.length) {
       const view = node.ownerDocument.defaultView!
       const transfer = new view.DataTransfer()
@@ -117,6 +119,18 @@ export function Dropzone({
     const result = { accepted, rejected }
     setSelection(result)
     onFilesChange?.(result)
+    if (
+      dropped &&
+      (accepted.length !== previous.length || accepted.some((file, i) => file !== previous[i]))
+    ) {
+      const event = new node.ownerDocument.defaultView!.Event('change', { bubbles: true })
+      dropChange.current = event
+      try {
+        node.dispatchEvent(event)
+      } finally {
+        dropChange.current = null
+      }
+    }
   }
 
   function filesIn(event: DragEvent<HTMLDivElement>) {
@@ -183,7 +197,10 @@ export function Dropzone({
           (ariaLabel ? undefined : field?.layout === 'control' ? field.labelId : labelId)
         }
         aria-describedby={joinIds(describedBy, description ? descriptionId : undefined)}
-        onChange={event => select(event.currentTarget, Array.from(event.currentTarget.files ?? []))}
+        onChange={event => {
+          if (event.nativeEvent !== dropChange.current)
+            select(event.currentTarget, Array.from(event.currentTarget.files ?? []))
+        }}
         data-slot="dropzone-input"
         className="disabled:cursor-not-allowed"
         parts={{
