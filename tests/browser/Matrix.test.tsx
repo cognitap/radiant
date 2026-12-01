@@ -242,6 +242,8 @@ test('a region spans its cells, shows its label and describes every cell inside 
   expect(region.getAttribute('aria-hidden')).toBe('true')
   expect(region.textContent).toBe('Reserved')
   expect(getComputedStyle(region).borderRadius).toBe('22px')
+  const label = region.querySelector('[data-slot~="matrix-region-label"]')!
+  expect(getComputedStyle(label).borderRadius).toBe(getComputedStyle(region).borderRadius)
   const area = box(region),
     first = box(cell(host, 'B2')),
     last = box(cell(host, 'C4'))
