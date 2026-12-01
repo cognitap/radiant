@@ -139,7 +139,7 @@ export function DateRangePicker({
           <div className="flex max-w-full flex-wrap items-end gap-3">
             <Field
               label={startLabel}
-              error={startError.shownByParent ? undefined : startError.error}
+              error={startError.error}
               required={required || !!end}
               controlId={control.id}
             >
@@ -159,7 +159,7 @@ export function DateRangePicker({
             </Field>
             <Field
               label={endLabel}
-              error={endError.shownByParent ? undefined : endError.error}
+              error={endError.error}
               required={required || !!start}
             >
               <DateEditor

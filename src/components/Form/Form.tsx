@@ -245,14 +245,17 @@ export function Form({
 function FormChildren({ render }: { render: (state: FormState) => ReactNode }) {
   return render(useRequiredForm())
 }
-const FormFieldName = createContext<string | undefined>(undefined)
+const FormFieldOwner = createContext<{ name: string; hasError: boolean } | null>(null)
 
 /** Internal binding for compound controls that render their own named fields. */
 export function useFormFieldError(name?: string) {
   const form = useForm()
-  const outer = useContext(FormFieldName)
-  const error = form && name ? namedError(form.errors, name) : undefined
-  return { error, shownByParent: name !== undefined && name === outer }
+  const outer = useContext(FormFieldOwner)
+  const ownsField = outer !== null && outer.name === name
+  return {
+    error: !ownsField && form && name ? namedError(form.errors, name) : undefined,
+    shownByParent: ownsField && outer.hasError
+  }
 }
 
 export type FormFieldProps = DistributiveOmit<FieldProps, 'name'> & { name: string }
@@ -261,13 +264,13 @@ export function FormField({ name, error, ...props }: FormFieldProps) {
   const { errors } = useRequiredForm()
   const feedback = error ?? namedError(errors, name)
   return (
-    <FormFieldName.Provider value={hasFieldContent(feedback) ? name : undefined}>
+    <FormFieldOwner.Provider value={{ name, hasError: hasFieldContent(feedback) }}>
       <Field
         {...props}
         error={feedback}
         data-slot={joinIds('form-field', props['data-slot'])}
       />
-    </FormFieldName.Provider>
+    </FormFieldOwner.Provider>
   )
 }
 export type FormErrorProps = Omit<AlertProps, 'children' | 'tabIndex'>

@@ -756,3 +756,28 @@ test('an explicit end-date error is announced and focused only on the end editor
   )
   expect(end).toHaveFocus()
 })
+
+test('a range endpoint respects feedback suppressed by its owning FormField', async () => {
+  const { host } = await mount(
+    <Form
+      aria-label="Trip"
+      defaultErrors={{ fields: { to: 'Review arrival' } }}
+    >
+      <FormField
+        name="to"
+        label="Trip dates"
+        error={false}
+      >
+        <DateRangePicker
+          startLabel="Departure"
+          endLabel="Arrival"
+          startName="from"
+          endName="to"
+        />
+      </FormField>
+    </Form>,
+    true
+  )
+  expect(host.querySelector('[data-slot="field-error"]')).toBeNull()
+  expect(host.querySelector('[data-form-name="to"]')).not.toHaveAttribute('aria-invalid', 'true')
+})
