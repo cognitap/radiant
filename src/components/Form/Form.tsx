@@ -80,10 +80,28 @@ function equalErrors(left: FormErrors, right: FormErrors) {
     JSON.stringify(entries(left)) === JSON.stringify(entries(right))
   )
 }
+type NativeControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+
+function editValue(control: NativeControl) {
+  if ('checked' in control) {
+    if (control.type === 'checkbox' || control.type === 'radio') return control.checked
+    if (control.type === 'file') return control.files
+  } else if ('selectedOptions' in control && control.multiple)
+    return JSON.stringify(Array.from(control.selectedOptions, option => option.value))
+  return control.value
+}
+// Named controls can shadow native form properties, including ownerDocument and elements.
+function formDocument(form: HTMLFormElement): Document {
+  return Reflect.get(Node.prototype, 'ownerDocument', form)!
+}
 function controls(form: HTMLFormElement) {
-  return Array.from(form.elements).filter(
-    (element): element is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
-      /^(INPUT|SELECT|TEXTAREA)$/.test(element.tagName)
+  const elements: HTMLFormControlsCollection = Reflect.get(
+    HTMLFormElement.prototype,
+    'elements',
+    form
+  )
+  return Array.from(elements).filter((element): element is NativeControl =>
+    /^(INPUT|SELECT|TEXTAREA)$/.test(element.tagName)
   )
 }
 /** Native values stay in the browser or the application's form library. */
@@ -166,13 +184,14 @@ export function Form({
     const inside = path.length ? path.includes(form) : target.closest?.('form') === form
     if (inside && (!('form' in target) || target.form === form)) edited(fieldName(target))
   }
+  const observedValues = useRef(new WeakMap<Element, string | boolean | FileList | null>())
   const externalEdit = useEffectEvent(edited)
   useEffect(() => {
     const form = localRef.current
-    const view = form?.ownerDocument.defaultView
-    if (!form || !view) return
+    if (!form) return
+    const view = formDocument(form).defaultView
+    if (!view) return
     const root = view.Node.prototype.getRootNode.call(form)
-    const inputs = new WeakMap<Element, string | boolean | FileList | null>()
     const observe = (event: Event) => {
       const path = event.composedPath()
       const target = path[0]
@@ -187,16 +206,11 @@ export function Form({
       )
         return
       // An input can commit with a later change on blur, even after a new submit.
-      let value: string | boolean | FileList | null = target.value
-      if (target instanceof view.HTMLInputElement) {
-        if (target.type === 'checkbox' || target.type === 'radio') value = target.checked
-        else if (target.type === 'file') value = target.files
-      } else if (target instanceof view.HTMLSelectElement && target.multiple)
-        value = JSON.stringify(Array.from(target.selectedOptions, option => option.value))
-      if (event.type === 'input') inputs.set(target, value)
+      const value = editValue(target)
+      if (event.type === 'input') observedValues.current.set(target, value)
       else {
-        const previous = inputs.get(target)
-        inputs.delete(target)
+        const previous = observedValues.current.get(target)
+        observedValues.current.delete(target)
         if (previous === value) return
       }
       externalEdit(fieldName(target))
@@ -234,6 +248,7 @@ export function Form({
         onReset={event => {
           onReset?.(event)
           if (event.defaultPrevented) return
+          observedValues.current = new WeakMap()
           operation.current?.abort()
           operation.current = null
           revision.current++
@@ -250,10 +265,11 @@ export function Form({
           const form = event.currentTarget
           const submitter = (event.nativeEvent as SubmitEvent).submitter
           const data = new FormData(form, submitter)
+          const fields = controls(form)
           const nativeErrors: Record<string, string> = Object.create(null)
           let unnamedError: string | undefined
           if (!(submitter as HTMLButtonElement | null)?.formNoValidate) {
-            for (const control of controls(form)) {
+            for (const control of fields) {
               if (control.willValidate && !control.validity.valid) {
                 const name = fieldName(control)
                 if (name) nativeErrors[name] ??= control.validationMessage
@@ -269,11 +285,13 @@ export function Form({
           setErrors(next)
           if (hasErrors(next)) {
             event.preventDefault()
-            form.ownerDocument.defaultView?.requestAnimationFrame(() => focusInvalid(next))
+            formDocument(form).defaultView?.requestAnimationFrame(() => focusInvalid(next))
             return
           }
           if (!onSubmitValues) return
           event.preventDefault()
+          // A focused field can change owners after typing and commit its submitted value on blur.
+          for (const field of fields) observedValues.current.set(field, editValue(field))
           const controller = new AbortController()
           operation.current = controller
           const submittedRevision = revision.current
@@ -286,7 +304,7 @@ export function Form({
               const next = result ?? emptyErrors
               setErrors(next)
               if (hasErrors(next))
-                form.ownerDocument.defaultView?.requestAnimationFrame(() => focusInvalid(next))
+                formDocument(form).defaultView?.requestAnimationFrame(() => focusInvalid(next))
             })
             .finally(() => {
               if (operation.current !== controller) return

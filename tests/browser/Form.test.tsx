@@ -1006,6 +1006,11 @@ test('edits follow the live form owner across siblings and reassigned descendant
         {({ errors }) => <output>{errors.fields?.field}</output>}
       </Form>
       <input
+        type="hidden"
+        form="first-owner"
+        name="ownerDocument"
+      />
+      <input
         name="field"
         form="first-owner"
         data-location="sibling"
@@ -1013,7 +1018,7 @@ test('edits follow the live form owner across siblings and reassigned descendant
     </>
   )
   const [first, second] = host.querySelectorAll('form')
-  const [nested, sibling] = host.querySelectorAll('input')
+  const [nested, sibling] = host.querySelectorAll<HTMLInputElement>('[data-location]')
   const type = (input: HTMLInputElement, value: string) =>
     act(async () => {
       input.value = value
@@ -1099,4 +1104,91 @@ test('a shadow-root form observes committed edits from a sibling compound contro
   })
   expect(shadow.querySelector('output')).toBeEmptyDOMElement()
   expect(new FormData(shadow.querySelector('form')!).get('time')).toBe('11:30')
+})
+
+test('reset starts a new edit even if the next external change revisits an earlier value', async () => {
+  let finish!: (errors: FormErrors) => void
+  const result = new Promise<FormErrors>(resolve => {
+    finish = resolve
+  })
+  const { host } = await mount(
+    <>
+      <Form
+        aria-label="Owner"
+        id="reset-owner"
+        onSubmitValues={() => result}
+      >
+        {({ errors }) => <output>{errors.form}</output>}
+      </Form>
+      <input
+        form="reset-owner"
+        name="city"
+        defaultValue="Rome"
+      />
+    </>
+  )
+  const form = host.querySelector('form')!
+  const input = host.querySelector('input')!
+  await act(async () => {
+    input.value = 'Paris'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    form.reset()
+  })
+  expect(input.value).toBe('Rome')
+  await act(async () => form.requestSubmit())
+  await act(async () => {
+    input.value = 'Paris'
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    finish({ form: 'Stale response' })
+  })
+  expect(form.querySelector('output')).toBeEmptyDOMElement()
+})
+
+test('reassigning a focused field before submission preserves the new owner’s response on blur', async () => {
+  let finish!: (errors: FormErrors) => void
+  const result = new Promise<FormErrors>(resolve => {
+    finish = resolve
+  })
+  const { host } = await mount(
+    <>
+      <Form
+        id="previous-owner"
+        aria-label="Previous"
+      />
+      <Form
+        id="next-owner"
+        aria-label="Next"
+        onSubmitValues={() => result}
+      >
+        {({ errors }) => <output>{errors.form}</output>}
+      </Form>
+      <input
+        type="hidden"
+        name="ownerDocument"
+        form="next-owner"
+      />
+      <input
+        type="hidden"
+        name="elements"
+        form="next-owner"
+      />
+      <input
+        form="previous-owner"
+        name="city"
+      />
+    </>
+  )
+  const input = host.querySelector<HTMLInputElement>('input[name=city]')!
+  const form = host.querySelector<HTMLFormElement>('#next-owner')!
+  await act(async () => {
+    await userEvent.fill(input, 'Paris')
+  })
+  input.setAttribute('form', form.id)
+  await act(async () => form.requestSubmit())
+  expect(new FormData(form).get('city')).toBe('Paris')
+  await act(async () => {
+    input.blur()
+    finish({ form: 'Current response' })
+  })
+  expect(form.querySelector('output')).toHaveTextContent('Current response')
 })
