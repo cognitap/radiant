@@ -2,6 +2,7 @@ import { act } from 'react'
 import { expect, test, vi } from 'vitest'
 import { A2uiMediaProvider, A2uiSurface, type CatalogDiagnostic } from '../../src/a2ui/index.js'
 import { lucideA2uiIcons } from '../../src/a2ui/lucide.js'
+import { A2uiImage } from '../../src/a2ui/media.js'
 import {
   audioPlayerFixtureMessages,
   iconFixtureMessages,
@@ -27,13 +28,15 @@ const NON_SQUARE_URL = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100"><rect width="300" height="100" fill="#4f7cac"/></svg>'
 )}`
 
-test('renders mapped icons hidden when decorative and named when labelled', async () => {
+test('inherits mapped icons through a policy-only provider and preserves their accessible names', async () => {
   const { host } = await mount(
     <A2uiMediaProvider icons={lucideA2uiIcons}>
-      <A2uiSurface
-        surfaceId={MEDIA_SURFACE_ID}
-        messages={iconFixtureMessages}
-      />
+      <A2uiMediaProvider urlPolicy={() => false}>
+        <A2uiSurface
+          surfaceId={MEDIA_SURFACE_ID}
+          messages={iconFixtureMessages}
+        />
+      </A2uiMediaProvider>
     </A2uiMediaProvider>,
     true
   )
@@ -208,7 +211,7 @@ test('drops unsafe or policy-rejected media URLs, keeps the element, and reports
   expect(script!.hasAttribute('src')).toBe(false)
   expect(blocked!.hasAttribute('src')).toBe(false)
   // Relative URLs resolve against the document base after mount.
-  expect(relative!.getAttribute('src')).toBe('/media/a.png')
+  expect(relative!.getAttribute('src')).toBe(new URL('/media/a.png', document.baseURI).href)
   expect(relative!.getAttribute('referrerpolicy')).toBe('no-referrer')
   expect(policy).toHaveBeenCalledWith(new URL('/media/a.png', document.baseURI).href, {
     component: 'Image',
@@ -253,6 +256,60 @@ test('drops unsafe or policy-rejected media URLs, keeps the element, and reports
       kind: 'stripped'
     }
   ])
+})
+
+test('keeps the approved absolute URL and checks subsequent updates against the current base', async () => {
+  const base = document.createElement('base')
+  base.href = new URL('/gallery/', document.baseURI).href
+  document.head.prepend(base)
+  try {
+    const policy = vi.fn(() => true)
+    const picture = (url: string) => (
+      <A2uiMediaProvider urlPolicy={policy}>
+        <A2uiImage
+          url={url}
+          alt="Sample"
+        />
+      </A2uiMediaProvider>
+    )
+    const view = await mount(picture('one.png'), true)
+    const img = view.host.querySelector('img')!
+    const first = new URL('one.png', base.href).href
+    expect(img.getAttribute('src')).toBe(first)
+    base.href = new URL('/archive/', base.href).href
+    expect(img.src).toBe(first)
+    await view.render(picture('two.png'))
+    const second = new URL('two.png', base.href).href
+    expect(policy).toHaveBeenCalledWith(second, { component: 'Image', prop: 'url' })
+    expect(img.getAttribute('src')).toBe(second)
+  } finally {
+    base.remove()
+  }
+})
+
+test('nested media providers retain the host policy and can restrict media further', async () => {
+  const render = (outer: boolean, inner?: boolean) => (
+    <A2uiMediaProvider urlPolicy={() => outer}>
+      <A2uiMediaProvider
+        icons={lucideA2uiIcons}
+        urlPolicy={inner === undefined ? undefined : () => inner}
+      >
+        <A2uiImage
+          url={MEDIA_IMAGE_URL}
+          alt="Sample"
+        />
+      </A2uiMediaProvider>
+    </A2uiMediaProvider>
+  )
+  const view = await mount(render(false))
+  const img = view.host.querySelector('img')!
+  expect(img.hasAttribute('src')).toBe(false)
+  await view.render(render(false, true))
+  expect(img.hasAttribute('src')).toBe(false)
+  await view.render(render(true, false))
+  expect(img.hasAttribute('src')).toBe(false)
+  await view.render(render(true, true))
+  expect(img.getAttribute('src')).toBe(MEDIA_IMAGE_URL)
 })
 
 test('fixed-size image variants stay square and apply object-fit', async () => {

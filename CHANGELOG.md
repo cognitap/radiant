@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.11.1
+
+- A2UI media loads the absolute URL approved by all enclosing providers. Nested providers inherit the nearest icon map.
+
 ## 0.11.0
 
 - AppShell keeps the hidden skip link inside the viewport so RTL and LTR switch layouts at the same width.
