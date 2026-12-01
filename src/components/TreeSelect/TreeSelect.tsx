@@ -119,7 +119,7 @@ export function TreeSelect(props: TreeSelectProps) {
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
   const triggerRef = useComposedRefs(ref, setTrigger)
   const nativeValue = multiple ? submitted.map(item => item.value) : (submitted[0]?.value ?? '')
-  const { carrier: bridge, choose } = useSelectFormEdit(selection, nativeValue)
+  const bridge = useRef<HTMLSelectElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const restoreFocus = useRef(true)
@@ -158,6 +158,8 @@ export function TreeSelect(props: TreeSelectProps) {
     setReportedInvalid(false)
     close(false)
   })
+
+  const { choose } = useSelectFormEdit(bridge, selection, nativeValue)
 
   const treeProps: TreeProps = {
     'aria-labelledby': treeLabel,

@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { sameSelection, type Selection } from '../internal/selection.js'
 
 function acceptedSelection(requested: Selection, committed: Selection) {
@@ -15,10 +15,10 @@ function acceptedSelection(requested: Selection, committed: Selection) {
 
 /** Emit one native change after the form bridge reflects an accepted picker action. */
 export function useSelectFormEdit<T extends Selection>(
+  carrier: RefObject<HTMLSelectElement | null>,
   owner: { value: T; request(next: NoInfer<T>): void },
   submitted: Selection
 ) {
-  const carrier = useRef<HTMLSelectElement>(null)
   const pending = useRef<T | undefined>(undefined)
   const previous = useRef(submitted)
   const emitted = useRef<Event | null>(null)
@@ -45,5 +45,5 @@ export function useSelectFormEdit<T extends Selection>(
       pending.current = undefined
     })
   }
-  return { carrier, choose, emitted }
+  return { choose, emitted }
 }

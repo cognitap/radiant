@@ -166,7 +166,7 @@ export function ListBox(props: ListBoxProps) {
   const nativeValue = multiple
     ? entries.filter(item => selected(item.value)).map(item => item.value)
     : (entries.find(item => selected(item.value))?.value ?? '')
-  const { carrier: select, choose: requestEdit, emitted } = useSelectFormEdit(owner, nativeValue)
+  const select = useRef<HTMLSelectElement>(null)
   const [reportedInvalid, setReportedInvalid] = useState(false)
   const ariaInvalid =
     control['aria-invalid'] ||
@@ -185,6 +185,8 @@ export function ListBox(props: ListBoxProps) {
         isItemOpen(resetValue, option.value) || (option.value === '' && !hasSelection)
     }
   })
+
+  const { choose: requestEdit, emitted } = useSelectFormEdit(select, owner, nativeValue)
 
   function move(next: string | undefined) {
     if (next === undefined) return

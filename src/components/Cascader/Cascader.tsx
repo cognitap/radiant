@@ -116,7 +116,7 @@ export function Cascader({
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
   const triggerRef = useComposedRefs(ref, setTrigger)
   const content = useRef<HTMLDivElement>(null)
-  const { carrier: bridge, choose } = useSelectFormEdit(selection, submitted)
+  const bridge = useRef<HTMLSelectElement>(null)
   const restoreFocus = useRef(true)
   const [open, setOpen] = useState(false)
   const [reportedInvalid, setReportedInvalid] = useState(false)
@@ -176,6 +176,8 @@ export function Cascader({
     setReportedInvalid(false)
     close(false)
   })
+
+  const { choose } = useSelectFormEdit(bridge, selection, submitted)
 
   return (
     <>
