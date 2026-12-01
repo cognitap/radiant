@@ -6,7 +6,7 @@
 
 ## 0.11.1
 
-- A2UI media loads the absolute URL approved by the host and applies the policies of all enclosing media providers.
+- A2UI media loads the absolute URL approved by all enclosing providers. Nested providers inherit the nearest icon map.
 
 ## 0.11.0
 

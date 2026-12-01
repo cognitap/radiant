@@ -28,13 +28,15 @@ const NON_SQUARE_URL = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100"><rect width="300" height="100" fill="#4f7cac"/></svg>'
 )}`
 
-test('renders mapped icons hidden when decorative and named when labelled', async () => {
+test('inherits mapped icons through a policy-only provider and preserves their accessible names', async () => {
   const { host } = await mount(
     <A2uiMediaProvider icons={lucideA2uiIcons}>
-      <A2uiSurface
-        surfaceId={MEDIA_SURFACE_ID}
-        messages={iconFixtureMessages}
-      />
+      <A2uiMediaProvider urlPolicy={() => false}>
+        <A2uiSurface
+          surfaceId={MEDIA_SURFACE_ID}
+          messages={iconFixtureMessages}
+        />
+      </A2uiMediaProvider>
     </A2uiMediaProvider>,
     true
   )
