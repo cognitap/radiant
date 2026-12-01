@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.4
+
 - ListBox, TreeSelect, Cascader and Dropzone notify their form when a user changes the submitted selection.
 
 ## 0.13.3
