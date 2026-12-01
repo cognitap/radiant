@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type Ref } from 'react'
 import {
   RelationGraph,
   type RelationGraphConnectionText,
@@ -124,7 +124,15 @@ const relationGraphLabelRule: A2uiAccessibilityRule = {
   }
 }
 
-function A2uiRelationGraph({ props, context }: { props: Props; context: A2uiAdapterContext }) {
+function A2uiRelationGraph({
+  props,
+  context,
+  ref
+}: {
+  props: Props
+  context: A2uiAdapterContext
+  ref?: Ref<HTMLDivElement>
+}) {
   const { layout, nodes, edges, dropped } = readRelationGraph(props)
   const label = text(props.label)
   const labels = useA2uiLabels()
@@ -197,6 +205,7 @@ function A2uiRelationGraph({ props, context }: { props: Props; context: A2uiAdap
   if (!nodes.length) return null
   return (
     <RelationGraph
+      ref={ref}
       data-slot="a2ui-relation-graph"
       aria-label={
         label ||
@@ -213,16 +222,32 @@ function A2uiRelationGraph({ props, context }: { props: Props; context: A2uiAdap
   )
 }
 
+// Read at most one label prefix even when a generated graph supplies unusually long text.
+function summaryLabel(value: unknown): string {
+  const raw = readA2uiValue(value)
+  if (typeof raw !== 'string') return ''
+  let prefix = ''
+  let count = 0
+  for (const character of raw) {
+    if (count === 80) return prefix.trim() ? prefix.trim() + '…' : ''
+    prefix += character
+    count++
+  }
+  return prefix.trim()
+}
+
 function GraphSummary({
   props,
   context,
   nodeCount,
-  edgeCount
+  edgeCount,
+  ref
 }: {
   props: Props
   context: A2uiAdapterContext
   nodeCount: number
   edgeCount: number
+  ref?: Ref<HTMLElement>
 }) {
   const { relationGraphSummary } = useA2uiLabels()
   const report = context.reportDiagnostic
@@ -238,19 +263,22 @@ function GraphSummary({
       reason: `RelationGraph draws up to ${RELATION_GRAPH_LIMITS.nodes} nodes and ${RELATION_GRAPH_LIMITS.edges} edges.`
     })
   }, [nodeId, report, nodeCount, edgeCount])
-  const label = text(props.label)
   const sample = list(props.nodes)
     .slice(0, 5)
     .filter(isPlainRecord)
-    .map(node => text(node.label))
+    .map(node => summaryLabel(node.label))
     .filter(Boolean)
+  const caption = summaryLabel(props.label) || sample.slice(0, 3).join(', ')
+  const counts =
+    relationGraphSummary?.(nodeCount, edgeCount) ??
+    `Graph too large to draw (${nodeCount} nodes, ${edgeCount} edges).`
   return (
-    <figure data-slot="a2ui-relation-graph-summary">
-      {label && <figcaption>{label}</figcaption>}
-      <p>
-        {relationGraphSummary?.(nodeCount, edgeCount) ??
-          `Graph too large to draw (${nodeCount} nodes, ${edgeCount} edges).`}
-      </p>
+    <figure
+      ref={ref}
+      data-slot="a2ui-relation-graph-summary"
+    >
+      <figcaption>{caption || counts}</figcaption>
+      {caption && <p>{counts}</p>}
       {sample.length > 0 && (
         <ul>
           {sample.map((name, index) => (

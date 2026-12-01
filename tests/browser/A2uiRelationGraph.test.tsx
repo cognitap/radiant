@@ -1,3 +1,4 @@
+import { act } from 'react'
 import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 import {
@@ -156,6 +157,77 @@ test.each([
     expect(host.querySelector('figure')).toBeNull()
     expect(diagnostics.filter(d => d.component === 'RelationGraph')).toEqual([])
   }
+})
+
+test('a summary abbreviates generated names and derives a caption when the label is blank', async () => {
+  const fullName = '🌱'.repeat(90)
+  const nodes = Array.from({ length: 65 }, (_, i) => ({
+    id: String(i),
+    label: i ? 'Seed' : fullName
+  }))
+  const view = await render(graph({ label: ' ', nodes, layout: 'tree' }))
+  const abbreviated = '🌱'.repeat(80) + '…'
+  await expect
+    .element(page.getByRole('figure', { name: abbreviated + ', Seed, Seed' }))
+    .toBeVisible()
+  expect(view.host.querySelector('li')?.textContent).toBe(abbreviated)
+  await view.render(
+    <A2uiSurface
+      surfaceId={RELATION_GRAPH_SURFACE_ID}
+      messages={graph({ label: fullName, nodes, layout: 'tree' })}
+    />
+  )
+  await expect.element(page.getByRole('figure', { name: abbreviated })).toBeVisible()
+})
+
+test('focus follows a graph moved after a streamed summary becomes a diagram', async () => {
+  const surfaceId = RELATION_GRAPH_SURFACE_ID
+  const chart = (length: number) => ({
+    id: 'chart',
+    component: 'RelationGraph',
+    label: 'Queue',
+    layout: 'tree',
+    nodes: Array.from({ length }, (_, i) => ({ id: String(i), label: `Build ${i + 1}` }))
+  })
+  const messages: A2uiMessage[] = [
+    {
+      version: A2UI_PROTOCOL_VERSION,
+      createSurface: {
+        surfaceId,
+        catalogId: RADIANT_A2UI_EXTENSION_CATALOG_ID,
+        components: [
+          { id: 'root', component: 'Column', children: ['left', 'right', 'other'] },
+          { id: 'left', component: 'Column', children: ['chart'] },
+          { id: 'right', component: 'Column', children: [] },
+          { id: 'other', component: 'TextField', label: 'Notes', value: '' },
+          chart(65)
+        ]
+      }
+    }
+  ]
+  const surface = () => (
+    <A2uiSurface
+      surfaceId={surfaceId}
+      messages={[...messages]}
+    />
+  )
+  const view = await mount(surface())
+  await expect.element(page.getByRole('figure', { name: 'Queue' })).toBeVisible()
+  const update = async (components: Record<string, unknown>[]) => {
+    messages.push({ version: A2UI_PROTOCOL_VERSION, updateComponents: { surfaceId, components } })
+    await view.render(surface())
+  }
+  await update([chart(2)])
+  const second = () => view.host.querySelector<HTMLElement>('[aria-label="Build 2"]')!
+  const original = second()
+  await act(async () => original.focus())
+  expect(document.activeElement).toBe(original)
+  await update([
+    { id: 'left', component: 'Column', children: [] },
+    { id: 'right', component: 'Column', children: ['chart'] }
+  ])
+  expect(second()).not.toBe(original)
+  expect(document.activeElement).toBe(second())
 })
 
 test('the RelationGraph label rule accepts a bound label and flags a missing one', () => {
