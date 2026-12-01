@@ -32,16 +32,40 @@ const listRadiusClass =
   '[--_rad-tabs-list-radius:var(--rad-tabs-list-radius,min(var(--rad-control-radius,0.5rem),calc(var(--rad-tabs-trigger-height,var(--_rad-control-height,2.5rem))_/_2_+_var(--rad-tabs-list-padding,0.25rem)_+_var(--rad-control-track-border-width,0px))))]'
 const cornerShapeClass =
   '[corner-shape:var(--rad-tabs-corner-shape,var(--rad-control-corner-shape,round))]'
-// Triggers sit inside the list's padding and track border, so their corners are concentric with it.
-const listClass = [
+// The wrapper draws the track. Triggers sit inside the list's padding and track border, so their
+// corners are concentric with it.
+const trackClass = [
+  '[--_rad-tabs-list-room:0.75rem] forced-colors:[--_rad-tabs-list-room:0px]',
   listRadiusClass,
   cornerShapeClass,
-  '[--_rad-tabs-trigger-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-tabs-list-padding,0.25rem)-var(--rad-control-track-border-width,0px)))] inline-flex min-w-0 max-w-full gap-[var(--rad-tabs-list-gap,0.25rem)] rounded-[var(--_rad-tabs-list-radius)] bg-[var(--rad-tabs-list-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))] [border:var(--rad-control-track-border-width,0px)_var(--rad-control-border-style,solid)_var(--rad-color-border,oklch(0.885_0.005_286))] [box-shadow:var(--rad-control-track-shadow,none)] p-[var(--rad-tabs-list-padding,0.25rem)] data-[orientation=horizontal]:flex-row data-[orientation=horizontal]:overflow-x-auto data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
+  '[--_rad-tabs-trigger-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-tabs-list-padding,0.25rem)-var(--rad-control-track-border-width,0px)))] inline-grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] rounded-[var(--_rad-tabs-list-radius)] bg-[var(--rad-tabs-list-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))] [border:var(--rad-control-track-border-width,0px)_var(--rad-control-border-style,solid)_var(--rad-color-border,oklch(0.885_0.005_286))] [box-shadow:var(--rad-control-track-shadow,none)]'
+].join(' ')
+// The scroller reaches a fixed room past the track on every side, so a trigger can paint outside
+// itself (a focus ring, a motion layer's stretch) before the scroll container clips it. The room
+// ignores the pointer, so it never covers neighbouring controls.
+const listClass = [
+  'not-forced-colors:not-data-dragging:pointer-events-none not-forced-colors:[&>:not([data-slot~=tabs-indicator])]:pointer-events-auto',
+  'inline-flex min-w-0 gap-[var(--rad-tabs-list-gap,0.25rem)] m-[calc(-1*(var(--_rad-tabs-list-room)))] p-[calc(var(--rad-tabs-list-padding,0.25rem)+(var(--_rad-tabs-list-room)))] data-[orientation=horizontal]:flex-row data-[orientation=horizontal]:overflow-x-auto data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
   '[--_rad-tabs-indicator-background:initial] [--_rad-tabs-indicator-border:initial] [--_rad-tabs-indicator-shadow:initial]',
   'not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-background:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-border:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-shadow:none]'
 ].join(' ')
+// Tabs scrolled past an end stop at the track's inner edge and corners, as the scroll container's
+// own clip did before the room existed. Only an overflowing side is masked; the block room stays.
+const overflowMaskClass = [
+  '[--_rad-tabs-mask-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-control-track-border-width,0px)))]',
+  '[--_rad-tabs-mask-start:0px] [--_rad-tabs-mask-end:0px] [--_rad-tabs-mask-start-radius:0px] [--_rad-tabs-mask-end-radius:0px]',
+  'data-overflow-start:[--_rad-tabs-mask-start:var(--_rad-tabs-list-room)] data-overflow-start:[--_rad-tabs-mask-start-radius:var(--_rad-tabs-mask-radius)] data-overflow-end:[--_rad-tabs-mask-end:var(--_rad-tabs-list-room)] data-overflow-end:[--_rad-tabs-mask-end-radius:var(--_rad-tabs-mask-radius)]',
+  '[--_rad-tabs-mask-left:var(--_rad-tabs-mask-start)] [--_rad-tabs-mask-left-radius:var(--_rad-tabs-mask-start-radius)] [--_rad-tabs-mask-right:var(--_rad-tabs-mask-end)] [--_rad-tabs-mask-right-radius:var(--_rad-tabs-mask-end-radius)]',
+  'rtl:[--_rad-tabs-mask-left:var(--_rad-tabs-mask-end)] rtl:[--_rad-tabs-mask-left-radius:var(--_rad-tabs-mask-end-radius)] rtl:[--_rad-tabs-mask-right:var(--_rad-tabs-mask-start)] rtl:[--_rad-tabs-mask-right-radius:var(--_rad-tabs-mask-start-radius)]',
+  // Layers: the band between the corner columns, each corner column's straight edge and block room,
+  // and its two curved corners.
+  'data-overflowing:[mask-image:linear-gradient(#000,#000),linear-gradient(#000_var(--_rad-tabs-list-room),transparent_var(--_rad-tabs-list-room),transparent_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-left-radius))),#000_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-left-radius))),#000_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-left-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-left-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))),#000_calc(100%-(var(--_rad-tabs-list-room)))),radial-gradient(circle_at_100%_100%,#000_70.71%,transparent_70.71%),radial-gradient(circle_at_100%_0%,#000_70.71%,transparent_70.71%),linear-gradient(#000_var(--_rad-tabs-list-room),transparent_var(--_rad-tabs-list-room),transparent_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-right-radius))),#000_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-right-radius))),#000_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-right-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-right-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))),#000_calc(100%-(var(--_rad-tabs-list-room)))),radial-gradient(circle_at_0%_100%,#000_70.71%,transparent_70.71%),radial-gradient(circle_at_0%_0%,#000_70.71%,transparent_70.71%)]',
+  'data-overflowing:[mask-size:calc(100%-(var(--_rad-tabs-mask-left))-(var(--_rad-tabs-mask-left-radius))-(var(--_rad-tabs-mask-right))-(var(--_rad-tabs-mask-right-radius)))_100%,var(--_rad-tabs-mask-left-radius)_100%,var(--_rad-tabs-mask-left-radius)_var(--_rad-tabs-mask-left-radius),var(--_rad-tabs-mask-left-radius)_var(--_rad-tabs-mask-left-radius),var(--_rad-tabs-mask-right-radius)_100%,var(--_rad-tabs-mask-right-radius)_var(--_rad-tabs-mask-right-radius),var(--_rad-tabs-mask-right-radius)_var(--_rad-tabs-mask-right-radius)]',
+  'data-overflowing:[mask-position:left_calc(var(--_rad-tabs-mask-left)+(var(--_rad-tabs-mask-left-radius)))_top_0,left_var(--_rad-tabs-mask-left)_top_0,left_var(--_rad-tabs-mask-left)_top_var(--_rad-tabs-list-room),left_var(--_rad-tabs-mask-left)_bottom_var(--_rad-tabs-list-room),right_var(--_rad-tabs-mask-right)_top_0,right_var(--_rad-tabs-mask-right)_top_var(--_rad-tabs-list-room),right_var(--_rad-tabs-mask-right)_bottom_var(--_rad-tabs-list-room)]',
+  'data-overflowing:[mask-repeat:no-repeat]'
+].join(' ')
 const overflowClass =
-  'data-[orientation=horizontal]:[scroll-padding-inline:var(--rad-tabs-list-padding,0.25rem)] not-forced-colors:data-overflowing:[scrollbar-width:none] not-forced-colors:data-overflowing:[&::-webkit-scrollbar]:hidden data-overflowing:not-data-dragging:cursor-grab data-dragging:cursor-grabbing data-dragging:[&_[role=tab]:enabled]:cursor-grabbing data-dragging:select-none'
+  'data-[orientation=horizontal]:[scroll-padding-inline:calc(var(--rad-tabs-list-padding,0.25rem)+(var(--_rad-tabs-list-room)))] not-forced-colors:data-overflowing:[scrollbar-width:none] not-forced-colors:data-overflowing:[&::-webkit-scrollbar]:hidden data-overflowing:not-data-dragging:cursor-grab data-dragging:cursor-grabbing data-dragging:[&_[role=tab]:enabled]:cursor-grabbing data-dragging:select-none'
 const indicatorClass = [
   'pointer-events-none absolute top-0 left-0 z-0 box-border forced-colors:hidden',
   '[translate:var(--_rad-indicator-x,var(--_rad-indicator-target-x,0px))_var(--_rad-indicator-y,var(--_rad-indicator-target-y,0px))] [width:var(--_rad-indicator-width,var(--_rad-indicator-target-width,0px))] [height:var(--_rad-indicator-height,var(--_rad-indicator-target-height,0px))]',
@@ -101,10 +125,13 @@ export type TabsProps = Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' 
   }
 export type TabsListProps = Omit<
   ComponentProps<'div'>,
-  'role' | 'aria-orientation' | 'tabIndex' | 'style'
+  'role' | 'aria-orientation' | 'tabIndex' | 'className' | 'style'
 > & {
   /** Drag the selected tab along the list to choose another tab. */
   dragToSelect?: boolean
+  /** Styles and sizes the track that wraps the `role="tablist"` element. */
+  className?: string
+  /** Styles the track; theme variables set here reach the triggers. */
   style?: ThemeStyle
   'data-slot'?: string
 }
@@ -305,6 +332,7 @@ type Gesture = { id: number; x: number; y: number; moved: boolean } & (
 export function TabsList({
   ref,
   className,
+  style,
   children,
   dragToSelect: drag = false,
   onFocus,
@@ -441,27 +469,22 @@ export function TabsList({
   return (
     <TabsListContext.Provider value={dragToSelect}>
       <div
-        {...props}
-        ref={hostRef}
-        role="tablist"
-        tabIndex={undefined}
-        aria-orientation={tabs.orientation}
-        className={cn(
-          listClass,
-          overflowClass,
-          scrollbarClass,
-          dragToSelect && 'relative isolate',
-          className
-        )}
-        data-slot={joinIds('tabs-list', props['data-slot'])}
+        className={cn(trackClass, className)}
+        style={style}
+        hidden={props.hidden}
+        data-slot="tabs-list-track"
         data-orientation={tabs.orientation}
         onPointerDown={event => {
-          onPointerDown?.(event)
           if (!event.isPrimary || event.button !== 0 || gesture.current) return
           suppressClick.current = false
-          const list = event.currentTarget
+          const list = listRef.current
           const target = event.target as Element
-          if (event.defaultPrevented || target.closest('[role=tablist]') !== list) return
+          if (
+            !list ||
+            event.defaultPrevented ||
+            (target !== event.currentTarget && target.closest('[role=tablist]') !== list)
+          )
+            return
           const start = {
             id: event.pointerId,
             x: event.clientX,
@@ -481,13 +504,13 @@ export function TabsList({
           }
         }}
         onPointerMove={event => {
-          onPointerMove?.(event)
           const active = gesture.current
           if (!active || active.id !== event.pointerId || event.defaultPrevented) return
           const dx = event.clientX - active.x
           const dy = event.clientY - active.y
           const delta = horizontal ? dx : dy
-          const list = event.currentTarget
+          const list = listRef.current
+          if (!list) return
           if (!active.moved) {
             const cross = horizontal ? dy : dx
             if (
@@ -499,10 +522,11 @@ export function TabsList({
               return
             }
             if (Math.abs(delta) < 5) return
+            // The list takes the pointer back while dragging, so it can hold the capture.
+            list.setAttribute('data-dragging', '')
             list.setPointerCapture(event.pointerId)
             active.moved = true
             suppressClick.current = true
-            list.setAttribute('data-dragging', '')
           }
           event.preventDefault()
           if (active.kind === 'scroll') list.scrollLeft = active.left - delta
@@ -512,9 +536,9 @@ export function TabsList({
           }
         }}
         onPointerUp={event => {
-          onPointerUp?.(event)
-          const list = event.currentTarget
+          const list = listRef.current
           const active = gesture.current
+          if (!list) return
           try {
             if (
               event.defaultPrevented ||
@@ -542,102 +566,123 @@ export function TabsList({
           }
         }}
         onPointerCancel={event => {
-          onPointerCancel?.(event)
-          finishDrag(event.currentTarget, event.pointerId)
+          if (listRef.current) finishDrag(listRef.current, event.pointerId)
         }}
         onPointerLeave={event => {
-          onPointerLeave?.(event)
-          if (!gesture.current?.moved) finishDrag(event.currentTarget, event.pointerId)
+          if (listRef.current && !gesture.current?.moved)
+            finishDrag(listRef.current, event.pointerId)
         }}
         onLostPointerCapture={event => {
-          onLostPointerCapture?.(event)
-          if (event.target === event.currentTarget) finishDrag(event.currentTarget, event.pointerId)
+          if (listRef.current && event.target === listRef.current)
+            finishDrag(listRef.current, event.pointerId)
         }}
         onClickCapture={event => {
           if (suppressClick.current && event.detail > 0) {
             suppressClick.current = false
             event.preventDefault()
             event.stopPropagation()
-            return
           }
-          onClickCapture?.(event)
         }}
-        onFocus={event => {
-          onFocus?.(event)
-          const list = event.currentTarget
-          syncTabStops(list, tabs.value)
-          const tab = (event.target as Element).closest<HTMLElement>('[role=tab]')
-          if (
-            horizontal &&
-            !gesture.current &&
-            !keyboardMoves.has(list) &&
-            tab?.closest('[role=tablist]') === list
-          )
-            revealTab(list, tab, false)
-        }}
-        onBlur={event => {
-          onBlur?.(event)
-          if (!event.currentTarget.contains(event.relatedTarget))
-            syncTabStops(event.currentTarget, tabs.value, false)
-        }}
-        onKeyDown={composeAction(
-          onKeyDown,
-          event => {
-            if (event.altKey || event.ctrlKey || event.metaKey) return
-            const list = event.currentTarget
-            const current = (event.target as Element).closest('[role=tab]')
-            const items = enabledTriggers(list)
-            const index = items.findIndex(tab => tab === current)
-            if (index < 0) return
-            const rtl = list.ownerDocument.defaultView?.getComputedStyle(list).direction === 'rtl'
-            let next: number
-            if (event.key === 'Home') next = 0
-            else if (event.key === 'End') next = items.length - 1
-            else {
-              const forward =
-                tabs.orientation === 'vertical' ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight'
-              const backward =
-                tabs.orientation === 'vertical' ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft'
-              if (event.key !== forward && event.key !== backward) return
-              next = index + (event.key === forward ? 1 : -1)
-              next = tabs.loop
-                ? (next + items.length) % items.length
-                : Math.max(0, Math.min(items.length - 1, next))
-            }
-            event.preventDefault()
-            const target = items[next]
-            if (!target) return
-            if (!horizontal) {
-              target.focus()
-              return
-            }
-            keyboardMoves.add(list)
-            try {
-              target.focus({ preventScroll: true })
-            } finally {
-              keyboardMoves.delete(list)
-            }
-            revealTab(list, target, true)
-          },
-          () => tabs.disabled
-        )}
       >
-        {props.dangerouslySetInnerHTML == null ? (
-          <>
-            {dragToSelect && (
-              <span
-                ref={indicatorRef}
-                aria-hidden="true"
-                data-slot="tabs-indicator"
-                hidden
-                className={indicatorClass}
-              />
-            )}
-            {children}
-          </>
-        ) : (
-          children
-        )}
+        <div
+          {...props}
+          ref={hostRef}
+          role="tablist"
+          tabIndex={undefined}
+          aria-orientation={tabs.orientation}
+          className={cn(
+            listClass,
+            overflowClass,
+            overflowMaskClass,
+            scrollbarClass,
+            dragToSelect && 'relative isolate'
+          )}
+          data-slot={joinIds('tabs-list', props['data-slot'])}
+          data-orientation={tabs.orientation}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          onPointerLeave={onPointerLeave}
+          onLostPointerCapture={onLostPointerCapture}
+          onClickCapture={onClickCapture}
+          onFocus={event => {
+            onFocus?.(event)
+            const list = event.currentTarget
+            syncTabStops(list, tabs.value)
+            const tab = (event.target as Element).closest<HTMLElement>('[role=tab]')
+            if (
+              horizontal &&
+              !gesture.current &&
+              !keyboardMoves.has(list) &&
+              tab?.closest('[role=tablist]') === list
+            )
+              revealTab(list, tab, false)
+          }}
+          onBlur={event => {
+            onBlur?.(event)
+            if (!event.currentTarget.contains(event.relatedTarget))
+              syncTabStops(event.currentTarget, tabs.value, false)
+          }}
+          onKeyDown={composeAction(
+            onKeyDown,
+            event => {
+              if (event.altKey || event.ctrlKey || event.metaKey) return
+              const list = event.currentTarget
+              const current = (event.target as Element).closest('[role=tab]')
+              const items = enabledTriggers(list)
+              const index = items.findIndex(tab => tab === current)
+              if (index < 0) return
+              const rtl = list.ownerDocument.defaultView?.getComputedStyle(list).direction === 'rtl'
+              let next: number
+              if (event.key === 'Home') next = 0
+              else if (event.key === 'End') next = items.length - 1
+              else {
+                const forward =
+                  tabs.orientation === 'vertical' ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight'
+                const backward =
+                  tabs.orientation === 'vertical' ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft'
+                if (event.key !== forward && event.key !== backward) return
+                next = index + (event.key === forward ? 1 : -1)
+                next = tabs.loop
+                  ? (next + items.length) % items.length
+                  : Math.max(0, Math.min(items.length - 1, next))
+              }
+              event.preventDefault()
+              const target = items[next]
+              if (!target) return
+              if (!horizontal) {
+                target.focus()
+                return
+              }
+              keyboardMoves.add(list)
+              try {
+                target.focus({ preventScroll: true })
+              } finally {
+                keyboardMoves.delete(list)
+              }
+              revealTab(list, target, true)
+            },
+            () => tabs.disabled
+          )}
+        >
+          {props.dangerouslySetInnerHTML == null ? (
+            <>
+              {dragToSelect && (
+                <span
+                  ref={indicatorRef}
+                  aria-hidden="true"
+                  data-slot="tabs-indicator"
+                  hidden
+                  className={indicatorClass}
+                />
+              )}
+              {children}
+            </>
+          ) : (
+            children
+          )}
+        </div>
       </div>
     </TabsListContext.Provider>
   )

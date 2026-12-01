@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- TabsList draws its track on a wrapper and lets triggers paint up to 0.75rem past the track without clipping; tabs scrolled past an end still stop at the track's edge. `className` and `style` now go to the track, `ref` and native props stay on the `role="tablist"` element.
+
 ## 0.11.2
 
 - Catalog action snapshots, A2UI surface metadata and drag layouts preserve caller-defined keys such as `__proto__` in serialized values.

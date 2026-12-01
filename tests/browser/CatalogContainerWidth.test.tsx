@@ -427,11 +427,24 @@ function findLeaks(frame: HTMLElement) {
   const leaks: string[] = []
   const describe = (element: Element) =>
     `${element.tagName.toLowerCase()}[data-slot="${element.getAttribute('data-slot') ?? ''}"]`
-  if (surfaceElement.scrollWidth > surfaceElement.clientWidth)
+  // A tab list's scroller reaches past its track on purpose, as paint room for its triggers, and
+  // that room adds scroll width to the boxes around it when the track ends at their edge.
+  const room = (element: Element) =>
+    Math.max(
+      0,
+      ...Array.from(
+        element.querySelectorAll('[data-slot~="tabs-list"]'),
+        list =>
+          list.getBoundingClientRect().right - list.parentElement!.getBoundingClientRect().right
+      )
+    )
+  if (surfaceElement.scrollWidth > surfaceElement.clientWidth + Math.ceil(room(surfaceElement)))
     leaks.push(`surface scrolls ${surfaceElement.scrollWidth} > ${surfaceElement.clientWidth}`)
   const visit = (element: Element) => {
     if (outsideFlow(element)) return
-    const rect = element.getBoundingClientRect()
+    const rect = (
+      element.matches('[data-slot~="tabs-list"]') ? element.parentElement! : element
+    ).getBoundingClientRect()
     // Overflow on the start side, such as end-justified content wider than its box, does not
     // add scroll width, so each box must also sit inside its parent.
     const parent = element.parentElement!.getBoundingClientRect()
@@ -445,7 +458,10 @@ function findLeaks(frame: HTMLElement) {
       const contained = containment(element)
       if (contained === 'leak') leaks.push(`${describe(element)} hides overflowing content`)
       if (contained) return
-      if (element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 0)
+      if (
+        element.scrollWidth > element.clientWidth + 1 + Math.ceil(room(element)) &&
+        element.clientWidth > 0
+      )
         leaks.push(`${describe(element)} overflows ${element.scrollWidth} > ${element.clientWidth}`)
     }
     for (const child of element.children) visit(child)
