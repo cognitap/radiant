@@ -1192,3 +1192,46 @@ test('reassigning a focused field before submission preserves the new owner’s 
   })
   expect(form.querySelector('output')).toHaveTextContent('Current response')
 })
+
+test('returning an external controlled picker to a previously submitted choice clears its error', async () => {
+  function Preferences() {
+    const [value, setValue] = useState<string | null>('a')
+    return (
+      <>
+        <Form
+          id="preference-owner"
+          aria-label="Preferences"
+          onSubmitValues={() => ({ fields: { key: 'Choose again' } })}
+        >
+          {({ errors }) => <output>{errors.fields?.key}</output>}
+        </Form>
+        <ListBox
+          name="key"
+          form="preference-owner"
+          aria-label="Preference"
+          items={[
+            { value: 'a', label: 'A' },
+            { value: 'b', label: 'B' }
+          ]}
+          value={value}
+          onValueChange={setValue}
+        />
+        <button
+          type="button"
+          onClick={() => setValue('b')}
+        >
+          Load B
+        </button>
+      </>
+    )
+  }
+  const { host } = await mount(<Preferences />)
+  const form = host.querySelector('form')!
+  await act(async () => form.requestSubmit())
+  expect(form.querySelector('output')).toHaveTextContent('Choose again')
+  await click(host.querySelector('button')!)
+  expect(new FormData(form).get('key')).toBe('b')
+  await click(host.querySelector<HTMLElement>('[role=option]')!)
+  expect(new FormData(form).get('key')).toBe('a')
+  expect(form.querySelector('output')).toBeEmptyDOMElement()
+})

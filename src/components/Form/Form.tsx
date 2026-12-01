@@ -291,7 +291,14 @@ export function Form({
           if (!onSubmitValues) return
           event.preventDefault()
           // A focused field can change owners after typing and commit its submitted value on blur.
-          for (const field of fields) observedValues.current.set(field, editValue(field))
+          const focusedEditor = fields.find(
+            field =>
+              field.matches(':focus') &&
+              /^(text|textarea|search|email|url|tel|password|number|date|datetime-local|time|month|week)$/.test(
+                field.type
+              )
+          )
+          if (focusedEditor) observedValues.current.set(focusedEditor, editValue(focusedEditor))
           const controller = new AbortController()
           operation.current = controller
           const submittedRevision = revision.current
