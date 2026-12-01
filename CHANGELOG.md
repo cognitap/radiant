@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Matrix keeps region corners close to the surrounding cells and shows one seat picker in Storybook.
+
 ## 0.10.0
 
 - RegionStage uses themed panel corners and shows selection, zoom, and a pin callout in one floor-plan story.

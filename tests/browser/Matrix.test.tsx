@@ -225,6 +225,7 @@ test('multiple selection keeps an array and a controlled Matrix can decline', as
 test('a region spans its cells, shows its label and describes every cell inside it', async () => {
   const { host, render } = await mount(
     <Seats
+      style={{ '--rad-control-radius': '9999px', '--rad-matrix-cell-size': '44px' }}
       region={
         <MatrixRegion
           row={2}
@@ -240,6 +241,7 @@ test('a region spans its cells, shows its label and describes every cell inside 
   const region = host.querySelector<HTMLElement>('[data-slot~="matrix-region"]')!
   expect(region.getAttribute('aria-hidden')).toBe('true')
   expect(region.textContent).toBe('Reserved')
+  expect(getComputedStyle(region).borderRadius).toBe('22px')
   const area = box(region),
     first = box(cell(host, 'B2')),
     last = box(cell(host, 'C4'))
@@ -258,6 +260,7 @@ test('a region spans its cells, shows its label and describes every cell inside 
   await render(
     <Seats
       regionFirst
+      style={{ '--rad-matrix-radius': '12px' }}
       region={
         <MatrixRegion
           row={2}
@@ -268,7 +271,9 @@ test('a region spans its cells, shows its label and describes every cell inside 
       }
     />
   )
-  const front = box(host.querySelector('[data-slot~="matrix-region"]')!)
+  const frontRegion = host.querySelector<HTMLElement>('[data-slot~="matrix-region"]')!
+  expect(getComputedStyle(frontRegion).borderRadius).toBe('12px')
+  const front = box(frontRegion)
   expect(front.top).toBeCloseTo(box(cell(host, 'B3')).top, 0)
   expect(front.left).toBeCloseTo(box(cell(host, 'B3')).left, 0)
   expect(front.right).toBeCloseTo(box(cell(host, 'B4')).right, 0)

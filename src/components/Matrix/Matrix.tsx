@@ -623,7 +623,7 @@ export function MatrixRegion({
       data-slot={joinIds('matrix-region', props['data-slot'])}
       data-series={series}
       className={cn(
-        'pointer-events-none absolute inset-0 z-10 box-border rounded-[var(--rad-matrix-radius,var(--rad-control-radius,0.5rem))] [corner-shape:var(--rad-control-corner-shape,round)] border-[length:var(--rad-matrix-region-border-width,2px)] border-solid border-[color:var(--_matrix-solid,var(--rad-color-foreground,oklch(0.21_0.006_286)))] forced-colors:border-[CanvasText]',
+        'pointer-events-none absolute inset-0 z-10 box-border rounded-[var(--rad-matrix-radius,min(var(--rad-control-radius,0.5rem),calc(var(--rad-matrix-cell-size,2.75rem)_/_2)))] [corner-shape:var(--rad-control-corner-shape,round)] border-[length:var(--rad-matrix-region-border-width,2px)] border-solid border-[color:var(--_matrix-solid,var(--rad-color-foreground,oklch(0.21_0.006_286)))] forced-colors:border-[CanvasText]',
         seriesClass('MatrixRegion', series),
         className
       )}
