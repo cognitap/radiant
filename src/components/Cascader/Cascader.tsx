@@ -90,11 +90,13 @@ export function Cascader({
     committed && (committed.disabled || isCascaderBranch(committed)) ? '' : (selection.value ?? '')
   const [openBranches, setOpenBranches] = useState<string[]>([])
   const [cursor, setCursor] = useState<Cursor>({ column: 0 })
-  // An ancestor may need to reload before the deepest open branch exists again.
-  const survivingBranch = openBranches
-    .map(key => model.byValue.get(key))
-    .find(node => node !== undefined)
-  const trail = treePath(survivingBranch).filter(node => !node.disabled && isCascaderBranch(node))
+  const trail: TreeNode[] = []
+  for (const key of openBranches) {
+    const node = model.byValue.get(key)
+    if (!node || node.parent !== (trail.at(-1) ?? null) || node.disabled || !isCascaderBranch(node))
+      break
+    trail.push(node)
+  }
   const lastBranch = trail.at(-1)
   const depth = Math.min(cursor.column, trail.length)
 
@@ -122,7 +124,8 @@ export function Cascader({
   const invalid = control['aria-invalid'] || (reportedInvalid && !submitted) || undefined
 
   useEffect(() => {
-    if (shown && lastBranch && !lastBranch.load) load(lastBranch)
+    if (shown && lastBranch && (!lastBranch.load || lastBranch.load.status === 'loading'))
+      load(lastBranch)
   }, [shown, lastBranch, load])
 
   function close(restore = true) {
@@ -130,14 +133,14 @@ export function Cascader({
     setOpen(false)
   }
 
+  function openBranch(node: TreeNode | undefined) {
+    setOpenBranches(treePath(node).map(ancestor => ancestor.value))
+  }
+
   function show() {
     if (control.disabled || trigger?.matches(':disabled')) return
     const parent = committed?.disabled ? null : committed?.parent
-    setOpenBranches(
-      treePath(parent ?? undefined)
-        .reverse()
-        .map(node => node.value)
-    )
+    openBranch(parent ?? undefined)
     setCursor({ column: parent?.level ?? 0, value: committed?.value })
     restoreFocus.current = true
     setOpen(true)
@@ -145,11 +148,7 @@ export function Cascader({
 
   function navigateInto(node: TreeNode, column: number) {
     if (isCascaderBranch(node)) {
-      setOpenBranches(
-        treePath(node)
-          .reverse()
-          .map(parent => parent.value)
-      )
+      openBranch(node)
       setCursor({ column: column + 1 })
     } else {
       selection.request(node.value)

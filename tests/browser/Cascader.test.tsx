@@ -355,3 +355,33 @@ test('an open descendant reloads from its new parent source without navigating a
   expect(newCountry).toHaveBeenCalledOnce()
   expect(newRegion).toHaveBeenCalledOnce()
 })
+
+test('a former descendant reused at the root cannot redirect a pending branch refresh', async () => {
+  const previous = vi
+    .fn()
+    .mockResolvedValue([
+      { value: 'region', label: 'Region', children: [{ value: 'old', label: 'Old city' }] }
+    ])
+  const current = vi.fn().mockResolvedValue([{ value: 'new', label: 'New city' }])
+  const pickerView = (loadChildren: typeof previous, extra: boolean) => (
+    <Cascader
+      aria-label="Destination"
+      items={[
+        { value: 'country', label: 'Country', loadChildren },
+        ...(extra ? [{ value: 'region', label: 'Independent region' }] : [])
+      ]}
+    />
+  )
+  const view = await mount(pickerView(previous, false))
+  const { trigger, option, columns } = picker(view.host)
+  await click(trigger)
+  await click(option('country'))
+  await click(option('region'))
+  expect(option('old')).not.toBeNull()
+  await view.render(pickerView(current, true))
+  await expect.poll(() => option('new')).not.toBeNull()
+  expect(columns()).toHaveLength(2)
+  expect(columns()[0]).toContainElement(option('region'))
+  expect(columns()[1]).toContainElement(option('new'))
+  expect(current).toHaveBeenCalledOnce()
+})
