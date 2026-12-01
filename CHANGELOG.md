@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.10.8
+
 - Small charts fit narrow containers and dense charts retain horizontal scrolling. Hover and focus targets stay centered on the plotted marks.
 - Charts Storybook uses one dataset to show line, bar, area, and pie views.
 - Charts open their data table in a single themed disclosure. Standalone chart data tables use the shared table frame.
