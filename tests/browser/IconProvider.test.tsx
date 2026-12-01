@@ -18,6 +18,7 @@ import {
   CommandClose,
   CommandContent,
   CommandTitle,
+  DataTable,
   DatePicker,
   Dialog,
   DialogClose,
@@ -37,11 +38,12 @@ import {
   SortableList,
   SortableListItem,
   Spinner,
+  Stepper,
   ThemeScope,
   type IconName,
   type IconSet
 } from '../../src/index.js'
-import { mount, pause } from './familyHarness.js'
+import { click, mount, pause } from './familyHarness.js'
 
 const probe = (name: IconName) =>
   function Probe(props: { className?: string; 'aria-hidden'?: true }) {
@@ -181,6 +183,53 @@ test('every listed component draws the supplied icon, hidden and in its control 
     expect(glyph.width).toBeCloseTo(spinner.getBoundingClientRect().width, 0)
     host.remove()
   }
+})
+
+test('DataTable sort states and completed Stepper steps use the supplied marks', async () => {
+  const { host } = await mount(
+    <IconProvider
+      icons={{
+        chevronDown: probe('chevronDown'),
+        chevronUp: probe('chevronUp'),
+        check: probe('check')
+      }}
+    >
+      <DataTable
+        caption="Invoices"
+        columns={[
+          {
+            id: 'total',
+            header: 'Total',
+            cell: row => row.total,
+            compare: (a, b) => a.total - b.total
+          }
+        ]}
+        rows={[
+          { id: 'a', total: 3 },
+          { id: 'b', total: 2 }
+        ]}
+        getRowId={row => row.id}
+      />
+      <Stepper
+        aria-label="Project setup"
+        defaultValue="review"
+        steps={[
+          { value: 'draft', label: 'Draft' },
+          { value: 'review', label: 'Review' }
+        ]}
+      />
+    </IconProvider>,
+    true
+  )
+  const sort = host.querySelector<HTMLButtonElement>('thead button')!
+  const sortMarks = () => [...sort.querySelectorAll('svg')].map(mark => mark.dataset.icon)
+  expect(sort).toHaveAccessibleName('Total')
+  expect(sortMarks()).toEqual(['chevronUp', 'chevronDown'])
+  await click(sort)
+  expect(sortMarks()).toEqual(['chevronUp'])
+  await click(sort)
+  expect(sortMarks()).toEqual(['chevronDown'])
+  expect(host.querySelector('nav [data-icon="check"]')).toBeTruthy()
 })
 
 test('supplied icons scale with the control size', async () => {
