@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.10.3
+
 - Stage follows themed panel corners, including the exposed edge of a docked view.
 - Stage Storybook uses a workshop-notes demo to show expansion, editing, and scrolling.
 
