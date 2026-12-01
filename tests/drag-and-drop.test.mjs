@@ -90,7 +90,7 @@ test('drops preserve saved duplicates and place previously unlisted neighbors in
   const raw = { first: ['a', 'gap', 'a', 'tail'], second: ['x', 'x', 'other'], archive: ['later'] }
   const moved = drop(raw, ['first', 'second'], ['a', 'u', 'v', 'x'], 'x', 'first', 2)
   assert.deepEqual(moved, {
-    first: ['a', 'gap', 'a', 'tail', 'u', 'x', 'v'],
+    first: ['a', 'gap', 'a', 'tail', 'u', 'x'],
     second: ['other'],
     archive: ['later']
   })
@@ -102,4 +102,18 @@ test('drops preserve saved duplicates and place previously unlisted neighbors in
     drop({ first: ['x'], second: ['hidden'] }, ['first', 'second'], ['x'], 'x', 'second', 0),
     { first: [], second: ['x', 'hidden'] }
   )
+})
+
+test('a drop beside a stored neighbor leaves fallback items in their unloaded container', () => {
+  const raw = { first: ['a'], second: ['x'], archive: ['u'] }
+  const items = ['a', 'x', 'u']
+  for (const [index, visible] of [
+    [0, ['x', 'a']],
+    [1, ['a', 'x']]
+  ]) {
+    const moved = drop(raw, ['first', 'second'], items, 'x', 'first', index)
+    assert.deepEqual(moved, { first: visible, second: [], archive: ['u'] })
+    assert.deepEqual(arrangeContainers(moved, ['first', 'second'], items).first, [...visible, 'u'])
+    assert.deepEqual(arrangeContainers(moved, ['first', 'second', 'archive'], items).archive, ['u'])
+  }
 })

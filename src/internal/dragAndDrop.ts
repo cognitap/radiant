@@ -104,16 +104,16 @@ export function relocate(
 
   const destination = next[to]!
   const visible = layout[to]!
-  // Unlisted items appear at the end of the first rendered container in declaration order.
-  const stored = new Set(destination)
-  for (const key of visible) {
-    if (key !== item && !stored.has(key)) destination.push(key)
-  }
   const position = visible.indexOf(item)
+  const stored = new Set(destination)
+  // Unlisted items render after the saved entries. Record only those needed ahead of the drop.
+  for (const key of visible.slice(0, position)) {
+    if (!stored.has(key)) destination.push(key)
+  }
   const following = visible[position + 1]
   const preceding = visible[position - 1]
   let at = 0
-  if (following !== undefined) at = destination.indexOf(following)
+  if (following !== undefined && stored.has(following)) at = destination.indexOf(following)
   else if (preceding !== undefined) at = destination.indexOf(preceding) + 1
   destination.splice(at, 0, item)
   return next
