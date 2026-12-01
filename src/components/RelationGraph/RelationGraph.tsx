@@ -146,12 +146,12 @@ const listClass = 'm-0 list-none p-0'
 
 const nodeClass = [
   'absolute box-border flex items-center justify-center px-[0.5em] text-center outline-none',
-  'rounded-[var(--rad-relation-graph-node-radius,0.5rem)] [corner-shape:var(--rad-control-corner-shape,round)]',
+  'rounded-[var(--rad-relation-graph-node-radius,min(var(--rad-control-radius,0.5rem),calc(var(--rad-control-medium-height,2.5rem)_/_2)))] [corner-shape:var(--rad-control-corner-shape,round)]',
   'bg-[var(--_rg-soft,var(--rad-relation-graph-node-background,var(--rad-color-surface,oklch(1_0_0))))] [color:var(--_rg-text,var(--rad-color-foreground,oklch(0.21_0.006_286)))]',
   '[border:1px_solid_var(--_rg-border,var(--rad-relation-graph-node-border-color,var(--rad-color-border,oklch(0.885_0.005_286))))]',
-  'data-[emphasis=highlighted]:[border-width:2px] data-[emphasis=highlighted]:[border-color:var(--_rg-solid,var(--rad-color-foreground,oklch(0.21_0.006_286)))] data-[emphasis=highlighted]:font-[number:600]',
+  'data-[emphasis=highlighted]:[border-width:2px] data-[emphasis=highlighted]:not-data-selected:[border-color:var(--_rg-solid,var(--rad-color-foreground,oklch(0.21_0.006_286)))] data-[emphasis=highlighted]:font-[number:600]',
   'data-[emphasis=muted]:[border-style:dashed] data-[emphasis=muted]:bg-[var(--rad-relation-graph-node-background,var(--rad-color-surface,oklch(1_0_0)))] data-[emphasis=muted]:[color:var(--rad-color-muted-foreground,oklch(0.45_0.01_286))]',
-  'data-selected:[box-shadow:0_0_0_2px_var(--rad-relation-graph-selected-color,var(--rad-color-accent,oklch(0.55_0.13_255)))] data-selected:font-[number:600]',
+  'data-selected:[border-width:2px] data-selected:[border-color:var(--rad-relation-graph-selected-color,var(--rad-color-accent,oklch(0.55_0.13_255)))]',
   'data-selectable:cursor-pointer',
   'forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[CanvasText] forced-colors:data-[emphasis=muted]:text-[GrayText] forced-colors:data-[emphasis=muted]:border-[GrayText] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]',
   focusRingClass
