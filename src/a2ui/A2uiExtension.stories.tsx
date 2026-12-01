@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
-import { A2UI_PROTOCOL_VERSION } from './catalogGenerator.js'
+import { A2UI_PROTOCOL_VERSION, RADIANT_A2UI_EXTENSION_CATALOG_ID } from './catalogGenerator.js'
 import { A2uiSurface } from './A2uiSurface.js'
 import {
   comboboxFixtureMessages,
@@ -183,10 +183,10 @@ export const RelationGraphSummary: Story = {
   args: {
     surfaceId: RELATION_GRAPH_SURFACE_ID,
     messages: [
-      ...relationGraphFixtureMessages,
       {
         version: A2UI_PROTOCOL_VERSION,
-        updateComponents: {
+        createSurface: {
+          catalogId: RADIANT_A2UI_EXTENSION_CATALOG_ID,
           surfaceId: RELATION_GRAPH_SURFACE_ID,
           components: [
             {
@@ -205,7 +205,8 @@ export const RelationGraphSummary: Story = {
     ]
   },
   play: async ({ canvasElement }) => {
-    const summary = await within(canvasElement).findByRole('figure', { name: 'Build queue' })
+    const summary = await within(canvasElement).findByRole('figure')
+    await expect(within(summary).getByText('Build queue', { selector: 'figcaption' })).toBeVisible()
     await expect(within(summary).getAllByRole('listitem')).toHaveLength(5)
   }
 }
