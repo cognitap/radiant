@@ -107,6 +107,7 @@ export function ColorInput({
           {...props}
           ref={inputRef}
           type="text"
+          data-form-name={name}
           form={form}
           readOnly={readOnly}
           value={state.value}

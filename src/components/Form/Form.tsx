@@ -114,16 +114,17 @@ export function Form({
     (next: FormErrors = errors) => {
       const form = localRef.current
       if (!form) return
-      const target = controls(form).find(
-        control =>
-          !control.disabled &&
-          control.type !== 'hidden' &&
-          Boolean(
-            namedError(next, fieldName(control)) ||
-            (control.willValidate && !control.validity.valid) ||
-            control.getAttribute('aria-invalid') === 'true'
-          )
+      const candidates = controls(form).filter(
+        control => !control.disabled && control.type !== 'hidden'
       )
+      // A compound field can expose the same aria-invalid state on both range endpoints.
+      // Prefer the editor identified by the error or native constraint.
+      const target =
+        candidates.find(
+          control =>
+            namedError(next, fieldName(control)) ||
+            (control.willValidate && !control.validity.valid)
+        ) ?? candidates.find(control => control.getAttribute('aria-invalid') === 'true')
       if (target) {
         const field = target.closest('[data-slot~="field"]')
         const replacement = field?.querySelector<HTMLElement>(

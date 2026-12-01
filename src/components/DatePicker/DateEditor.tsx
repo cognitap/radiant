@@ -207,6 +207,7 @@ export function DateEditor({
               ref={first ? firstRef : undefined}
               id={first ? control.id : undefined}
               data-segment={segment}
+              data-form-name={name}
               // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Localized digits need text entry with per-segment spinbutton semantics.
               role="spinbutton"
               aria-valuemin={min}

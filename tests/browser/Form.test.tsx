@@ -3,6 +3,11 @@ import { useForm as useTanStackForm } from '@tanstack/react-form'
 import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
+  ColorInput,
+  DateField,
+  DatePicker,
+  DateRangePicker,
+  TimeInput,
   Form,
   FormField,
   FormError,
@@ -430,3 +435,137 @@ test('the render callback receives focusInvalid with the errors and pending stat
   await click(host.querySelector<HTMLButtonElement>('button')!)
   expect(document.activeElement).toBe(input(host, 'question'))
 })
+
+test('date, time and color edits clear only their named errors and submit one canonical value', async () => {
+  const submitted = vi.fn()
+  const { host } = await mount(
+    <Form
+      aria-label="Schedule"
+      onSubmitValues={data => {
+        submitted([...data])
+      }}
+    >
+      <FormField
+        name="due"
+        label="Due"
+        required
+      >
+        <DateField
+          locale="en-US"
+          name="due"
+        />
+      </FormField>
+      <FormField
+        name="meeting"
+        label="Meeting"
+        required
+      >
+        <DatePicker
+          locale="en-US"
+          name="meeting"
+        />
+      </FormField>
+      <FormField
+        name="time"
+        label="Time"
+        required
+      >
+        <TimeInput
+          name="time"
+          locale="en-GB"
+          hourCycle="h23"
+        />
+      </FormField>
+      <FormField
+        name="color"
+        label="Color"
+      >
+        <ColorInput
+          name="color"
+          defaultValue="invalid"
+        />
+      </FormField>
+      <FormError />
+      <Button type="submit">Save</Button>
+    </Form>
+  )
+  const form = host.querySelector('form')!
+  const editor = (name: string, segment = '') =>
+    form.querySelector<HTMLInputElement>(
+      `input[data-form-name="${name}"]${segment ? `[data-segment="${segment}"]` : ''}`
+    )!
+  const fieldError = (name: string) =>
+    editor(name).closest('[data-slot~="form-field"]')!.querySelector('[data-slot="field-error"]')
+  const fill = (name: string, segment: string, text: string) =>
+    act(async () => userEvent.fill(editor(name, segment), text))
+  await click(form.querySelector('button[type=submit]')!)
+  await expect.poll(() => document.activeElement).toBe(editor('due'))
+  for (const name of ['due', 'meeting', 'time', 'color'])
+    expect(fieldError(name)?.textContent).toBe(editor(name).validationMessage)
+  expect(form.querySelector('[data-slot~="form-error"]')).toBeNull()
+  expect(submitted).not.toHaveBeenCalled()
+  for (const name of ['due', 'meeting']) {
+    await fill(name, 'day', '12')
+    expect(fieldError(name)).toBeNull()
+    await fill(name, 'month', '03')
+    await fill(name, 'year', '2027')
+  }
+  expect(fieldError('time')).not.toBeNull()
+  await fill('time', 'minute', '30')
+  expect(fieldError('time')).toBeNull()
+  await fill('time', 'hour', '09')
+  expect(fieldError('color')).not.toBeNull()
+  await fill('color', '', '#123456')
+  expect(fieldError('color')).toBeNull()
+  await click(form.querySelector('button[type=submit]')!)
+  expect(submitted).toHaveBeenCalledExactlyOnceWith([
+    ['due', '2027-03-12'],
+    ['meeting', '2027-03-12'],
+    ['time', '09:30'],
+    ['color', '#123456']
+  ])
+})
+
+test.each(['from', 'to'] as const)(
+  'a date range attributes an incomplete %s endpoint to its own FormField',
+  async name => {
+    const errors = vi.fn()
+    const { host } = await mount(
+      <Form
+        aria-label="Dates"
+        onErrorsChange={errors}
+      >
+        <FormField
+          name={name}
+          label="Trip"
+        >
+          <DateRangePicker
+            locale="en-US"
+            required
+            startLabel="Departure"
+            endLabel="Arrival"
+            startName="from"
+            endName="to"
+            defaultValue={
+              name === 'from'
+                ? { start: null, end: '2027-03-13' }
+                : { start: '2027-03-12', end: null }
+            }
+          />
+        </FormField>
+        <Button type="submit">Save</Button>
+      </Form>
+    )
+    const form = host.querySelector('form')!
+    const segments = form.querySelectorAll<HTMLInputElement>(`input[data-form-name="${name}"]`)
+    await click(form.querySelector('button[type=submit]')!)
+    await expect.poll(() => document.activeElement).toBe(segments[0])
+    expect(errors.mock.lastCall?.[0].fields).toEqual({ [name]: segments[0]!.validationMessage })
+    expect(form.querySelector('[data-slot="field-error"]')?.textContent).toBe(
+      segments[0]!.validationMessage
+    )
+    await act(async () => userEvent.fill(segments[1]!, '12'))
+    expect(form.querySelector('[data-slot="field-error"]')).toBeNull()
+    expect(new FormData(form).getAll(name)).toEqual([''])
+  }
+)

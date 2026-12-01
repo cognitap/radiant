@@ -281,6 +281,7 @@ export function TimeInput({
       <InputGroupInput
         key={part}
         data-segment={part}
+        data-form-name={name}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Localized digits need text entry with per-segment spinbutton semantics.
         role="spinbutton"
         aria-valuemin={minValue}
