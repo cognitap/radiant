@@ -2,15 +2,7 @@
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- An editable combobox uses a native text input and an ARIA listbox; its submitted value has a separate native form bridge. */
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState
-} from 'react'
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, type ButtonProps, type ButtonRenderProps } from '../Button/Button.js'
@@ -40,6 +32,7 @@ import {
 } from './comboboxStyles.js'
 import { useControllableState } from '../../react/useControllableState.js'
 import { useLocaleMatcher } from '../../react/useLocale.js'
+import { useFormReset } from '../../react/useFormReset.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useTransitionHost } from '../../motion/host.js'
 import { useComboboxPopup } from '../../react/useComboboxPopup.js'
@@ -409,10 +402,6 @@ export function ComboboxRoot(
     input?.focus({ preventScroll: true })
   }
   const nativeValue = typeof selection.value === 'string' ? selection.value : ''
-  const latest = useRef({ selection, search, nativeValue, expansion, textReset: textInput?.reset })
-  useLayoutEffect(() => {
-    latest.current = { selection, search, nativeValue, expansion, textReset: textInput?.reset }
-  })
   useLayoutEffect(() => {
     if (multiple || textMode || command) return
     const node = bridge.current
@@ -435,53 +424,17 @@ export function ComboboxRoot(
       node.dispatchEvent(new EventType('change', { bubbles: true }))
     }
   })
-  useEffect(() => {
-    if (multiple || textMode || command) return
-    const node = bridge.current
-    const owner = node?.form
-    if (!node || !owner) return
-    const win = node.ownerDocument.defaultView!
-    let timer: number | undefined
-    const reset = (event: Event) => {
-      win.clearTimeout(timer)
-      timer = win.setTimeout(() => {
-        if (event.defaultPrevented || !node.isConnected) return
-        latest.current.selection.reset()
-        latest.current.search.reset()
-        setSearching(false)
-        highlight(null)
-        latest.current.expansion.request(false)
-        node.value = latest.current.nativeValue
-      }, 0)
+  useFormReset(textMode ? input : bridge, node => {
+    if (textMode) textInput?.reset?.()
+    else {
+      selection.reset()
+      search.reset()
+      setSearching(false)
+      node.value = nativeValue
     }
-    owner.addEventListener('reset', reset)
-    return () => {
-      owner.removeEventListener('reset', reset)
-      win.clearTimeout(timer)
-    }
-  }, [input, form, multiple, textMode, command])
-  useEffect(() => {
-    if (!textMode || !input) return
-    const view = input.ownerDocument.defaultView
-    if (!view) return
-    const roots = new Set([input.ownerDocument, input.getRootNode()])
-    let timer: number | undefined
-    const reset = (event: Event) => {
-      if (event.target !== input.form) return
-      view.clearTimeout(timer)
-      timer = view.setTimeout(() => {
-        if (event.defaultPrevented || !input.isConnected) return
-        latest.current.textReset?.()
-        highlight(null)
-        latest.current.expansion.request(false)
-      }, 0)
-    }
-    for (const root of roots) root.addEventListener('reset', reset, true)
-    return () => {
-      for (const root of roots) root.removeEventListener('reset', reset, true)
-      view.clearTimeout(timer)
-    }
-  }, [input, textMode])
+    highlight(null)
+    expansion.request(false)
+  })
   useLayoutEffect(() => {
     if (!isOpen || activeValue === null) return
     const option = content.current?.ownerDocument.getElementById(
@@ -493,7 +446,6 @@ export function ComboboxRoot(
     values: Array.isArray(selection.value) ? selection.value : [],
     controlled: selection.controlled,
     pending: arrayPending,
-    form,
     validity: required && values.length === 0 ? 'Please select at least one option.' : '',
     reset() {
       selection.reset()

@@ -7,6 +7,7 @@ import { cn } from 'cn'
 import { joinIds } from '../../internal/ids.js'
 import { controlMetrics } from '../shared/controlStyles.js'
 import { useFieldControl } from '../Field/Field.js'
+import { useFormReset } from '../../react/useFormReset.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import type { ControlSize, PartStyle } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
@@ -54,20 +55,8 @@ export function FileInput({
     const node = input.current
     if (!node) return
     setChosen(names(node))
-    let pending: ReturnType<typeof setTimeout> | undefined
-    // Reset runs after its event dispatches, and only when no listener cancels it.
-    const observe = (event: Event) => {
-      if (!node.form || event.target !== node.form) return
-      clearTimeout(pending)
-      pending = setTimeout(() => setChosen(names(node)))
-    }
-    const roots = new Set([node.ownerDocument, node.getRootNode()])
-    for (const root of roots) root.addEventListener('reset', observe, true)
-    return () => {
-      clearTimeout(pending)
-      for (const root of roots) root.removeEventListener('reset', observe, true)
-    }
   }, [])
+  useFormReset(input, node => setChosen(names(node)))
   return (
     <div
       dir={props.dir}

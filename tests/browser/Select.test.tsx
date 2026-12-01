@@ -852,3 +852,47 @@ test('an optional missing saved value submits the same empty key before and afte
   const { host } = await mount(view, true)
   expect(new FormData(native(host).form!).get('city')).toBe('')
 })
+
+test('a late or replaced external form resets the mounted select and honours cancellation', async () => {
+  const change = vi.fn()
+  const app = (owner: string | null) => (
+    <>
+      <Select
+        items={items}
+        aria-label="Destination"
+        name="city"
+        form="late-trip"
+        defaultValue="rome"
+        onValueChange={change}
+      />
+      {owner && (
+        <form
+          id="late-trip"
+          key={owner}
+        />
+      )}
+    </>
+  )
+  const { host, root } = await mount(app(null))
+  const select = native(host)
+  const chooseTokyo = () =>
+    act(async () => {
+      select.value = 'tokyo'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  for (const owner of ['first', 'replacement']) {
+    await act(async () => root.render(app(owner)))
+    const form = host.querySelector('form')!
+    expect(select.form).toBe(form)
+    await chooseTokyo()
+    expect(trigger(host)).toHaveTextContent('Tokyo')
+    form.addEventListener('reset', e => e.preventDefault(), { once: true })
+    await act(async () => form.reset())
+    await new Promise(resolve => setTimeout(resolve, 10))
+    expect(trigger(host)).toHaveTextContent('Tokyo')
+    await act(async () => form.reset())
+    await expect.poll(() => trigger(host).textContent).toContain('Rome')
+    expect(new FormData(form).get('city')).toBe('rome')
+  }
+  expect(change).toHaveBeenCalledTimes(2)
+})

@@ -1,4 +1,5 @@
 import { act, createRef, StrictMode, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useForm as useTanStackForm } from '@tanstack/react-form'
 import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -969,4 +970,268 @@ test('a controlled owner can sort accepted selections before the form receives t
   await click(host.querySelector<HTMLElement>('[role=option]')!)
   expect(submitted).toEqual([['a', 'b']])
   expect(host.querySelector('output')).toBeEmptyDOMElement()
+})
+
+test('edits follow the live form owner across siblings and reassigned descendants', async () => {
+  let finish!: (errors: FormErrors) => void
+  const answer = new Promise<FormErrors>(resolve => {
+    finish = resolve
+  })
+  const observe = vi.fn()
+  const { host } = await mount(
+    <>
+      <Form
+        id="first-owner"
+        aria-label="First"
+        onInput={observe}
+        defaultErrors={{ fields: { field: 'First error' } }}
+        onSubmitValues={() => answer}
+      >
+        {({ errors }) => (
+          <>
+            <input
+              name="field"
+              form="second-owner"
+              data-location="nested"
+            />
+            <output>{errors.fields?.field || errors.form}</output>
+          </>
+        )}
+      </Form>
+      <Form
+        id="second-owner"
+        aria-label="Second"
+        defaultErrors={{ fields: { field: 'Second error' } }}
+      >
+        {({ errors }) => <output>{errors.fields?.field}</output>}
+      </Form>
+      <input
+        type="hidden"
+        form="first-owner"
+        name="ownerDocument"
+      />
+      <input
+        name="field"
+        form="first-owner"
+        data-location="sibling"
+      />
+    </>
+  )
+  const [first, second] = host.querySelectorAll('form')
+  const [nested, sibling] = host.querySelectorAll<HTMLInputElement>('[data-location]')
+  const type = (input: HTMLInputElement, value: string) =>
+    act(async () => {
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  await type(nested!, 'other')
+  expect(observe).toHaveBeenCalledTimes(1)
+  expect(first!.querySelector('output')).toHaveTextContent('First error')
+  expect(second!.querySelector('output')).toBeEmptyDOMElement()
+  await type(sibling!, 'before')
+  expect(first!.querySelector('output')).toBeEmptyDOMElement()
+  await act(async () => first!.requestSubmit())
+  expect(new FormData(first!).get('field')).toBe('before')
+  await type(sibling!, 'after')
+  await act(async () => finish({ form: 'Stale response' }))
+  expect(first!.querySelector('output')).toBeEmptyDOMElement()
+})
+
+test('an unrelated edit and a blur that commits an earlier external input preserve a current response', async () => {
+  let finish!: (errors: FormErrors) => void
+  const result = new Promise<FormErrors>(resolve => {
+    finish = resolve
+  })
+  const { host } = await mount(
+    <>
+      <Form
+        aria-label="One"
+        id="current-owner"
+        onSubmitValues={() => result}
+      >
+        {({ errors }) => <output>{errors.form}</output>}
+      </Form>
+      <input
+        name="city"
+        form="current-owner"
+      />
+      <input name="city" />
+    </>
+  )
+  const [external, other] = host.querySelectorAll('input')
+  const form = host.querySelector('form')!
+  await act(async () => {
+    external!.value = 'Paris'
+    external!.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => form.requestSubmit())
+  await act(async () => {
+    external!.dispatchEvent(new Event('change', { bubbles: true }))
+    other!.dispatchEvent(new Event('input', { bubbles: true }))
+    finish({ form: 'Current response' })
+  })
+  expect(form.querySelector('output')).toHaveTextContent('Current response')
+})
+
+test('a shadow-root form observes committed edits from a sibling compound control', async () => {
+  const view = await mount(null)
+  const shadow = view.host.attachShadow({ mode: 'open' })
+  await view.render(
+    createPortal(
+      <>
+        <Form
+          id="shadow-time"
+          aria-label="Schedule"
+          defaultErrors={{ fields: { time: 'Review the time' } }}
+        >
+          {({ errors }) => <output>{errors.fields?.time}</output>}
+        </Form>
+        <TimeInput
+          name="time"
+          form="shadow-time"
+          aria-label="Time"
+          locale="en-GB"
+          defaultValue="10:30"
+        />
+      </>,
+      shadow
+    )
+  )
+  const hour = shadow.querySelector<HTMLInputElement>('[data-form-name=time]')!
+  await act(async () => {
+    hour.focus()
+    await userEvent.keyboard('{ArrowUp}')
+  })
+  expect(shadow.querySelector('output')).toBeEmptyDOMElement()
+  expect(new FormData(shadow.querySelector('form')!).get('time')).toBe('11:30')
+})
+
+test('reset starts a new edit even if the next external change revisits an earlier value', async () => {
+  let finish!: (errors: FormErrors) => void
+  const result = new Promise<FormErrors>(resolve => {
+    finish = resolve
+  })
+  const { host } = await mount(
+    <>
+      <Form
+        aria-label="Owner"
+        id="reset-owner"
+        onSubmitValues={() => result}
+      >
+        {({ errors }) => <output>{errors.form}</output>}
+      </Form>
+      <input
+        form="reset-owner"
+        name="city"
+        defaultValue="Rome"
+      />
+    </>
+  )
+  const form = host.querySelector('form')!
+  const input = host.querySelector('input')!
+  await act(async () => {
+    input.value = 'Paris'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    form.reset()
+  })
+  expect(input.value).toBe('Rome')
+  await act(async () => form.requestSubmit())
+  await act(async () => {
+    input.value = 'Paris'
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    finish({ form: 'Stale response' })
+  })
+  expect(form.querySelector('output')).toBeEmptyDOMElement()
+})
+
+test('reassigning a focused field before submission preserves the new owner’s response on blur', async () => {
+  let finish!: (errors: FormErrors) => void
+  const result = new Promise<FormErrors>(resolve => {
+    finish = resolve
+  })
+  const { host } = await mount(
+    <>
+      <Form
+        id="previous-owner"
+        aria-label="Previous"
+      />
+      <Form
+        id="next-owner"
+        aria-label="Next"
+        onSubmitValues={() => result}
+      >
+        {({ errors }) => <output>{errors.form}</output>}
+      </Form>
+      <input
+        type="hidden"
+        name="ownerDocument"
+        form="next-owner"
+      />
+      <input
+        type="hidden"
+        name="elements"
+        form="next-owner"
+      />
+      <input
+        form="previous-owner"
+        name="city"
+      />
+    </>
+  )
+  const input = host.querySelector<HTMLInputElement>('input[name=city]')!
+  const form = host.querySelector<HTMLFormElement>('#next-owner')!
+  await act(async () => {
+    await userEvent.fill(input, 'Paris')
+  })
+  input.setAttribute('form', form.id)
+  await act(async () => form.requestSubmit())
+  expect(new FormData(form).get('city')).toBe('Paris')
+  await act(async () => {
+    input.blur()
+    finish({ form: 'Current response' })
+  })
+  expect(form.querySelector('output')).toHaveTextContent('Current response')
+})
+
+test('returning an external controlled picker to a previously submitted choice clears its error', async () => {
+  function Preferences() {
+    const [value, setValue] = useState<string | null>('a')
+    return (
+      <>
+        <Form
+          id="preference-owner"
+          aria-label="Preferences"
+          onSubmitValues={() => ({ fields: { key: 'Choose again' } })}
+        >
+          {({ errors }) => <output>{errors.fields?.key}</output>}
+        </Form>
+        <ListBox
+          name="key"
+          form="preference-owner"
+          aria-label="Preference"
+          items={[
+            { value: 'a', label: 'A' },
+            { value: 'b', label: 'B' }
+          ]}
+          value={value}
+          onValueChange={setValue}
+        />
+        <button
+          type="button"
+          onClick={() => setValue('b')}
+        >
+          Load B
+        </button>
+      </>
+    )
+  }
+  const { host } = await mount(<Preferences />)
+  const form = host.querySelector('form')!
+  await act(async () => form.requestSubmit())
+  expect(form.querySelector('output')).toHaveTextContent('Choose again')
+  await click(host.querySelector('button')!)
+  expect(new FormData(form).get('key')).toBe('b')
+  await click(host.querySelector<HTMLElement>('[role=option]')!)
+  expect(new FormData(form).get('key')).toBe('a')
+  expect(form.querySelector('output')).toBeEmptyDOMElement()
 })

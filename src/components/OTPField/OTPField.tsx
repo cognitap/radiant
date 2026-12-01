@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { InputRoot, inputVariants, type InputProps } from '../Input/Input.js'
 import { useFieldControl } from '../Field/Field.js'
 import { cn } from 'cn'
 import { controlMetrics } from '../shared/controlStyles.js'
+import { useFormReset } from '../../react/useFormReset.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useNativeOwner, type ValueOwner } from '../../react/useNativeOwner.js'
 import type { DistributiveOmit } from '../../internal/types.js'
@@ -89,26 +90,11 @@ export function OTPField({
     node.setSelectionRange(Math.min(caret, node.value.length), Math.min(caret, node.value.length))
     locate(node)
   }
-  useEffect(() => {
-    const node = input.current,
-      form = node?.form,
-      view = node?.ownerDocument.defaultView
-    if (!node || !form || !view || controlled) return
-    let timer: number | undefined
-    const reset = (event: Event) => {
-      view.clearTimeout(timer)
-      timer = view.setTimeout(() => {
-        if (event.defaultPrevented || !node.isConnected) return
-        setLocal(node.value)
-        locate(node)
-      }, 0)
-    }
-    form.addEventListener('reset', reset)
-    return () => {
-      form.removeEventListener('reset', reset)
-      view.clearTimeout(timer)
-    }
-  }, [controlled, props.form])
+  useFormReset(input, node => {
+    if (controlled) return
+    setLocal(node.value)
+    locate(node)
+  })
   const active = Math.min(position, text.length, length - 1)
   return (
     <div

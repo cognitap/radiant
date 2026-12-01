@@ -843,7 +843,6 @@ export function DragAndDrop({
     values: [serialized],
     controlled: owner.controlled,
     pending,
-    form,
     validity: '',
     reset() {
       latest.current.finishPointer(false)

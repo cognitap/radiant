@@ -171,7 +171,6 @@ export function TagsInput({
     values: selection.value,
     controlled: selection.controlled,
     pending,
-    form,
     validity:
       feedback ||
       (control.required && !selection.value.length ? 'Please enter at least one tag.' : ''),
