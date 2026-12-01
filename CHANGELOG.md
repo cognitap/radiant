@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Table Storybook shows one team directory with cell actions, density, and horizontal scrolling.
+- Wide tables scroll with the left and right arrow keys in WebKit.
+- Framed tables have a single bottom border.
+
 ## 0.10.0
 
 - RegionStage uses themed panel corners and shows selection, zoom, and a pin callout in one floor-plan story.

@@ -1,49 +1,91 @@
+import { useId, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Table } from '../../index.js'
+import { Button } from '../Button/Button.js'
 import {
-  InvoiceTotals,
-  MemberActions,
-  NoMatchingInvoices,
-  TeamTable,
-  WideSignups,
-  type TableTaskOptions
-} from '../../../.storybook/examples/TableExamples.js'
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableContainer,
+  TableFoot,
+  TableHead,
+  TableHeader,
+  TableRow,
+  type TableProps
+} from './Table.js'
+
+type TableStoryArgs = Pick<TableProps, 'density'> & { wide: boolean }
+
+const members = [
+  { name: 'Jordan Rivera', role: 'Designer', email: 'jordan@example.com' },
+  { name: 'Sam Lee', role: 'Engineer', email: 'sam@example.com' }
+]
+const controls = ['Density', 'Wide columns']
+
 const meta = {
   title: 'Components/Table',
   component: Table,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Native table parts: Table, TableCaption, TableHead, TableBody, TableFoot, TableRow, TableHeader and TableCell. TableCaption names the table. TableHeader defaults to scope="col"; pass scope="row" for row headers. Wrap a wide table in TableContainer, a named, keyboard-scrollable region. Links and buttons inside cells keep their own semantics. Applications own sorting, filtering, selection and virtualization; no grid behavior is added.'
-      }
-    }
-  },
+  args: { density: 'normal', wide: false },
   argTypes: {
-    className: { control: 'text' },
-    density: { control: 'inline-radio', options: ['tight', 'normal', 'airy'] },
-    style: { control: 'object' }
-  }
-} satisfies Meta<TableTaskOptions>
-export default meta
-type Story = StoryObj<typeof meta>
-export const Default: Story = { render: options => <TeamTable {...options} /> }
-export const AligningNumbers: Story = { render: options => <InvoiceTotals {...options} /> }
-export const ActionsInCells: Story = { render: options => <MemberActions {...options} /> }
-export const ScrollingWideTables: Story = { render: options => <WideSignups {...options} /> }
-export const Density: Story = {
-  args: { density: 'tight' },
-  render: options => <TeamTable {...options} />
-}
-export const EmptyTable: Story = { render: options => <NoMatchingInvoices {...options} /> }
-export const Customisation: Story = {
-  args: {
-    style: {
-      '--rad-table-padding-inline': '1.25rem',
-      '--rad-table-padding-block': '1rem',
-      '--rad-table-font-size': '1rem',
-      '--rad-table-header-background': 'transparent'
-    }
+    density: { name: 'Density', control: 'inline-radio', options: ['tight', 'normal', 'airy'] },
+    wide: { name: 'Wide columns', control: 'boolean' }
   },
-  render: options => <InvoiceTotals {...options} />
+  parameters: { controls: { include: controls }, docs: { controls: { include: controls } } }
+} satisfies Meta<TableStoryArgs>
+
+export default meta
+
+export const Default: StoryObj<TableStoryArgs> = {
+  render: function TeamDirectory({ density, wide }) {
+    const caption = useId()
+    const [email, setEmail] = useState('')
+
+    return (
+      <div
+        className="grid min-w-0 gap-3"
+        style={{ width: 'min(32rem, calc(100vw - 2rem))', maxWidth: '100%' }}
+      >
+        <TableContainer aria-labelledby={caption}>
+          <Table
+            density={density}
+            style={{ minWidth: wide ? '42rem' : undefined }}
+          >
+            <TableCaption id={caption}>Team members</TableCaption>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Name</TableHeader>
+                <TableHeader>Role</TableHeader>
+                <TableHeader>Contact</TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {members.map(member => (
+                <TableRow key={member.name}>
+                  <TableHeader scope="row">{member.name}</TableHeader>
+                  <TableCell className="whitespace-nowrap">{member.role}</TableCell>
+                  <TableCell>
+                    <Button
+                      variant="outline"
+                      controlSize="small"
+                      className="whitespace-nowrap"
+                      aria-label={`Show email for ${member.name}`}
+                      onClick={() => setEmail(member.email)}
+                    >
+                      Show email
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+            <TableFoot>
+              <TableRow>
+                <TableCell colSpan={3}>{members.length} members</TableCell>
+              </TableRow>
+            </TableFoot>
+          </Table>
+        </TableContainer>
+        <output aria-label="Member email">{email}</output>
+      </div>
+    )
+  }
 }

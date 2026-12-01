@@ -1,14 +1,12 @@
 import type { ComponentProps } from 'react'
 import { cn } from 'cn'
-import { requireAccessibleName, type AccessibleName } from '../../internal/accessibleName.js'
 import { joinIds } from '../../internal/ids.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
-import { scrollbarClass } from '../shared/scrollbarStyles.js'
-import { focusRingClass } from '../shared/focusStyles.js'
 import type { Spacing } from '../../presentation.js'
-type Part<
-  Host extends 'table' | 'caption' | 'thead' | 'tbody' | 'tfoot' | 'tr' | 'th' | 'td' | 'section'
-> = Omit<ComponentProps<Host>, 'role' | 'style'> & { style?: ThemeStyle; 'data-slot'?: string }
+export { TableContainer, type TableContainerProps } from './TableContainer.js'
+
+type Part<Host extends 'table' | 'caption' | 'thead' | 'tbody' | 'tfoot' | 'tr' | 'th' | 'td'> =
+  Omit<ComponentProps<Host>, 'role' | 'style'> & { style?: ThemeStyle; 'data-slot'?: string }
 export type TableProps = Part<'table'> & {
   /** Step of the cell padding scale; `normal` keeps `--rad-table-padding-inline` and `-block`. */
   density?: Spacing
@@ -20,11 +18,6 @@ export type TableFootProps = Part<'tfoot'>
 export type TableRowProps = Part<'tr'>
 export type TableHeaderProps = Part<'th'>
 export type TableCellProps = Part<'td'>
-export type TableContainerProps = Omit<
-  Part<'section'>,
-  'aria-label' | 'aria-labelledby' | 'tabIndex'
-> &
-  AccessibleName
 // Density sets a step override and a scale on the table; cells resolve them against their own padding tokens.
 const densityClass: Record<Spacing, string> = {
   tight:
@@ -100,7 +93,9 @@ export function TableRow({ className, ...props }: TableRowProps) {
       {...nativeProps}
       data-slot={joinIds('table-row', props['data-slot'])}
       className={cn(
-        'border-0 border-b-[length:var(--rad-table-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-table-border-color,var(--rad-color-border))] forced-colors:border-[CanvasText]',
+        'border-0 border-b-[length:var(--_rad-table-row-border-width,var(--rad-table-border-width,var(--rad-surface-border-width,1px)))] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-table-border-color,var(--rad-color-border))] forced-colors:border-[CanvasText]',
+        // The frame supplies the edge below the last nonempty row group.
+        '[&:where([data-slot~=table-container]>[data-slot~=table]>:nth-last-child(1_of_:is(thead,tbody,tfoot):has(>tr))>tr:last-child)]:[--_rad-table-row-border-width:0px]',
         className
       )}
     />
@@ -129,24 +124,6 @@ export function TableCell({ className, ...props }: TableCellProps) {
       {...nativeProps}
       data-slot={joinIds('table-cell', props['data-slot'])}
       className={cn(cellClass, className)}
-    />
-  )
-}
-/** An optional named keyboard scroll surface; Table itself remains the native table. */
-export function TableContainer({ className, ...props }: TableContainerProps) {
-  requireAccessibleName('TableContainer', props)
-  // Keyboard focus enables native scrolling of this named overflow surface.
-  const nativeProps = { ...props, role: undefined, tabIndex: 0 }
-  return (
-    <section
-      {...nativeProps}
-      data-slot={joinIds('table-container', props['data-slot'])}
-      className={cn(
-        'min-w-0 max-w-full overflow-auto rounded-[var(--rad-table-radius,var(--rad-surface-radius,0.75rem))] [corner-shape:var(--rad-surface-corner-shape,round)] border-[length:var(--rad-table-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-table-border-color,var(--rad-color-border))] [box-shadow:var(--rad-table-shadow,var(--rad-surface-shadow,none))] forced-colors:border-[CanvasText]',
-        focusRingClass,
-        scrollbarClass,
-        className
-      )}
     />
   )
 }
