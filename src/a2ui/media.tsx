@@ -47,9 +47,19 @@ export type A2uiMediaProviderProps = {
   readonly children?: ReactNode
 }
 
-/** Provides the icon map and URL policy to every `A2uiSurface` below it. */
+/** Inherits the nearest icon map. Each URL must pass every enclosing provider's policy. */
 export function A2uiMediaProvider({ icons, urlPolicy, children }: A2uiMediaProviderProps) {
-  const value = useMemo(() => ({ icons, urlPolicy }), [icons, urlPolicy])
+  const parent = useContext(A2uiMediaContext)
+  const value = useMemo<MediaContextValue>(() => {
+    const outer = parent.urlPolicy
+    return {
+      icons: icons ?? parent.icons,
+      urlPolicy:
+        outer && urlPolicy
+          ? (url, context) => outer(url, context) && urlPolicy(url, context)
+          : (outer ?? urlPolicy)
+    }
+  }, [icons, parent, urlPolicy])
   return <A2uiMediaContext value={value}>{children}</A2uiMediaContext>
 }
 
@@ -170,12 +180,8 @@ const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'blob:', 'data:'])
  * so server and first client render match and nothing loads against an unchecked base.
  */
 function useDocumentBase() {
-  const [base, setBase] = useState<string | undefined>(undefined)
-  const element = useRef<HTMLElement | null>(null)
-  useLayoutEffect(() => {
-    setBase(element.current?.ownerDocument.baseURI)
-  }, [])
-  return [base, element] as const
+  const [element, setElement] = useState<HTMLElement | null>(null)
+  return [element?.ownerDocument.baseURI, setElement] as const
 }
 
 type UrlCheck = { readonly src?: string; readonly rejected?: string }
@@ -196,7 +202,7 @@ function checkUrl(
   }
   if (!SAFE_PROTOCOLS.has(resolved.protocol)) return { rejected: url }
   if (policy && !policy(resolved.href, { component, prop })) return { rejected: url }
-  return { src: url }
+  return { src: resolved.href }
 }
 
 export type A2uiRejectedUrl = { readonly url: string; readonly prop: string }
