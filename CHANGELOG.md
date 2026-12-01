@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.10.6
+
 - DataTable sorting and Stepper completion use the icons supplied by IconProvider.
 - DataTable aligns sortable and plain column headings and uses Font Awesome sort icons.
 - DataTable shows a single bottom edge at the end of a virtual list.
