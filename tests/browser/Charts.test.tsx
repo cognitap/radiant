@@ -90,13 +90,22 @@ test('data table disclosure exposes exact values, custom labels and formatted to
     />
   )
   const details = host.querySelector('details')!
+  const trigger = host.querySelector('summary')!
   expect(details.open).toBe(false)
-  await click(host.querySelector('summary')!)
+  expect(trigger).toHaveAccessibleName('Inspect exact counts')
+  await click(trigger)
   expect(details.open).toBe(true)
+  const tableRegion = host.querySelector('[data-slot~="table-container"]')!
+  expect(tableRegion).toHaveAccessibleName('Research sessions')
+  expect(getComputedStyle(tableRegion).borderTopWidth).toBe('0px')
+  expect(getComputedStyle(details).borderTopWidth).toBe('1px')
   expect(host.querySelector('caption')?.textContent).toBe('Research sessions')
   expect(host.querySelector('tbody')?.textContent).toContain('12 sessions')
   expect(host.querySelector('thead')?.textContent).toContain('Research round')
   expect(points(host)[0]).toHaveAccessibleName('Round 1, Completed: 12 sessions')
+  await act(async () => trigger.focus())
+  await key('{Enter}')
+  expect(details.open).toBe(false)
 })
 test('bar, area and pie render finite geometry and keep the same native alternatives', async () => {
   for (const Chart of [BarChart, AreaChart]) {
@@ -119,7 +128,7 @@ test('bar, area and pie render finite geometry and keep the same native alternat
     />
   )
   expect(points(host).length).toBe(2)
-  expect(host.querySelectorAll('svg path').length).toBe(2)
+  expect(host.querySelectorAll('[data-slot="chart-plot"] svg path').length).toBe(2)
   expect(host.querySelector('ul')?.textContent).toContain('Round 1')
 })
 test('RTL point navigation, reduced motion and forced colors retain the value inspection path', async () => {
@@ -204,7 +213,7 @@ test('chart series resolve to the series tokens in every preset and mode', async
         </ThemeScope>
       )
       const strokes = Array.from(
-        host.querySelectorAll('svg path[stroke]'),
+        host.querySelectorAll('[data-slot="chart-plot"] svg path[stroke]'),
         path => getComputedStyle(path).stroke
       )
       const tokens = Array.from(
@@ -271,7 +280,7 @@ test('the caption names the plot and table, and each part carries a chart slot',
   const tooltip = first!.querySelector<HTMLElement>('[role="tooltip"]')
   expect(tooltip?.dataset.slot).toBe('tooltip-content chart-tooltip')
   expect(tooltip?.classList.contains('tooltip-part')).toBe(true)
-  expect(first!.querySelector('details')?.dataset.slot).toBe('chart-disclosure')
+  expect(first!.querySelector('details[data-slot~="chart-disclosure"]')).not.toBeNull()
   const empty = await mount(<Sample data={[]} />)
   expect(empty.host.querySelector('[data-slot="chart-empty"]')?.textContent).toBe(
     'No chart data to display.'
@@ -290,6 +299,61 @@ test('standalone table props and refs reach the actual Table host', async () => 
     )
   expect(ref.current).toBe(host.querySelector('table'))
   expect(ref.current?.classList.contains('outline')).toBe(true)
+  expect(getComputedStyle(ref.current!.parentElement!).borderTopWidth).toBe('1px')
+})
+
+test.each([
+  { kind: 'line', Chart: LineChart },
+  { kind: 'area', Chart: AreaChart }
+])('point targets center on the plotted $kind dots', async ({ Chart }) => {
+  const { host } = await mount(
+    <Chart
+      label="Research sessions"
+      data={data}
+      series={series}
+      style={{ width: 350, lineHeight: '2' }}
+    />
+  )
+
+  await vi.waitFor(() => {
+    const dots = host.querySelectorAll('svg circle')
+    points(host).forEach((button, index) => {
+      const target = button.getBoundingClientRect()
+      const dot = dots[index]!.getBoundingClientRect()
+      expect(target.x + target.width / 2).toBeCloseTo(dot.x + dot.width / 2, 0)
+      expect(target.y + target.height / 2).toBeCloseTo(dot.y + dot.height / 2, 0)
+    })
+  })
+})
+
+test('small plots fit on a phone and dense plots keep their horizontal scroll space', async () => {
+  const { host, render } = await mount(
+    <div style={{ width: 300 }}>
+      <Sample />
+    </div>
+  )
+  const plot = () => host.querySelector<HTMLElement>('[data-slot="chart-plot"]')!
+  const viewport = () => host.querySelector<HTMLElement>('[data-slot~="scroll-area"]')!
+  await vi.waitFor(() => {
+    expect(plot().clientWidth).toBe(300)
+    expect(viewport().scrollWidth).toBe(viewport().clientWidth)
+  })
+  expect(points(host).every(point => point.textContent === '')).toBe(true)
+  expect(plot().querySelectorAll('svg circle')).toHaveLength(4)
+
+  await render(
+    <div style={{ width: 300 }}>
+      <Sample
+        data={Array.from({ length: 10 }, (_, index) => ({
+          key: String(index),
+          label: `Round ${index + 1}`,
+          values: { completed: index, scheduled: index + 1 }
+        }))}
+      />
+    </div>
+  )
+  expect(viewport().clientWidth).toBe(300)
+  expect(viewport().scrollWidth).toBeGreaterThan(viewport().clientWidth)
 })
 
 test('responsive SVG geometry preserves circular pie slices and unscaled text after container resizing', async () => {

@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## 0.10.8
+
+- Small charts fit narrow containers and dense charts retain horizontal scrolling. Hover and focus targets stay centered on the plotted marks.
+- Charts Storybook uses one dataset to show line, bar, area, and pie views.
+- Charts open their data table in a single themed disclosure. Standalone chart data tables use the shared table frame.
+
 ## 0.10.7
 
 - Timeline connects its markers continuously, uses themed corners on inner marks, and aligns timestamps in one column. The current item is indicated by its marker.

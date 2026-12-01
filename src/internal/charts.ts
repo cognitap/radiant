@@ -42,6 +42,17 @@ export function validateChart(
         throw new TypeError('Chart values must be finite; pie values must also be nonnegative.')
     }
 }
+const left = 48
+const right = 24
+
+export function chartMinimumWidth(kind: ChartKind, rows: readonly ChartDatum[], series: number) {
+  if (kind === 'pie') return 240
+  // Allow extra space for longer labels and 24px inspection targets on grouped bars.
+  const labelWidth = rows.reduce((width, row) => Math.max(width, row.label.length * 8 + 8), 44)
+  const categoryWidth = kind === 'bar' ? Math.max(labelWidth, series * 32) : labelWidth
+  return Math.max(240, left + right + rows.length * categoryWidth)
+}
+
 const point = (x: number, y: number) => `${Number(x.toFixed(4))} ${Number(y.toFixed(4))}`
 export function chartGeometry(
   kind: ChartKind,
@@ -50,10 +61,8 @@ export function chartGeometry(
   viewport?: { width: number; height: number } | null
 ) {
   validateChart(data, series, kind === 'pie')
-  const width = Math.max(480, data.length * 72, viewport?.width ?? 0),
+  const width = Math.max(chartMinimumWidth(kind, data, series.length), viewport?.width ?? 0),
     height = Math.max(160, viewport?.height ?? 320),
-    left = 48,
-    right = 24,
     top = 24,
     bottom = 44,
     innerWidth = width - left - right,

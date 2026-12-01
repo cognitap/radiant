@@ -11,11 +11,17 @@ import { cn } from 'cn'
 import { joinIds } from '../internal/ids.js'
 import {
   chartGeometry,
+  chartMinimumWidth,
   validateChart,
   type ChartDatum,
   type ChartSeries,
   type ChartKind
 } from '../internal/charts.js'
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent
+} from '../components/Collapsible/Collapsible.js'
 import { ScrollArea } from '../components/ScrollArea/ScrollArea.js'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../components/Tooltip/Tooltip.js'
 import {
@@ -28,6 +34,7 @@ import {
   TableCell,
   type TableProps
 } from '../components/Table/Table.js'
+import { TableContainer } from '../components/Table/TableContainer.js'
 import type { PartStyle } from '../presentation.js'
 import type { ThemeStyle } from '../themes/defineTheme.js'
 export type { ChartDatum, ChartSeries } from '../internal/charts.js'
@@ -82,39 +89,42 @@ export function ChartDataTable({
   categoryLabel = 'Category',
   ...props
 }: ChartDataTableProps) {
+  const captionId = useId()
   validateChart(data, series)
   return (
-    <Table
-      {...props}
-      data-slot={joinIds('chart-data-table', props['data-slot'])}
-    >
-      <TableCaption>{label}</TableCaption>
-      <TableHead>
-        <TableRow>
-          <TableHeader scope="col">{categoryLabel}</TableHeader>
-          {series.map(item => (
-            <TableHeader
-              key={item.key}
-              scope="col"
-            >
-              {item.label}
-            </TableHeader>
-          ))}
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {data.map(row => (
-          <TableRow key={row.key}>
-            <TableHeader scope="row">{row.label}</TableHeader>
+    <TableContainer aria-labelledby={captionId}>
+      <Table
+        {...props}
+        data-slot={joinIds('chart-data-table', props['data-slot'])}
+      >
+        <TableCaption id={captionId}>{label}</TableCaption>
+        <TableHead>
+          <TableRow>
+            <TableHeader scope="col">{categoryLabel}</TableHeader>
             {series.map(item => (
-              <TableCell key={item.key}>
-                {row.values[item.key] == null ? '—' : formatValue(row.values[item.key]!, item)}
-              </TableCell>
+              <TableHeader
+                key={item.key}
+                scope="col"
+              >
+                {item.label}
+              </TableHeader>
             ))}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHead>
+        <TableBody>
+          {data.map(row => (
+            <TableRow key={row.key}>
+              <TableHeader scope="row">{row.label}</TableHeader>
+              {series.map(item => (
+                <TableCell key={item.key}>
+                  {row.values[item.key] == null ? '—' : formatValue(row.values[item.key]!, item)}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
   )
 }
 function Chart({
@@ -203,7 +213,10 @@ function Chart({
             ref={root}
             data-slot="chart-plot"
             className={cn('relative h-[var(--rad-chart-height,20rem)]', parts?.plot?.className)}
-            style={{ minWidth: Math.max(480, data.length * 72), ...parts?.plot?.style }}
+            style={{
+              minWidth: chartMinimumWidth(kind, data, series.length),
+              ...parts?.plot?.style
+            }}
           >
             <svg
               aria-hidden="true"
@@ -305,10 +318,11 @@ function Chart({
               const row = data[mark.row]!,
                 item = series[mark.series]!,
                 text = `${row.label}, ${item.label}: ${formatValue(mark.value, item)}`
+              // Keep the trigger out of the inline line box so its center matches the SVG mark.
               return (
                 <div
                   key={`${row.key}-${item.key}`}
-                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                  className="absolute grid -translate-x-1/2 -translate-y-1/2"
                   style={{
                     left: `${(mark.x / model.width) * 100}%`,
                     top: `${(mark.y / model.height) * 100}%`
@@ -350,9 +364,7 @@ function Chart({
                             [Math.max(0, Math.min(ordered.length - 1, next))]?.focus()
                         }
                       }}
-                    >
-                      <span aria-hidden="true">·</span>
-                    </TooltipTrigger>
+                    />
                     <TooltipContent
                       data-slot="chart-tooltip"
                       className={parts?.tooltip?.className}
@@ -402,18 +414,33 @@ function Chart({
           )
         )}
       </ul>
-      <details data-slot="chart-disclosure">
-        <summary className="cursor-pointer">{tableLabel}</summary>
-        <ChartDataTable
-          label={label}
-          data={data}
-          series={series}
-          formatValue={formatValue}
-          categoryLabel={categoryLabel}
-          className={parts?.table?.className}
-          style={parts?.table?.style}
-        />
-      </details>
+      <Collapsible data-slot="chart-disclosure">
+        <CollapsibleTrigger
+          className={cn(
+            'justify-between px-3 py-2 [&>[data-slot=collapsible-marker]]:order-last',
+            '[details[open]>&]:rounded-b-none [details[open]>&]:active:bg-[color-mix(in_oklch,var(--rad-color-foreground)_8%,transparent)]'
+          )}
+        >
+          {tableLabel}
+        </CollapsibleTrigger>
+        <CollapsibleContent
+          className={cn(
+            'overflow-hidden rounded-b-[max(0px,calc(var(--rad-collapsible-radius,var(--rad-surface-radius,0.75rem))-var(--rad-collapsible-border-width,var(--rad-surface-border-width,1px))))] [corner-shape:var(--rad-collapsible-corner-shape,var(--rad-surface-corner-shape,round))]',
+            'border-t border-t-[var(--rad-collapsible-border-color,var(--rad-color-border))] p-0 forced-colors:border-t-[CanvasText]',
+            '*:rounded-none *:border-0 *:shadow-none *:focus-visible:outline-offset-[calc(-1*var(--rad-focus-width,2px))]'
+          )}
+        >
+          <ChartDataTable
+            label={label}
+            data={data}
+            series={series}
+            formatValue={formatValue}
+            categoryLabel={categoryLabel}
+            className={parts?.table?.className}
+            style={parts?.table?.style}
+          />
+        </CollapsibleContent>
+      </Collapsible>
     </figure>
   )
 }
