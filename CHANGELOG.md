@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.10.5
+
 - Matrix region labels follow their region’s themed corner shape.
 
 ## 0.10.4
