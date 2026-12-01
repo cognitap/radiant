@@ -18,6 +18,7 @@ import {
 import { TabsOverflowExample } from '../../.storybook/examples/TabsExamples.js'
 import { MotionProvider } from '../../src/motion/react.js'
 import type {} from './touchCommands.js'
+import type {} from './scrollCommands.js'
 import '../../.storybook/styles.css'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -971,6 +972,15 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
   expect(overflow(list)).toEqual({ start: false, end: true, overflowing: true })
   expect(getComputedStyle(list).maskImage).not.toBe('none')
   expect(getComputedStyle(list).scrollbarWidth).toBe('none')
+  // Something reaching past the block room is clipped, never scrolled into by a trackpad.
+  const tall = document.createElement('span')
+  tall.style.cssText = 'position:relative;top:300px;width:1px;height:1px;flex:none'
+  list.append(tall)
+  expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+  await commands.scrollViewport(`[role=tab][data-value="${tabs[0]!.dataset.value}"]`, 0, 200)
+  await new Promise(resolve => setTimeout(resolve, 100))
+  expect(list.scrollTop).toBe(0)
+  tall.remove()
   expect(getComputedStyle(list).cursor).toBe('grab')
   expect(getComputedStyle(tabs[0]!).cursor).toBe('pointer')
 
