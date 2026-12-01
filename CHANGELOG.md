@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.10.1
+
 - Matrix keeps region corners close to the surrounding cells and shows one seat picker in Storybook.
 
 ## 0.10.0
