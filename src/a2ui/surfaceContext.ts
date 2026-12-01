@@ -95,6 +95,8 @@ export type A2uiSurfaceLabels = {
   readonly relationOutgoing?: string | ((node: string, label?: string) => string)
   /** What a RelationGraph node announces for an edge from another node, such as `from {node}`. */
   readonly relationIncoming?: string | ((node: string, label?: string) => string)
+  /** Visible summary when a generated graph exceeds the diagram limits. */
+  readonly relationGraphSummary?: (nodes: number, edges: number) => string
 }
 
 /** A DragAndDrop announcement template or function; keep a function's identity stable. */

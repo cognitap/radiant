@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
+import { A2UI_PROTOCOL_VERSION, RADIANT_A2UI_EXTENSION_CATALOG_ID } from './catalogGenerator.js'
 import { A2uiSurface } from './A2uiSurface.js'
 import {
   comboboxFixtureMessages,
@@ -175,6 +176,38 @@ export const RelationGraph: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('group', { name: 'Release pipeline' })).toBeVisible()
     await expect(canvas.getByRole('listitem', { name: 'Deploy' })).toBeVisible()
+  }
+}
+
+export const RelationGraphSummary: Story = {
+  args: {
+    surfaceId: RELATION_GRAPH_SURFACE_ID,
+    messages: [
+      {
+        version: A2UI_PROTOCOL_VERSION,
+        createSurface: {
+          catalogId: RADIANT_A2UI_EXTENSION_CATALOG_ID,
+          surfaceId: RELATION_GRAPH_SURFACE_ID,
+          components: [
+            {
+              id: 'root',
+              component: 'RelationGraph',
+              label: 'Build queue',
+              layout: 'layered',
+              nodes: Array.from({ length: 65 }, (_, i) => ({
+                id: String(i),
+                label: `Build ${i + 1}`
+              }))
+            }
+          ]
+        }
+      }
+    ]
+  },
+  play: async ({ canvasElement }) => {
+    const summary = await within(canvasElement).findByRole('figure')
+    await expect(within(summary).getByText('Build queue', { selector: 'figcaption' })).toBeVisible()
+    await expect(within(summary).getAllByRole('listitem')).toHaveLength(5)
   }
 }
 

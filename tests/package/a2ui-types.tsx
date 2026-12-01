@@ -89,6 +89,10 @@ const props: A2uiSurfaceProps = {
   surfaceId: 'demo',
   messages,
   registry: radiantA2uiRegistry,
+  labels: {
+    relationGraphSummary: (nodes, edges) =>
+      `Diagram has ${nodes.toFixed(0)} nodes and ${edges.toFixed(0)} edges.`
+  },
   onAction,
   onDiagnostic
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type Ref } from 'react'
 import {
   RelationGraph,
   type RelationGraphConnectionText,
@@ -12,7 +12,11 @@ import {
 import { radiantCatalog } from '../catalog/index.js'
 import { isSeriesNumber, type SeriesNumber } from '../internal/series.js'
 import { isPlainRecord } from '../catalog/coerce.js'
-import { generateA2uiCatalogs, type A2uiJsonSchema } from './catalogGenerator.js'
+import {
+  generateA2uiCatalogs,
+  RELATION_GRAPH_LIMITS,
+  type A2uiJsonSchema
+} from './catalogGenerator.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
 import { hasText, type A2uiAccessibilityRule } from './accessibilityRules.js'
 import { readA2uiValue } from './adapterValues.js'
@@ -120,7 +124,15 @@ const relationGraphLabelRule: A2uiAccessibilityRule = {
   }
 }
 
-function A2uiRelationGraph({ props, context }: { props: Props; context: A2uiAdapterContext }) {
+function A2uiRelationGraph({
+  props,
+  context,
+  ref
+}: {
+  props: Props
+  context: A2uiAdapterContext
+  ref?: Ref<HTMLDivElement>
+}) {
   const { layout, nodes, edges, dropped } = readRelationGraph(props)
   const label = text(props.label)
   const labels = useA2uiLabels()
@@ -193,6 +205,7 @@ function A2uiRelationGraph({ props, context }: { props: Props; context: A2uiAdap
   if (!nodes.length) return null
   return (
     <RelationGraph
+      ref={ref}
       data-slot="a2ui-relation-graph"
       aria-label={
         label ||
@@ -209,6 +222,74 @@ function A2uiRelationGraph({ props, context }: { props: Props; context: A2uiAdap
   )
 }
 
+// Read at most one label prefix even when a generated graph supplies unusually long text.
+function summaryLabel(value: unknown): string {
+  const raw = readA2uiValue(value)
+  if (typeof raw !== 'string') return ''
+  let prefix = ''
+  let count = 0
+  for (const character of raw) {
+    if (count === 80) return prefix.trim() ? prefix.trim() + '…' : ''
+    prefix += character
+    count++
+  }
+  return prefix.trim()
+}
+
+function GraphSummary({
+  props,
+  context,
+  nodeCount,
+  edgeCount,
+  ref
+}: {
+  props: Props
+  context: A2uiAdapterContext
+  nodeCount: number
+  edgeCount: number
+  ref?: Ref<HTMLElement>
+}) {
+  const { relationGraphSummary } = useA2uiLabels()
+  const report = context.reportDiagnostic
+  const nodeId = context.node.componentId
+  useEffect(() => {
+    report?.({
+      kind: 'fallback',
+      nodeId,
+      component: 'RelationGraph',
+      prop: nodeCount > RELATION_GRAPH_LIMITS.nodes ? 'nodes' : 'edges',
+      received: { nodes: nodeCount, edges: edgeCount },
+      used: 'text summary',
+      reason: `RelationGraph draws up to ${RELATION_GRAPH_LIMITS.nodes} nodes and ${RELATION_GRAPH_LIMITS.edges} edges.`
+    })
+  }, [nodeId, report, nodeCount, edgeCount])
+  const sample = list(props.nodes)
+    .slice(0, 5)
+    .filter(isPlainRecord)
+    .map(node => summaryLabel(node.label))
+    .filter(Boolean)
+  const caption = summaryLabel(props.label) || sample.slice(0, 3).join(', ')
+  const counts =
+    relationGraphSummary?.(nodeCount, edgeCount) ??
+    `Graph too large to draw (${nodeCount} nodes, ${edgeCount} edges).`
+  return (
+    <figure
+      ref={ref}
+      data-slot="a2ui-relation-graph-summary"
+    >
+      <figcaption>{caption || counts}</figcaption>
+      {caption && <p>{counts}</p>}
+      {sample.length > 0 && (
+        <ul>
+          {sample.map((name, index) => (
+            <li key={index}>{name}</li>
+          ))}
+        </ul>
+      )}
+    </figure>
+  )
+}
+
 const relationGraphEntry = createA2uiRegistryEntry({
   name: 'RelationGraph',
   accessibility: [relationGraphLabelRule],
@@ -216,6 +297,18 @@ const relationGraphEntry = createA2uiRegistryEntry({
   schema,
   description: schema.description,
   adapter(props, context) {
+    const nodeCount = list(props.nodes).length
+    const edgeCount = list(props.edges).length
+    if (nodeCount > RELATION_GRAPH_LIMITS.nodes || edgeCount > RELATION_GRAPH_LIMITS.edges) {
+      return (
+        <GraphSummary
+          props={props}
+          context={context}
+          nodeCount={nodeCount}
+          edgeCount={edgeCount}
+        />
+      )
+    }
     return (
       <A2uiRelationGraph
         props={props}

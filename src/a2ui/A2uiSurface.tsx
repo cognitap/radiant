@@ -886,6 +886,7 @@ export function A2uiSurface({
   const zoomReset = labels?.zoomReset
   const relationOutgoing = labels?.relationOutgoing
   const relationIncoming = labels?.relationIncoming
+  const relationGraphSummary = labels?.relationGraphSummary
   const labelValue = useMemo(
     () => ({
       modalClose,
@@ -918,7 +919,8 @@ export function A2uiSurface({
       zoomOut,
       zoomReset,
       relationOutgoing,
-      relationIncoming
+      relationIncoming,
+      relationGraphSummary
     }),
     [
       modalClose,
@@ -951,7 +953,8 @@ export function A2uiSurface({
       zoomOut,
       zoomReset,
       relationOutgoing,
-      relationIncoming
+      relationIncoming,
+      relationGraphSummary
     ]
   )
   const surface = (
