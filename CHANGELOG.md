@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Breaking for A2UI RelationGraph. Generated graphs previously drew every node and edge. Graphs over 64 nodes or 128 edges now show a text summary with a sample of node labels. Split large diagrams to keep them interactive.
+
 ## 0.11.2
 
 - Catalog action snapshots, A2UI surface metadata and drag layouts preserve caller-defined keys such as `__proto__` in serialized values.

@@ -14,6 +14,7 @@ import {
   relationGraphFixtureMessages
 } from '../../src/a2ui/relationGraphFixtures.js'
 import { mount } from './familyHarness.js'
+import { RELATION_GRAPH_LIMITS } from '../../src/a2ui/catalogGenerator.js'
 
 const graph = (props: Record<string, unknown>): A2uiMessage[] => [
   {
@@ -109,6 +110,52 @@ test('without nodes it reports a fallback and renders nothing', async () => {
       d => d.component === 'RelationGraph' && d.kind === 'fallback' && d.prop === 'nodes'
     )
   ).toBe(true)
+})
+
+test.each([
+  ['just below both limits', 63, 127, false],
+  ['at both limits', 64, 128, false],
+  ['over the node limit', 65, 128, true],
+  ['over the edge limit', 64, 129, true]
+] as const)('uses the diagram or summary %s', async (_case, nodeCount, edgeCount, summary) => {
+  const nodes = Array.from({ length: nodeCount }, (_, i) => ({
+    id: String(i),
+    label: `Task ${i + 1}`
+  }))
+  const edges = Array.from({ length: edgeCount }, (_, i) => ({
+    from: String(i % nodeCount),
+    to: String((i + 1 + Math.floor(i / nodeCount)) % nodeCount)
+  }))
+  const { host, diagnostics } = await render(
+    graph({ label: 'Tasks', layout: 'layered', nodes, edges }),
+    {
+      relationGraphSummary: (n, e) => `Diagram omitted: ${n} tasks, ${e} links.`,
+      relationOutgoing: 'to {node}',
+      relationIncoming: 'from {node}'
+    }
+  )
+  expect(host.querySelectorAll('[data-slot~="relation-graph-node"]')).toHaveLength(
+    summary ? 0 : nodeCount
+  )
+  if (summary) {
+    await expect.element(page.getByRole('figure', { name: 'Tasks' })).toBeVisible()
+    expect(host.querySelector('figure p')?.textContent).toBe(
+      `Diagram omitted: ${nodeCount} tasks, ${edgeCount} links.`
+    )
+    expect(Array.from(host.querySelectorAll('figure li'), li => li.textContent)).toEqual(
+      nodes.slice(0, 5).map(node => node.label)
+    )
+    expect(diagnostics.filter(d => d.component === 'RelationGraph')).toMatchObject([
+      {
+        kind: 'fallback',
+        prop: nodeCount > RELATION_GRAPH_LIMITS.nodes ? 'nodes' : 'edges',
+        received: { nodes: nodeCount, edges: edgeCount }
+      }
+    ])
+  } else {
+    expect(host.querySelector('figure')).toBeNull()
+    expect(diagnostics.filter(d => d.component === 'RelationGraph')).toEqual([])
+  }
 })
 
 test('the RelationGraph label rule accepts a bound label and flags a missing one', () => {

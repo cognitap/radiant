@@ -2143,7 +2143,7 @@
       "required": ["component", "label", "viewBox", "regions"]
     },
     "RelationGraph": {
-      "description": "Nodes and directed, labelled edges, laid out as a tree, in layers or on a circle.\nUse: Relations between named things, such as an org chart, dependencies or a cycle of states. A layered `layout` suits nodes with several parents. Keep labels short.\nAvoid: Steps without branches (Stepper) or nested items to expand (Tree).\nExamples: org chart in a tree `layout` with one node `emphasis` highlighted; state machine on a circle with labelled `edges` and a loop.",
+      "description": "Nodes and directed, labelled edges, laid out as a tree, in layers or on a circle.\nUse: Named relations with up to 64 nodes and 128 edges. Larger graphs show a text summary. Use a layered layout for nodes with several parents.\nAvoid: Steps without branches (Stepper) or nested items to expand (Tree).\nExamples: org chart with a highlighted node; state machine with labelled edges and a loop.",
       "type": "object",
       "properties": {
         "component": {

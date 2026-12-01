@@ -12,7 +12,11 @@ import {
 import { radiantCatalog } from '../catalog/index.js'
 import { isSeriesNumber, type SeriesNumber } from '../internal/series.js'
 import { isPlainRecord } from '../catalog/coerce.js'
-import { generateA2uiCatalogs, type A2uiJsonSchema } from './catalogGenerator.js'
+import {
+  generateA2uiCatalogs,
+  RELATION_GRAPH_LIMITS,
+  type A2uiJsonSchema
+} from './catalogGenerator.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
 import { hasText, type A2uiAccessibilityRule } from './accessibilityRules.js'
 import { readA2uiValue } from './adapterValues.js'
@@ -209,6 +213,55 @@ function A2uiRelationGraph({ props, context }: { props: Props; context: A2uiAdap
   )
 }
 
+function GraphSummary({
+  props,
+  context,
+  nodeCount,
+  edgeCount
+}: {
+  props: Props
+  context: A2uiAdapterContext
+  nodeCount: number
+  edgeCount: number
+}) {
+  const { relationGraphSummary } = useA2uiLabels()
+  const report = context.reportDiagnostic
+  const nodeId = context.node.componentId
+  useEffect(() => {
+    report?.({
+      kind: 'fallback',
+      nodeId,
+      component: 'RelationGraph',
+      prop: nodeCount > RELATION_GRAPH_LIMITS.nodes ? 'nodes' : 'edges',
+      received: { nodes: nodeCount, edges: edgeCount },
+      used: 'text summary',
+      reason: `RelationGraph draws up to ${RELATION_GRAPH_LIMITS.nodes} nodes and ${RELATION_GRAPH_LIMITS.edges} edges.`
+    })
+  }, [nodeId, report, nodeCount, edgeCount])
+  const label = text(props.label)
+  const sample = list(props.nodes)
+    .slice(0, 5)
+    .filter(isPlainRecord)
+    .map(node => text(node.label))
+    .filter(Boolean)
+  return (
+    <figure data-slot="a2ui-relation-graph-summary">
+      {label && <figcaption>{label}</figcaption>}
+      <p>
+        {relationGraphSummary?.(nodeCount, edgeCount) ??
+          `Graph too large to draw (${nodeCount} nodes, ${edgeCount} edges).`}
+      </p>
+      {sample.length > 0 && (
+        <ul>
+          {sample.map((name, index) => (
+            <li key={index}>{name}</li>
+          ))}
+        </ul>
+      )}
+    </figure>
+  )
+}
+
 const relationGraphEntry = createA2uiRegistryEntry({
   name: 'RelationGraph',
   accessibility: [relationGraphLabelRule],
@@ -216,6 +269,18 @@ const relationGraphEntry = createA2uiRegistryEntry({
   schema,
   description: schema.description,
   adapter(props, context) {
+    const nodeCount = list(props.nodes).length
+    const edgeCount = list(props.edges).length
+    if (nodeCount > RELATION_GRAPH_LIMITS.nodes || edgeCount > RELATION_GRAPH_LIMITS.edges) {
+      return (
+        <GraphSummary
+          props={props}
+          context={context}
+          nodeCount={nodeCount}
+          edgeCount={edgeCount}
+        />
+      )
+    }
     return (
       <A2uiRelationGraph
         props={props}

@@ -22,6 +22,8 @@ export const RADIANT_A2UI_EXTENSION_CATALOG_ID =
 
 const COMMON = 'common_types.json#/$defs/'
 
+export const RELATION_GRAPH_LIMITS = Object.freeze({ nodes: 64, edges: 128 })
+
 export type A2uiJsonSchema = { readonly [keyword: string]: unknown }
 
 export type A2uiCatalogDocument = {
@@ -706,7 +708,18 @@ const EXTENSION_PROJECTIONS: readonly ExtensionProjection[] = [
     requireBindings: true
   },
   { a2uiName: 'RegionStage', sourceEntry: 'RegionStage' },
-  { a2uiName: 'RelationGraph', sourceEntry: 'RelationGraph' }
+  {
+    a2uiName: 'RelationGraph',
+    sourceEntry: 'RelationGraph',
+    guidance: {
+      whenToUse: `Named relations with up to ${RELATION_GRAPH_LIMITS.nodes} nodes and ${RELATION_GRAPH_LIMITS.edges} edges. Larger graphs show a text summary. Use a layered layout for nodes with several parents.`,
+      whenNotToUse: 'Steps without branches (Stepper) or nested items to expand (Tree).',
+      examples: [
+        'org chart with a highlighted node',
+        'state machine with labelled edges and a loop'
+      ]
+    }
+  }
 ]
 
 /**
