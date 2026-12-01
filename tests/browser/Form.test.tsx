@@ -3,7 +3,11 @@ import { useForm as useTanStackForm } from '@tanstack/react-form'
 import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
+  Cascader,
   ColorInput,
+  Dropzone,
+  ListBox,
+  TreeSelect,
   DateField,
   DatePicker,
   DateRangePicker,
@@ -780,4 +784,154 @@ test('a range endpoint respects feedback suppressed by its owning FormField', as
   )
   expect(host.querySelector('[data-slot="field-error"]')).toBeNull()
   expect(host.querySelector('[data-form-name="to"]')).not.toHaveAttribute('aria-invalid', 'true')
+})
+
+test('composite edits clear their field error and bubble once with the committed form data', async () => {
+  const items = [{ value: 'blue', label: 'Blue' }]
+  const changes: [string, string[]][] = []
+  const filesChanged = vi.fn()
+  const { host } = await mount(
+    <Form
+      aria-label="Preferences"
+      defaultErrors={{
+        fields: { list: 'List error', tree: 'Tree error', path: 'Path error', file: 'File error' }
+      }}
+      onChange={event => {
+        const name = event.target.getAttribute('name')!
+        changes.push([
+          name,
+          new FormData(event.currentTarget)
+            .getAll(name)
+            .map(value => (typeof value === 'string' ? value : value.name))
+        ])
+      }}
+    >
+      {({ errors }) => (
+        <>
+          <ListBox
+            type="multiple"
+            items={items}
+            name="list"
+            aria-label="List"
+          />
+          <TreeSelect
+            items={items}
+            name="tree"
+            aria-label="Tree"
+          />
+          <Cascader
+            items={items}
+            name="path"
+            aria-label="Path"
+          />
+          <Dropzone
+            name="file"
+            accept=".txt"
+            onFilesChange={filesChanged}
+          />
+          <output id="remaining-errors">{Object.keys(errors.fields ?? {}).join(' ')}</output>
+        </>
+      )}
+    </Form>
+  )
+  const listOption = host.querySelector<HTMLElement>('[role=listbox] [role=option]')!
+  const errors = host.querySelector('#remaining-errors')!
+  await click(listOption)
+  expect(errors.textContent).toBe('tree path file')
+  await click(listOption)
+  await click(host.querySelector<HTMLElement>('[data-slot~="tree-select-trigger"]')!)
+  await click(host.querySelector<HTMLElement>('[role=treeitem][data-value=blue]')!)
+  expect(errors.textContent).toBe('path file')
+  await click(host.querySelector<HTMLElement>('[data-slot~="cascader-trigger"]')!)
+  await click(host.querySelector<HTMLElement>('[data-slot~="cascader-content"] [data-value=blue]')!)
+  expect(errors.textContent).toBe('file')
+  const drop = async (...names: string[]) => {
+    const transfer = new DataTransfer()
+    for (const name of names) transfer.items.add(new File(['file'], name))
+    await act(async () => {
+      host
+        .querySelector('[data-slot="dropzone"]')!
+        .dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer: transfer }))
+    })
+  }
+  await drop('invalid.csv')
+  expect(errors.textContent).toBe('file')
+  await drop('a.txt', 'invalid.csv')
+  expect(errors.textContent).toBe('')
+  await drop('invalid.csv')
+  expect(filesChanged).toHaveBeenCalledTimes(3)
+  expect(changes).toEqual([
+    ['list', ['blue']],
+    ['list', []],
+    ['tree', ['blue']],
+    ['path', ['blue']],
+    ['file', ['a.txt']],
+    ['file', ['']]
+  ])
+})
+
+test('declined and programmatic ListBox changes are silent and an accepted edit invalidates a pending submit', async () => {
+  const change = vi.fn()
+  const items = [
+    { value: 'one', label: 'One' },
+    { value: 'two', label: 'Two' }
+  ]
+  let finish!: (errors: FormErrors) => void
+  const waiting = new Promise<FormErrors>(resolve => {
+    finish = resolve
+  })
+  function Choice({ accept, initial }: { accept: boolean; initial: string }) {
+    const [value, setValue] = useState(initial)
+    return (
+      <Form
+        aria-label="Choices"
+        onChange={change}
+        onSubmitValues={() => waiting}
+      >
+        {({ errors }) => (
+          <>
+            <ListBox
+              items={items}
+              name="choice"
+              aria-label="Choice"
+              value={accept ? value : initial}
+              onValueChange={next => {
+                if (accept && next) setValue(next)
+              }}
+            />
+            <output>{errors.form}</output>
+          </>
+        )}
+      </Form>
+    )
+  }
+  const { host, render } = await mount(
+    <Choice
+      initial="one"
+      accept={false}
+    />
+  )
+  const options = host.querySelectorAll<HTMLElement>('[role=option]')
+  await click(options[1]!)
+  await render(
+    <Choice
+      initial="two"
+      accept={false}
+    />
+  )
+  await click(options[1]!)
+  expect(change).not.toHaveBeenCalled()
+  await render(
+    <Choice
+      initial="two"
+      accept
+    />
+  )
+  const form = host.querySelector('form')!
+  await act(async () => form.requestSubmit())
+  await click(options[1]!)
+  await act(async () => finish({ form: 'Stale choice' }))
+  expect(change).toHaveBeenCalledTimes(1)
+  expect(form).not.toHaveAttribute('data-pending')
+  expect(host.querySelector('output')).toBeEmptyDOMElement()
 })

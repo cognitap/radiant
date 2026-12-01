@@ -15,6 +15,7 @@ import {
 import type { ControlSize, PartStyle } from '../../presentation.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useControllableState } from '../../react/useControllableState.js'
+import { useSelectFormEdit } from '../../react/useSelectFormEdit.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import { useLocaleMatcher } from '../../react/useLocale.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
@@ -114,7 +115,6 @@ export function ListBox(props: ListBoxProps) {
   const ids = useId()
   const host = useRef<HTMLDivElement>(null)
   const hostRef = useComposedRefs(host, ref)
-  const select = useRef<HTMLSelectElement>(null)
   const matcher = useLocaleMatcher()
   const search = useRef({ text: '', at: 0, matcher })
   const field = useField()
@@ -166,6 +166,7 @@ export function ListBox(props: ListBoxProps) {
   const nativeValue = multiple
     ? entries.filter(item => selected(item.value)).map(item => item.value)
     : (entries.find(item => selected(item.value))?.value ?? '')
+  const { carrier: select, choose: requestEdit, emitted } = useSelectFormEdit(owner, nativeValue)
   const [reportedInvalid, setReportedInvalid] = useState(false)
   const ariaInvalid =
     control['aria-invalid'] ||
@@ -195,7 +196,7 @@ export function ListBox(props: ListBoxProps) {
   }
 
   function choose(item: string) {
-    owner.request(nextSelection(owner.value, item, !multiple || !selected(item)))
+    requestEdit(nextSelection(owner.value, item, !multiple || !selected(item)))
   }
 
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
@@ -308,7 +309,7 @@ export function ListBox(props: ListBoxProps) {
         data-slot="list-box-native"
         value={nativeValue}
         onChange={event => {
-          if (unavailable()) return
+          if (unavailable() || event.nativeEvent === emitted.current) return
           const native = event.currentTarget
           owner.request(
             multiple

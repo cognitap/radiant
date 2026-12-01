@@ -7,6 +7,7 @@ import { joinIds } from '../../internal/ids.js'
 import type { ControlSize, PartStyle } from '../../presentation.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useControllableState } from '../../react/useControllableState.js'
+import { useSelectFormEdit } from '../../react/useSelectFormEdit.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
@@ -115,7 +116,7 @@ export function Cascader({
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
   const triggerRef = useComposedRefs(ref, setTrigger)
   const content = useRef<HTMLDivElement>(null)
-  const bridge = useRef<HTMLSelectElement>(null)
+  const { carrier: bridge, choose } = useSelectFormEdit(selection, submitted)
   const restoreFocus = useRef(true)
   const [open, setOpen] = useState(false)
   const [reportedInvalid, setReportedInvalid] = useState(false)
@@ -151,7 +152,7 @@ export function Cascader({
       openBranch(node)
       setCursor({ column: column + 1 })
     } else {
-      selection.request(node.value)
+      choose(node.value)
       close()
     }
   }

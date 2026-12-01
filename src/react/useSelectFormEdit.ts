@@ -1,0 +1,39 @@
+'use client'
+
+import { useLayoutEffect, useRef } from 'react'
+import { sameSelection, type Selection } from '../internal/selection.js'
+
+/** Emit one native change after the form bridge reflects an accepted picker action. */
+export function useSelectFormEdit<T extends Selection>(
+  owner: { value: T; request(next: NoInfer<T>): void },
+  submitted: Selection
+) {
+  const carrier = useRef<HTMLSelectElement>(null)
+  const pending = useRef<T | undefined>(undefined)
+  const previous = useRef(submitted)
+  const emitted = useRef<Event | null>(null)
+  useLayoutEffect(() => {
+    const changed = !sameSelection(previous.current, submitted)
+    previous.current = submitted
+    const node = carrier.current
+    if (!node || pending.current === undefined || !sameSelection(pending.current, owner.value))
+      return
+    pending.current = undefined
+    if (!changed) return
+    const event = new node.ownerDocument.defaultView!.Event('change', { bubbles: true })
+    emitted.current = event
+    try {
+      node.dispatchEvent(event)
+    } finally {
+      emitted.current = null
+    }
+  })
+  function choose(next: T) {
+    pending.current = next
+    owner.request(next)
+    queueMicrotask(() => {
+      pending.current = undefined
+    })
+  }
+  return { carrier, choose, emitted }
+}

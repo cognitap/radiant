@@ -8,6 +8,7 @@ import { joinIds } from '../../internal/ids.js'
 import { sameSelection, type Selection } from '../../internal/selection.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useControllableState } from '../../react/useControllableState.js'
+import { useSelectFormEdit } from '../../react/useSelectFormEdit.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ControlSize, PartStyle } from '../../presentation.js'
@@ -117,7 +118,8 @@ export function TreeSelect(props: TreeSelectProps) {
   const treeId = id + '-tree'
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
   const triggerRef = useComposedRefs(ref, setTrigger)
-  const bridge = useRef<HTMLSelectElement>(null)
+  const nativeValue = multiple ? submitted.map(item => item.value) : (submitted[0]?.value ?? '')
+  const { carrier: bridge, choose } = useSelectFormEdit(selection, nativeValue)
   const root = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const restoreFocus = useRef(true)
@@ -173,11 +175,11 @@ export function TreeSelect(props: TreeSelectProps) {
           type: 'multiple',
           checkboxes,
           value: values,
-          onValueChange: (next: string[]) => selection.request(next)
+          onValueChange: choose
         }
       : {
           value: values[0] ?? null,
-          onValueChange: (next: string | null) => selection.request(next)
+          onValueChange: choose
         })
   }
 
@@ -297,7 +299,7 @@ export function TreeSelect(props: TreeSelectProps) {
         multiple={multiple}
         required={control.required}
         disabled={control.disabled}
-        value={multiple ? submitted.map(item => item.value) : (submitted[0]?.value ?? '')}
+        value={nativeValue}
         onChange={() => {}}
         onInvalid={event => {
           event.preventDefault()
