@@ -14,6 +14,10 @@ import {
   EXTENSION_SURFACE_ID
 } from '../../src/a2ui/extensionFixtures.js'
 import { key, mount } from './familyHarness.js'
+import {
+  A2UI_PROTOCOL_VERSION,
+  RADIANT_A2UI_EXTENSION_CATALOG_ID
+} from '../../src/a2ui/catalogGenerator.js'
 
 const labels: A2uiSurfaceLabels = {
   dragDropInstructions: 'Space picks up, Left and Right change folder, Space drops.',
@@ -124,6 +128,36 @@ test('DragAndDrop shows static containers without host labels', async () => {
       expect.objectContaining({ kind: 'defaulted', component: 'DragAndDrop' })
     )
   )
+})
+
+test('bound placement preserves a reserved name on the second container', async () => {
+  const { host } = await render(
+    [
+      {
+        version: A2UI_PROTOCOL_VERSION,
+        createSurface: {
+          surfaceId: EXTENSION_SURFACE_ID,
+          catalogId: RADIANT_A2UI_EXTENSION_CATALOG_ID,
+          dataModel: { folders: { inbox: [], ['__proto__']: ['doc'] } },
+          components: [
+            {
+              id: 'root',
+              component: 'DragAndDrop',
+              label: 'Files',
+              containers: [
+                { value: 'inbox', label: 'Inbox' },
+                { value: '__proto__', label: 'Review' }
+              ],
+              items: [{ value: 'doc', label: 'Document' }],
+              value: { '@path': '/folders' }
+            }
+          ]
+        }
+      }
+    ],
+    labels
+  )
+  expect(folders(host)).toEqual({ Inbox: [], Review: ['Document'] })
 })
 
 test('DragAndDrop needs a label', () => {

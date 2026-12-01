@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.11.2
+
+- Catalog action snapshots, A2UI surface metadata and drag layouts preserve caller-defined keys such as `__proto__` in serialized values.
+
 ## 0.11.1
 
 - A2UI media loads the absolute URL approved by all enclosing providers. Nested providers inherit the nearest icon map.

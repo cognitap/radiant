@@ -86,10 +86,12 @@ test('sanitizeA2uiMessages strips agent theme hints without mutating caller mess
       createSurface: {
         surfaceId: 'demo',
         catalogId: radiantA2uiRegistry.catalogId,
+        ['__proto__']: 'surface key',
         theme: { primaryColor: '#ff00ff' },
         metadata: {
+          ['__proto__']: 'metadata key',
           theme: { font: 'Comic Sans MS' },
-          extensions: { theme: { accent: 'red' }, traceId: 'abc' }
+          extensions: { ['__proto__']: 'extension key', theme: { accent: 'red' }, traceId: 'abc' }
         },
         components: []
       }
@@ -100,6 +102,14 @@ test('sanitizeA2uiMessages strips agent theme hints without mutating caller mess
 
   assert.deepEqual(input, snapshot)
   const createSurface = sanitized[0].createSurface
+  for (const [object, value] of [
+    [createSurface, 'surface key'],
+    [createSurface.metadata, 'metadata key'],
+    [createSurface.metadata.extensions, 'extension key']
+  ]) {
+    assert.equal(Object.getPrototypeOf(object), Object.prototype)
+    assert.equal(Object.getOwnPropertyDescriptor(object, '__proto__')?.value, value)
+  }
   assert.equal('theme' in createSurface, false)
   assert.equal('theme' in createSurface.metadata, false)
   assert.equal('theme' in createSurface.metadata.extensions, false)

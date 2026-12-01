@@ -23,6 +23,7 @@ import { cn } from 'cn'
 import { Button } from '../Button/Button.js'
 import { useField } from '../Field/Field.js'
 import { joinIds } from '../../internal/ids.js'
+import { setOwnEntry } from '../../internal/record.js'
 import { requireAccessibleName } from '../../internal/accessibleName.js'
 import {
   arrangeContainers,
@@ -939,7 +940,8 @@ function flatten(children: ReactNode): ReactElement[] {
 
 function copy(value: DragAndDropValue): DragAndDropValue {
   const next: DragAndDropValue = {}
-  for (const [key, items] of Object.entries(value)) if (Array.isArray(items)) next[key] = [...items]
+  for (const [key, items] of Object.entries(value))
+    if (Array.isArray(items)) setOwnEntry(next, key, [...items])
   return next
 }
 

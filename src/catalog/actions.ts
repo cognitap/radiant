@@ -69,13 +69,13 @@ function snapshotJsonValue(
   if (!isPlainObject(value)) return UNSUPPORTED
   if (seen.has(value)) return Object.freeze({})
   seen.add(value)
-  const copy: Record<string, CatalogJsonValue> = {}
+  const entries: [string, CatalogJsonValue][] = []
   for (const [key, entry] of Object.entries(value)) {
     const next = snapshotJsonValue(entry, seen)
-    if (next !== UNSUPPORTED) copy[key] = next
+    if (next !== UNSUPPORTED) entries.push([key, next])
   }
   seen.delete(value)
-  return Object.freeze(copy)
+  return Object.freeze(Object.fromEntries(entries))
 }
 
 /**

@@ -1,4 +1,5 @@
 import { isPlainRecord } from '../catalog/coerce.js'
+import { setOwnEntry } from '../internal/record.js'
 import type { MotionProfile } from '../motion/config.js'
 import type { A2uiMessage } from './sanitize.js'
 
@@ -21,12 +22,7 @@ function cloneFallback<T>(value: T, seen = new WeakMap<object, unknown>()): T {
   const next: Record<string, unknown> = {}
   seen.set(value, next)
   for (const key of Object.keys(value)) {
-    Object.defineProperty(next, key, {
-      value: cloneFallback(value[key], seen),
-      enumerable: true,
-      writable: true,
-      configurable: true
-    })
+    setOwnEntry(next, key, cloneFallback(value[key], seen))
   }
   return next as T
 }
