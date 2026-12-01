@@ -52,9 +52,11 @@ const itemClass = [
   'focus-visible:[--_rad-focus-color:var(--rad-nav-link-focus-color)] focus-visible:[--_rad-focus-width:var(--rad-nav-link-focus-width)] focus-visible:[--_rad-focus-offset:var(--rad-nav-link-focus-offset)] focus-visible:[--_rad-focus-style:var(--rad-nav-link-focus-style)]'
 ]
 function Content({ children, icon, description, parts }: ContentProps) {
+  const hasIcon = icon !== undefined && icon !== null && icon !== false
+  const hasDescription = description !== undefined && description !== null && description !== false
   return (
     <>
-      {icon !== undefined && icon !== null && icon !== false && (
+      {hasIcon && (
         <span
           aria-hidden="true"
           data-slot="nav-link-icon"
@@ -69,7 +71,13 @@ function Content({ children, icon, description, parts }: ContentProps) {
       )}
       <span
         data-slot="nav-link-body"
-        className="min-w-0 flex-1"
+        className={cn(
+          'min-w-0 flex-1',
+          // Keep the link named while its hidden label wrapper leaves the flex layout.
+          hasIcon &&
+            !hasDescription &&
+            'in-[[data-slot~=sidebar][data-collapsed]_[data-slot~=nav-link]]:has-[>[data-slot=nav-link-label]>[data-slot~=sidebar-item-label]:only-child]:sr-only'
+        )}
       >
         <span
           data-slot="nav-link-label"
@@ -78,7 +86,7 @@ function Content({ children, icon, description, parts }: ContentProps) {
         >
           {children}
         </span>
-        {description !== undefined && description !== null && description !== false && (
+        {hasDescription && (
           <span
             data-slot="nav-link-description"
             className={cn(
@@ -118,6 +126,7 @@ export function NavLink({
       className={cn(
         controlMetrics({ controlSize }),
         itemClass,
+        'in-[[data-slot~=sidebar][data-collapsed]]:justify-center',
         'border-[1px] border-solid border-transparent py-[max(0px,calc(var(--rad-nav-link-padding-block,0.375rem)-1px))] data-selected:[border-color:var(--rad-nav-link-indicator-color,transparent)] data-selected:bg-[var(--rad-nav-link-active-background,var(--rad-control-selected-background,var(--rad-color-neutral)))] data-selected:[color:var(--rad-nav-link-active-color,var(--rad-control-selected-foreground,var(--rad-color-foreground)))] data-selected:[box-shadow:var(--rad-control-selected-shadow,none)] data-selected:font-[number:var(--rad-typography-heading-weight,600)]',
         'data-selected:[&_[data-slot=nav-link-description]]:[color:inherit] data-selected:hover:bg-[var(--rad-nav-link-active-background,var(--rad-control-selected-background,var(--rad-color-neutral)))] data-selected:hover:[color:var(--rad-nav-link-active-color,var(--rad-control-selected-foreground,var(--rad-color-foreground)))]',
         'forced-colors:data-selected:border-[Highlight] forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText] forced-colors:data-selected:hover:bg-[Highlight] forced-colors:data-selected:hover:text-[HighlightText]',

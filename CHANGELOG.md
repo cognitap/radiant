@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+## 0.11.0
+
+- AppShell keeps the hidden skip link inside the viewport so RTL and LTR switch layouts at the same width.
+- Sidebar headings use the same gap to their first item as field labels use to their input.
+- AppShell mirrors the sidebar spring from the outer edge in both text directions.
+- AppShell uses the same default inset for its header, main content, and navigation.
+- AppShell centers icon links in the collapsed sidebar and places the Storybook toggle above the rail.
+- AppShell restores focus to the mobile sidebar trigger after pointer activation in WebKit.
+- AppShell Storybook uses one research workspace to show desktop collapse and the mobile drawer.
+
 ## 0.10.8
 
 - Small charts fit narrow containers and dense charts retain horizontal scrolling. Hover and focus targets stay centered on the plotted marks.

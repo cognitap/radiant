@@ -1,4 +1,4 @@
-import { ReviewResearchSessions } from '../../.storybook/examples/AppShellExamples.js'
+import { AppShellWorkspace } from '../../.storybook/examples/AppShellExamples.js'
 import { act, createRef, StrictMode, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { expect, test, vi } from 'vitest'
@@ -144,9 +144,17 @@ test('desktop collapse keeps real links named and native state mounted while exp
   expect(nav(host)).toBe(before)
   expect(toggle(host).getAttribute('aria-expanded')).toBe('false')
   expect(host.querySelector('[data-slot~="sidebar-content"]')?.hasAttribute('inert')).toBe(true)
-  expect(before.querySelector('a')).toHaveAccessibleName('Atlas project')
+  const link = before.querySelector('a')!
+  const icon = link.querySelector('[data-slot="nav-link-icon"]')!
+  expect(link).toHaveAccessibleName('Atlas project')
+  const centerX = (element: Element) => {
+    const { left, width } = element.getBoundingClientRect()
+    return left + width / 2
+  }
+  expect(centerX(icon)).toBeCloseTo(centerX(link), 1)
   expect(before.getBoundingClientRect().width).toBeCloseTo(80)
   await click(toggle(host))
+  expect(centerX(icon)).toBeLessThan(centerX(link))
   expect(input.value).toBe('Saved search')
   expect(input.getClientRects().length).toBeGreaterThan(0)
 })
@@ -276,7 +284,7 @@ test('mobile uses the real modal Drawer, preserves input and node identity acros
     expect(f.doc.querySelector('[data-slot~="app-shell"]')!.getAttribute('data-mobile')).toBe('')
     expect(node.closest('dialog')?.open).toBe(false)
     await act(async () => {
-      button.focus()
+      main(f.doc).focus()
       button.click()
     })
     await pause(50)
@@ -328,25 +336,41 @@ test('narrow controlled owners can refuse closing the native Drawer without visu
     await act(async () => f.node.remove())
   }
 })
-test('layout springs animate dedicated private parts and reduced motion reaches the native collapsed geometry immediately', async () => {
-  const { host } = await mount(
-      <MotionProvider>
-        <Sample />
-      </MotionProvider>
-    ),
-    root = host.querySelector<HTMLElement>('[data-slot~="app-shell"]')!,
-    slot = host.querySelector<HTMLElement>('[data-slot~="sidebar-slot"]')!
-  await pause(60)
-  await click(toggle(host))
-  await pause(25)
-  const part = slot.firstElementChild!
-  expect(part.getBoundingClientRect().width).toBeGreaterThan(80)
-  expect(slot.getBoundingClientRect().width).toBeCloseTo(80)
-  await commands.emulatePreferences({ reducedMotion: 'reduce' })
-  await pause(50)
-  expect(nav(host).getBoundingClientRect().width).toBeCloseTo(80)
-  expect(main(host).getBoundingClientRect().right).toBeCloseTo(root.getBoundingClientRect().right)
-})
+test.each(['ltr', 'rtl'] as const)(
+  'layout springs in %s keep the sidebar anchored at its outer edge',
+  async dir => {
+    const { host } = await mount(
+        <MotionProvider>
+          <Sample dir={dir} />
+        </MotionProvider>
+      ),
+      root = host.querySelector<HTMLElement>('[data-slot~="app-shell"]')!,
+      slot = host.querySelector<HTMLElement>('[data-slot~="sidebar-slot"]')!,
+      part = slot.firstElementChild as HTMLElement
+    const edge = dir === 'ltr' ? 'left' : 'right'
+    const opposite = dir === 'ltr' ? 'right' : 'left'
+    const panels = [root.querySelector('header')!, nav(host), main(host)]
+    const paddings = panels.map(panel => getComputedStyle(panel).paddingInlineStart)
+    expect(paddings).toEqual(['16px', '16px', '16px'])
+    await pause(60)
+    await click(toggle(host))
+    await expect.poll(() => part.style.position).toBe('absolute')
+    expect(part.getBoundingClientRect().width).toBeGreaterThan(80)
+    expect(slot.getBoundingClientRect().width).toBeCloseTo(80)
+    expect(part.style[edge]).toBe('0px')
+    expect(part.getBoundingClientRect()[edge]).toBeCloseTo(root.getBoundingClientRect()[edge], 1)
+    expect(main(host).getBoundingClientRect()[edge]).toBeCloseTo(
+      part.getBoundingClientRect()[opposite],
+      0
+    )
+    await commands.emulatePreferences({ reducedMotion: 'reduce' })
+    await pause(50)
+    expect(nav(host).getBoundingClientRect().width).toBeCloseTo(80)
+    expect(main(host).getBoundingClientRect()[opposite]).toBeCloseTo(
+      root.getBoundingClientRect()[opposite]
+    )
+  }
+)
 test('themes target actual hosts and caller classes replace their default metric utilities', async () => {
   const { host } = await mount(
     <ThemeScope
@@ -461,13 +485,14 @@ test('local motion off keeps collapsed geometry immediate without reserving proj
   )
 })
 
-test('the complete application preview keeps native skip-link fragments in its own document', async () => {
-  const { host } = await mount(<ReviewResearchSessions />, true),
+test('the application preview keeps skip-link focus inside its own document', async () => {
+  const { host } = await mount(<AppShellWorkspace />, true),
     frame = host.querySelector('iframe')!
   await expect.poll(() => frame.contentDocument?.querySelector('main')).toBeTruthy()
   const doc = frame.contentDocument!,
     target = main(doc),
     skip = doc.querySelector<HTMLAnchorElement>('[data-slot~="app-shell-skip-link"]')!
+  expect(doc.compatMode).toBe('CSS1Compat')
   await act(async () => {
     skip.focus()
     skip.click()
@@ -566,6 +591,33 @@ test('the shell collapses to its mobile layout by its own width inside a wide vi
   expect(nav(wide).getBoundingClientRect().width).toBeCloseTo(256)
   expect(toggle(wide).getAttribute('aria-haspopup')).toBeNull()
 })
+
+test.each(['ltr', 'rtl'] as const)(
+  'a full-viewport %s shell near the breakpoint collapses without document overflow',
+  async dir => {
+    const f = await frame()
+    try {
+      f.node.style.width = '652px'
+      await mount(
+        createPortal(
+          <Sample
+            dir={dir}
+            style={{ height: '100dvh' }}
+          />,
+          f.doc.body
+        )
+      )
+      const { documentElement } = f.doc
+      expect(documentElement.scrollWidth).toBe(documentElement.clientWidth)
+      expect(documentElement.scrollHeight).toBe(documentElement.clientHeight)
+      expect(toggle(f.doc).getAttribute('aria-haspopup')).toBeNull()
+      await click(toggle(f.doc))
+      expect(toggle(f.doc).getAttribute('aria-expanded')).toBe('false')
+    } finally {
+      await act(async () => f.node.remove())
+    }
+  }
+)
 
 test('a shell in a parent that sizes to its content stays within a narrow frame and goes mobile', async () => {
   const f = await frame()

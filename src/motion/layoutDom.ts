@@ -42,6 +42,7 @@ type Entry = {
   partStyle: ReturnType<typeof styles>
   spring: ReturnType<typeof createLayoutSpring>
   target: LayoutBounds
+  inlineStart: 'left' | 'right'
 }
 /**
  * Direct-child natural-flow slots with one dedicated motion part each.
@@ -93,10 +94,12 @@ export function bindSpringLayout(
       const bounds = entry.spring.get()
       entry.partStyle.set('width', `${Math.max(0, bounds.width)}px`)
       entry.partStyle.set('height', `${Math.max(0, bounds.height)}px`)
-      entry.partStyle.set(
-        'translate',
-        `${bounds.x - entry.target.x}px ${bounds.y - entry.target.y}px`
-      )
+      // Translate the anchored edge. In RTL the right edge is x + width.
+      const shiftX =
+        bounds.x -
+        entry.target.x +
+        (entry.inlineStart === 'right' ? bounds.width - entry.target.width : 0)
+      entry.partStyle.set('translate', `${shiftX}px ${bounds.y - entry.target.y}px`)
     }
     mutations.takeRecords()
   }
@@ -107,7 +110,8 @@ export function bindSpringLayout(
     entry.slotStyle.set('width', `${entry.target.width}px`)
     entry.slotStyle.set('height', `${entry.target.height}px`)
     entry.partStyle.set('position', 'absolute')
-    entry.partStyle.set('left', '0px')
+    entry.partStyle.set('left', entry.inlineStart === 'left' ? '0px' : 'auto')
+    entry.partStyle.set('right', entry.inlineStart === 'right' ? '0px' : 'auto')
     entry.partStyle.set('top', '0px')
     entry.partStyle.set('box-sizing', 'border-box')
   }
@@ -180,9 +184,11 @@ export function bindSpringLayout(
           'Use dedicated transform-free layout slots and motion parts with no part margins.'
         )
       const rect = slot.getBoundingClientRect()
+      const inlineStart: Entry['inlineStart'] = css.direction === 'rtl' ? 'right' : 'left'
       return {
         slot,
         part,
+        inlineStart,
         bounds: {
           x: rect.left - origin.left - root.clientLeft + root.scrollLeft,
           y: rect.top - origin.top - root.clientTop + root.scrollTop,
@@ -191,7 +197,7 @@ export function bindSpringLayout(
         }
       }
     })
-    for (const { slot, part, bounds } of targets) {
+    for (const { slot, part, bounds, inlineStart } of targets) {
       let entry = entries.get(slot)
       if (!entry) {
         entry = {
@@ -199,12 +205,14 @@ export function bindSpringLayout(
           slotStyle: styles(slot),
           partStyle: styles(part),
           spring: createLayoutSpring(bounds, currentOptions),
-          target: bounds
+          target: bounds,
+          inlineStart
         }
         entries.set(slot, entry)
         resize.observe(slot)
       } else {
         entry.target = bounds
+        entry.inlineStart = inlineStart
         entry.spring.to(bounds)
       }
       project(slot, entry)
