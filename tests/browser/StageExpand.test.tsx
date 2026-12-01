@@ -138,8 +138,16 @@ test('expanding and collapsing keeps the widget mounted with its state, selectio
 })
 
 test('the expanded view is a modal dialog named by the Stage title that traps focus', async () => {
-  const { host } = await mount(expandable({ defaultOpen: true }))
-  const { view, toggle } = parts(host)
+  const { host } = await mount(
+    expandable({
+      defaultOpen: true,
+      style: { '--rad-popover-radius': '20px', '--rad-popover-corner-shape': 'superellipse(1.5)' }
+    })
+  )
+  const { stage, view, toggle } = parts(host)
+  expect(getComputedStyle(stage).borderRadius).toBe('20px')
+  expect(getComputedStyle(view).borderRadius).toBe('20px')
+  expect(getComputedStyle(view).getPropertyValue('corner-shape')).toBe('superellipse(1.5)')
   const outside = host.querySelector<HTMLButtonElement>('button')!
   expect(view.open).toBe(true)
   const title = host.querySelector('[data-slot~="stage-title"]')!
@@ -179,16 +187,38 @@ test('the parts lay out by the expanded width', async () => {
   expect(actions.getBoundingClientRect().top).toBeLessThan(title.getBoundingClientRect().bottom)
 })
 
-test.each(['start', 'end'] as const)('a panel docks to the %s edge at full height', async side => {
-  const { host } = await mount(expandable({ expandTo: 'panel', side, defaultOpen: true }))
-  const { view } = parts(host)
-  const box = view.getBoundingClientRect()
-  const width = document.documentElement.clientWidth
-  expect(box.height).toBeCloseTo(window.innerHeight, 0)
-  if (side === 'start') expect(box.left).toBeCloseTo(0, 0)
-  else expect(box.right).toBeCloseTo(width, 0)
-  expect(box.width).toBeLessThan(width)
-})
+test.each([
+  ['ltr', 'start', 'left'],
+  ['ltr', 'end', 'right'],
+  ['rtl', 'start', 'right'],
+  ['rtl', 'end', 'left']
+] as const)(
+  'a %s panel docks to the %s edge and rounds the exposed corners',
+  async (dir, side, edge) => {
+    const { host } = await mount(
+      expandable({
+        dir,
+        expandTo: 'panel',
+        side,
+        defaultOpen: true,
+        style: { '--rad-stage-radius': '18px', '--rad-stage-corner-shape': 'superellipse(1.5)' }
+      })
+    )
+    const { view } = parts(host)
+    const box = view.getBoundingClientRect()
+    const width = document.documentElement.clientWidth
+    expect(box.height).toBeCloseTo(window.innerHeight, 0)
+    expect(box[edge]).toBeCloseTo(edge === 'left' ? 0 : width, 0)
+    expect(box.width).toBeLessThan(width)
+    const styles = getComputedStyle(view)
+    const exposed = edge === 'left' ? 'right' : 'left'
+    for (const vertical of ['top', 'bottom']) {
+      expect(styles.getPropertyValue(`border-${vertical}-${edge}-radius`)).toBe('0px')
+      expect(styles.getPropertyValue(`border-${vertical}-${exposed}-radius`)).toBe('18px')
+    }
+    expect(styles.getPropertyValue('corner-shape')).toBe('superellipse(1.5)')
+  }
+)
 
 test('a controlled owner receives requests and can decline Escape', async () => {
   const changes = vi.fn()
@@ -230,6 +260,22 @@ test('the expanded view springs open and reduced motion skips the spring', async
   } finally {
     await commands.emulatePreferences({ reducedMotion: 'no-preference' })
   }
+})
+
+test('an RTL docked panel keeps its exposed corners during exit motion', async () => {
+  const { host } = await mount(
+    <MotionProvider>
+      {expandable({ dir: 'rtl', expandTo: 'panel', side: 'start', defaultOpen: true })}
+    </MotionProvider>
+  )
+  const { toggle } = parts(host)
+  await frame()
+  await click(toggle)
+  const ghost = document.querySelector<HTMLElement>('[data-rad-motion-exit]')!
+  const style = getComputedStyle(ghost)
+  expect(style.direction).toBe('rtl')
+  expect(style.borderTopLeftRadius).not.toBe('0px')
+  expect(style.borderTopRightRadius).toBe('0px')
 })
 
 test('collapsed parts keep the theme text color and the closed view is not a dialog', async () => {

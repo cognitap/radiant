@@ -1,252 +1,131 @@
-import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { StageProps } from '../../index.js'
+import { useRef, useState } from 'react'
 import {
   Button,
-  Input,
-  Skeleton,
+  Field,
+  ScrollArea,
   Stage,
   StageActions,
   StageBody,
-  StageDescription,
   StageExpand,
   StageFooter,
   StageHeader,
-  StageTitle
+  StageTitle,
+  Textarea
 } from '../../index.js'
 
 const meta = {
   title: 'Components/Stage',
   component: Stage,
+  args: { expandTo: 'dialog', padding: 'normal' },
+  argTypes: {
+    expandTo: { control: 'radio', options: ['dialog', 'panel'] },
+    padding: { control: 'select', options: ['tight', 'normal', 'airy'] }
+  },
   parameters: {
-    // A collapsed expandable Stage's closed dialog takes the ARIA 1.2 role generic, which keeps
-    // ordinary content out of a dialog node. axe does not accept generic as an author role, so
-    // only that element skips the role check; every other role in these stories is still checked.
+    controls: { include: ['expandTo', 'padding'] },
     a11y: {
       config: {
+        // A collapsed Stage uses the ARIA generic role to avoid exposing a closed dialog.
         rules: [{ id: 'aria-roles', selector: '[role]:not([data-slot~="stage-expanded"])' }]
-      }
-    },
-    docs: {
-      description: {
-        component:
-          'A passive div frame for custom widgets with StageHeader, StageTitle, StageDescription, StageActions, StageBody and StageFooter parts. With `expandTo`, StageExpand moves the Stage into a modal dialog or docked panel without remounting the widget. Stage is an inline-size container: below 30rem the actions sit under the title and footer items stack; wider, the actions sit beside the title and footer items share a row. StageBody `aspectRatio` holds the body size while content changes and clips taller content. Stage gives actions and footer no meaning; the app fills them.'
       }
     }
   }
 } satisfies Meta<typeof Stage>
 
 export default meta
-type Story = StoryObj<typeof meta>
 
-const hues = [200, 40, 140, 300]
-
-function Swatch({ hue }: { hue: number }) {
-  return (
-    <div
-      aria-hidden
-      style={{
-        borderRadius: '0.5rem',
-        background: `linear-gradient(120deg, oklch(0.8 0.1 ${hue}), oklch(0.6 0.15 ${hue + 60}))`
-      }}
+export const Default: StoryObj<typeof meta> = {
+  render: ({ expandTo, padding }) => (
+    <WorkshopNotes
+      key={expandTo}
+      expandTo={expandTo}
+      padding={padding}
     />
   )
 }
 
-function GradientStage({ width }: { width: string }) {
-  const [index, setIndex] = useState(0)
-  const hue = hues[index % hues.length]!
-  return (
-    <div style={{ width, maxWidth: '100%' }}>
-      <Stage>
-        <StageHeader>
-          <StageTitle>Gradient</StageTitle>
-          <StageDescription>Hue {hue}, mixed in oklch.</StageDescription>
-          <StageActions>
-            <Button
-              type="button"
-              onClick={() => setIndex(index + 1)}
-            >
-              Shift hue
-            </Button>
-          </StageActions>
-        </StageHeader>
-        <StageBody aspectRatio={16 / 9}>
-          <Swatch hue={hue} />
-        </StageBody>
-        <StageFooter>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setIndex(0)}
-          >
-            Reset
-          </Button>
-          <Button type="button">Copy CSS</Button>
-        </StageFooter>
-      </Stage>
-    </div>
-  )
-}
+const initialNotes = [
+  'Keep the workshop title on one line.',
+  'Use the smaller map on the handout.',
+  'Ask the venue about step-free access.',
+  'Move the Q&A after the walkthrough.',
+  'Print a copy of the agenda for each table.',
+  'Share the slides with the facilitators.'
+].map((text, id) => ({ id, text }))
 
-export const Default: Story = {
-  render: () => <GradientStage width="45rem" />
-}
-
-export const Widths: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'The same Stage at 360px and 720px. Layout follows the Stage width, not the viewport.'
-      }
-    }
-  },
-  render: () => (
-    <div style={{ display: 'grid', gap: '1.5rem' }}>
-      <GradientStage width="360px" />
-      <GradientStage width="720px" />
-    </div>
-  )
-}
-
-function StreamingStage() {
-  const [loaded, setLoaded] = useState(false)
-  return (
-    <div style={{ width: '360px', maxWidth: '100%' }}>
-      <Stage>
-        <StageHeader>
-          <StageTitle>Streaming body</StageTitle>
-          <StageDescription>The body keeps its 4:3 box while content arrives.</StageDescription>
-        </StageHeader>
-        <StageBody
-          aspectRatio={4 / 3}
-          aria-busy={loaded ? undefined : true}
-        >
-          {loaded ? <Swatch hue={140} /> : <Skeleton style={{ '--rad-skeleton-height': '100%' }} />}
-        </StageBody>
-        <StageFooter>
-          <Button
-            type="button"
-            onClick={() => setLoaded(!loaded)}
-          >
-            {loaded ? 'Show skeleton' : 'Load content'}
-          </Button>
-        </StageFooter>
-      </Stage>
-    </div>
-  )
-}
-
-export const StreamingBody: Story = {
-  render: () => <StreamingStage />
-}
-
-export const Padding: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story: 'The theme decides how much space each `padding` step is; `normal` is the default.'
-      }
-    }
-  },
-  render: () => (
-    <div style={{ display: 'grid', gap: '1rem', width: '360px', maxWidth: '100%' }}>
-      {(['tight', 'normal', 'airy'] as const).map(padding => (
-        <Stage
-          key={padding}
-          padding={padding}
-        >
-          <StageTitle level={3}>{padding}</StageTitle>
-        </Stage>
-      ))}
-    </div>
-  )
-}
-
-function ExpandIcon() {
-  return (
-    <svg
-      aria-hidden
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
-      <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
-    </svg>
-  )
-}
-
-function NotesStage({
-  expandTo,
-  ...owner
-}: Pick<StageProps, 'expandTo' | 'open' | 'onOpenChange'>) {
-  return (
-    <div style={{ width: '300px', maxWidth: '100%' }}>
-      <Stage
-        expandTo={expandTo}
-        {...(owner as object)}
-      >
-        <StageHeader>
-          <StageTitle level={3}>{expandTo === 'panel' ? 'Panel notes' : 'Dialog notes'}</StageTitle>
-          <StageDescription>Type, expand, and keep typing.</StageDescription>
-          <StageActions>
-            <StageExpand
-              variant="ghost"
-              expandLabel="Expand notes"
-              collapseLabel="Collapse notes"
-            >
-              <ExpandIcon />
-            </StageExpand>
-          </StageActions>
-        </StageHeader>
-        <StageBody>
-          <Input aria-label="Note" />
-        </StageBody>
-      </Stage>
-    </div>
-  )
-}
-
-export const Expand: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story:
-          'StageExpand opens the same widget as a modal dialog or a docked panel. Typed text, focus and scroll survive; Escape collapses.'
-      }
-    }
-  },
-  render: () => (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
-      <NotesStage expandTo="dialog" />
-      <NotesStage expandTo="panel" />
-    </div>
-  )
-}
-
-function ControlledStage() {
+function WorkshopNotes({ expandTo = 'dialog', padding }: Pick<StageProps, 'expandTo' | 'padding'>) {
   const [open, setOpen] = useState(false)
-  return (
-    <div style={{ display: 'grid', gap: '0.5rem', justifyItems: 'start' }}>
-      <Button
-        type="button"
-        onClick={() => setOpen(true)}
-      >
-        Open from outside
-      </Button>
-      <NotesStage
-        expandTo="dialog"
-        open={open}
-        onOpenChange={setOpen}
-      />
-    </div>
-  )
-}
+  const [notes, setNotes] = useState(initialNotes)
+  const [draft, setDraft] = useState('')
+  const viewport = useRef<HTMLDivElement>(null)
+  const text = draft.trim()
 
-export const Controlled: Story = {
-  render: () => <ControlledStage />
+  function addNote() {
+    if (!text) return
+    setNotes(current => [{ id: current.length, text }, ...current])
+    setDraft('')
+    viewport.current?.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
+  return (
+    <Stage
+      expandTo={expandTo}
+      padding={padding}
+      open={open}
+      onOpenChange={setOpen}
+      style={{ maxWidth: '36rem' }}
+    >
+      <StageHeader>
+        <StageTitle level={3}>Workshop notes</StageTitle>
+        <StageActions>
+          <StageExpand
+            variant="outline"
+            expandLabel="Expand notes"
+            collapseLabel="Collapse notes"
+          >
+            {open ? 'Collapse' : 'Expand'}
+          </StageExpand>
+        </StageActions>
+      </StageHeader>
+      <StageBody style={{ gap: 'var(--rad-spacing-group-gap, 0.75rem)' }}>
+        <ScrollArea
+          ref={viewport}
+          aria-label="Recent notes"
+          visibility="always"
+          style={{ maxHeight: '9rem' }}
+        >
+          <ul
+            style={{
+              display: 'grid',
+              gap: 'var(--rad-spacing-tight, 0.5rem)',
+              margin: 0,
+              paddingInlineStart: '1.25rem',
+              listStyle: 'disc'
+            }}
+          >
+            {notes.map(note => (
+              <li key={note.id}>{note.text}</li>
+            ))}
+          </ul>
+        </ScrollArea>
+        <Field label="New note">
+          <Textarea
+            rows={2}
+            value={draft}
+            onChange={event => setDraft(event.currentTarget.value)}
+          />
+        </Field>
+      </StageBody>
+      <StageFooter>
+        <Button
+          onClick={addNote}
+          disabled={!text}
+        >
+          Add note
+        </Button>
+      </StageFooter>
+    </Stage>
+  )
 }

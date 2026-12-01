@@ -42,7 +42,11 @@ const stageExpandedVariants = cva(
           'open:w-[min(100%,var(--rad-stage-panel-width,32rem))] open:max-w-none'
         ]
       },
-      side: { start: 'open:ms-0 open:me-auto', end: 'open:ms-auto open:me-0' }
+      side: {
+        start:
+          'open:ms-0 open:me-auto open:[border-start-end-radius:var(--_stage-frame-radius-start-end)] open:[border-end-end-radius:var(--_stage-frame-radius-end-end)]',
+        end: 'open:ms-auto open:me-0 open:[border-start-start-radius:var(--_stage-frame-radius-start-start)] open:[border-end-start-radius:var(--_stage-frame-radius-end-start)]'
+      }
     }
   }
 )
@@ -187,6 +191,10 @@ function frame(style: CSSStyleDeclaration): Record<string, string> {
     'background-image': style.backgroundImage,
     color: style.color,
     'corner-shape': style.getPropertyValue('corner-shape') || 'round',
+    'radius-start-start': style.getPropertyValue('border-start-start-radius'),
+    'radius-start-end': style.getPropertyValue('border-start-end-radius'),
+    'radius-end-start': style.getPropertyValue('border-end-start-radius'),
+    'radius-end-end': style.getPropertyValue('border-end-end-radius'),
     radius: ['top-left', 'top-right', 'bottom-right', 'bottom-left']
       .map(corner => style.getPropertyValue(`border-${corner}-radius`))
       .join(' ')

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Stage follows themed panel corners, including the exposed edge of a docked view.
+- Stage Storybook uses a workshop-notes demo to show expansion, editing, and scrolling.
+
 ## 0.10.2
 
 - Table Storybook shows one team directory with cell actions, density, and horizontal scrolling.
