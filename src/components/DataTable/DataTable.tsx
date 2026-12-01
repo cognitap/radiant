@@ -10,6 +10,7 @@ import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { Button } from '../Button/Button.js'
 import { Checkbox } from '../Checkbox/Checkbox.js'
 import { WithoutField } from '../Field/Field.js'
+import { StandardIcon, useHasIcon } from '../IconProvider/IconProvider.js'
 import {
   Table,
   TableBody,
@@ -21,6 +22,16 @@ import {
   TableRow,
   type TableContainerProps
 } from '../Table/Table.js'
+
+// Font Awesome Free 6.7.2 by Fonticons, Inc. (https://fontawesome.com), CC BY 4.0.
+const sortIconPaths = {
+  unsorted:
+    'M182.6 9.4c-12.5-12.5-32.8-12.5-45.3 0l-96 96c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L128 109.3l0 293.5L86.6 361.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 402.7l0-293.5 41.4 41.4c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-96-96z',
+  ascending:
+    'M214.6 41.4c-12.5-12.5-32.8-12.5-45.3 0l-160 160c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L160 141.2 160 448c0 17.7 14.3 32 32 32s32-14.3 32-32l0-306.7L329.4 246.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-160-160z',
+  descending:
+    'M169.4 470.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 370.8 224 64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 306.7L54.6 265.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z'
+}
 
 export type DataTableColumn<Row> = {
   id: string
@@ -197,6 +208,7 @@ export function DataTable<Row>({
   }
 
   const headerClass = cn(
+    'align-middle',
     stickyHeader &&
       'sticky top-0 z-10 shadow-[inset_0_-1px_var(--rad-table-border-color,var(--rad-color-border))]',
     parts?.header?.className
@@ -272,11 +284,11 @@ export function DataTable<Row>({
               </TableHeader>
             )}
             {columns.map(column => {
-              const active = sorted?.id === column.id
+              const sortDirection = sorted?.id === column.id ? direction : undefined
               return (
                 <TableHeader
                   key={column.id}
-                  aria-sort={active ? direction : undefined}
+                  aria-sort={sortDirection}
                   className={headerClass}
                   style={{ width: column.width, ...parts?.header?.style }}
                 >
@@ -285,22 +297,16 @@ export function DataTable<Row>({
                       variant="ghost"
                       tone="neutral"
                       controlSize="small"
-                      className="max-w-full px-1 text-start"
+                      className="-ms-1 flex w-fit justify-start px-1 text-start text-[color:inherit] [font:inherit] [letter-spacing:inherit] [text-transform:inherit] [--rad-button-border-width:0px] [--rad-button-hover-lift:0px]"
                       onClick={() =>
                         ordering.request({
                           column: column.id,
-                          direction:
-                            active && direction === 'ascending' ? 'descending' : 'ascending'
+                          direction: sortDirection === 'ascending' ? 'descending' : 'ascending'
                         })
                       }
                     >
                       {column.header}
-                      <span
-                        aria-hidden="true"
-                        className="text-xs"
-                      >
-                        {active ? (direction === 'ascending' ? '↑' : '↓') : '↕'}
-                      </span>
+                      <SortIcon direction={sortDirection} />
                     </Button>
                   ) : (
                     column.header
@@ -316,69 +322,120 @@ export function DataTable<Row>({
               <TableCell colSpan={count}>{emptyText}</TableCell>
             </TableRow>
           )}
-          {windowed.map(({ key, row, index }, offset) => (
-            <Fragment key={key}>
-              {virtual && gap(index - (offset ? windowed[offset - 1].index + 1 : 0))}
-              <TableRow
-                aria-rowindex={virtual ? index + 2 : undefined}
-                data-row-key={key}
-                data-selected={selected.has(key) ? '' : undefined}
-                className={parts?.row?.className}
-                style={parts?.row?.style}
-              >
-                {selection && (
-                  <TableCell
-                    className={cellClass}
-                    style={parts?.cell?.style}
-                  >
-                    <div
-                      className={(virtual && contentClass) || undefined}
-                      style={virtual ? { height: rowHeight } : undefined}
-                    >
-                      <WithoutField>
-                        <Checkbox
-                          aria-label={selection.labelForRow(row)}
-                          checked={selected.has(key)}
-                          disabled={selection.isRowDisabled?.(row)}
-                          onChange={event => {
-                            const checked = event.currentTarget.checked
-                            picking.request(previous =>
-                              checked ? [...previous, key] : previous.filter(value => value !== key)
-                            )
-                          }}
-                        />
-                      </WithoutField>
-                    </div>
-                  </TableCell>
-                )}
-                {columns.map(column => {
-                  const Cell = column.rowHeader ? TableHeader : TableCell
-                  return (
-                    <Cell
-                      key={column.id}
-                      scope={column.rowHeader ? 'row' : undefined}
+          {windowed.map(({ key, row, index }, offset) => {
+            const virtualContentStyle = virtual
+              ? {
+                  height: rowHeight,
+                  borderBottomWidth: index === ordered.length - 1 ? 0 : undefined
+                }
+              : undefined
+            return (
+              <Fragment key={key}>
+                {virtual && gap(index - (offset ? windowed[offset - 1].index + 1 : 0))}
+                <TableRow
+                  aria-rowindex={virtual ? index + 2 : undefined}
+                  data-row-key={key}
+                  data-selected={selected.has(key) ? '' : undefined}
+                  className={parts?.row?.className}
+                  style={parts?.row?.style}
+                >
+                  {selection && (
+                    <TableCell
                       className={cellClass}
                       style={parts?.cell?.style}
                     >
-                      {virtual ? (
-                        <div
-                          className={contentClass}
-                          style={{ height: rowHeight }}
-                        >
-                          <div className="min-w-0 truncate">{column.cell(row)}</div>
-                        </div>
-                      ) : (
-                        column.cell(row)
-                      )}
-                    </Cell>
-                  )
-                })}
-              </TableRow>
-            </Fragment>
-          ))}
+                      <div
+                        className={(virtual && contentClass) || undefined}
+                        style={virtualContentStyle}
+                      >
+                        <WithoutField>
+                          <Checkbox
+                            aria-label={selection.labelForRow(row)}
+                            checked={selected.has(key)}
+                            disabled={selection.isRowDisabled?.(row)}
+                            onChange={event => {
+                              const checked = event.currentTarget.checked
+                              picking.request(previous =>
+                                checked
+                                  ? [...previous, key]
+                                  : previous.filter(value => value !== key)
+                              )
+                            }}
+                          />
+                        </WithoutField>
+                      </div>
+                    </TableCell>
+                  )}
+                  {columns.map(column => {
+                    const Cell = column.rowHeader ? TableHeader : TableCell
+                    return (
+                      <Cell
+                        key={column.id}
+                        scope={column.rowHeader ? 'row' : undefined}
+                        className={cellClass}
+                        style={parts?.cell?.style}
+                      >
+                        {virtual ? (
+                          <div
+                            className={contentClass}
+                            style={virtualContentStyle}
+                          >
+                            <div className="min-w-0 truncate">{column.cell(row)}</div>
+                          </div>
+                        ) : (
+                          column.cell(row)
+                        )}
+                      </Cell>
+                    )
+                  })}
+                </TableRow>
+              </Fragment>
+            )
+          })}
           {virtual && gap(ordered.length - (windowed.at(-1)?.index ?? -1) - 1)}
         </TableBody>
       </Table>
     </TableContainer>
+  )
+}
+
+function SortIcon({ direction }: { direction?: DataTableSort['direction'] }) {
+  const hasUp = useHasIcon('chevronUp')
+  const hasDown = useHasIcon('chevronDown')
+  const fallback = (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox={direction ? '0 0 384 512' : '0 0 320 512'}
+      fill="currentColor"
+    >
+      <path d={sortIconPaths[direction ?? 'unsorted']} />
+    </svg>
+  )
+
+  if (direction) {
+    return (
+      <StandardIcon
+        name={direction === 'ascending' ? 'chevronUp' : 'chevronDown'}
+        fallback={fallback}
+      />
+    )
+  }
+  if (!hasUp || !hasDown) return fallback
+
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-3.5 shrink-0 grid-rows-2 place-items-center [&>svg]:size-2!"
+    >
+      <StandardIcon
+        name="chevronUp"
+        fallback={null}
+      />
+      <StandardIcon
+        name="chevronDown"
+        fallback={null}
+      />
+    </span>
   )
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { DataTable, type DataTableColumn } from './DataTable.js'
+import { DataTable, type DataTableColumn, type DataTableProps } from './DataTable.js'
 
 type Invoice = { id: string; client: string; amount: number; paid: boolean }
+
 const invoices: readonly Invoice[] = [
   { id: '1012', client: 'Northwind', amount: 840, paid: true },
   { id: '1046', client: 'Cedar Studio', amount: 320, paid: false },
@@ -14,85 +15,81 @@ const money = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0
 })
 const columns: readonly DataTableColumn<Invoice>[] = [
-  {
-    id: 'client',
-    header: 'Client',
-    rowHeader: true,
-    cell: row => row.client,
-    compare: (a, b) => a.client.localeCompare(b.client)
-  },
+  { id: 'client', header: 'Client', rowHeader: true, cell: row => row.client },
   {
     id: 'amount',
     header: 'Amount',
-    width: 100,
+    width: 104,
     cell: row => money.format(row.amount),
     compare: (a, b) => a.amount - b.amount
   },
-  { id: 'status', header: 'Status', width: 100, cell: row => (row.paid ? 'Paid' : 'Open') }
+  { id: 'status', header: 'Status', width: 82, cell: row => (row.paid ? 'Paid' : 'Open') }
 ]
 const getRowId = (row: Invoice) => row.id
-const history = Array.from({ length: 500 }, (_, i): Invoice => ({
-  id: String(2301 + i),
-  client: invoices[i % invoices.length].client,
-  amount: (i * 37) % 2700,
-  paid: i % 4 !== 0
+
+const history = Array.from({ length: 500 }, (_, index): Invoice => ({
+  ...invoices[index % invoices.length],
+  id: String(2301 + index),
+  amount: (index * 37) % 2700
 }))
 
-const meta = {
-  title: 'Components/DataTable',
-  component: DataTable<Invoice>,
-  args: { caption: 'Invoices', rows: invoices, columns, getRowId, className: 'w-full max-w-lg' },
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Compose a native table with sortable column headings and optional checkbox selection. Windowed mode keeps semantic rows and a sticky header while limiting the rendered rows.'
-      }
-    }
-  }
-} satisfies Meta<typeof DataTable<Invoice>>
-export default meta
-type Story = StoryObj<typeof meta>
+type InvoiceStoryArgs = DataTableProps<Invoice> & { rowSet: 'recent' | 'history' | 'empty' }
 
-export const Default: Story = {}
+function InvoiceQueue({ rowSet, ...props }: InvoiceStoryArgs) {
+  const [selected, setSelected] = useState<readonly string[]>([])
 
-function ExportSelection() {
-  const [value, setValue] = useState<readonly string[]>([])
   return (
-    <div className="grid w-full max-w-lg gap-2">
+    <div
+      className="grid min-w-0 gap-2"
+      style={{ width: 'min(32rem, calc(100vw - 2rem))', maxWidth: '100%' }}
+    >
       <DataTable
-        caption="Invoices to export"
-        rows={invoices}
-        columns={columns}
-        getRowId={getRowId}
+        {...props}
+        rows={rowSet === 'history' ? history : rowSet === 'empty' ? [] : props.rows}
+        virtual={rowSet === 'history' ? { height: 248, rowHeight: 40 } : undefined}
+        emptyText="No invoices."
+        parts={{ table: { style: { minWidth: '26rem', whiteSpace: 'nowrap' } } }}
         selection={{
-          value,
-          onValueChange: setValue,
-          allLabel: 'Select all unpaid invoices',
+          value: selected,
+          onValueChange: setSelected,
+          allLabel: 'Select all open invoices',
           labelForRow: row => 'Select invoice ' + row.id,
           isRowDisabled: row => row.paid
         }}
       />
-      <output className="text-sm">{value.length} selected</output>
+      <output
+        aria-label="Selected invoices"
+        className="text-sm"
+      >
+        {selected.length} selected
+      </output>
     </div>
   )
 }
-export const SelectInvoicesToExport: Story = { render: () => <ExportSelection /> }
 
-export const BrowseInvoiceHistory: Story = {
-  render: () => (
-    <DataTable
-      caption="Invoice history"
-      rows={history}
-      columns={columns}
-      getRowId={getRowId}
-      virtual={{ height: 272, rowHeight: 40 }}
-      className="w-full max-w-lg"
-      parts={{ table: { className: 'min-w-72' } }}
+const controls = ['Rows']
+const meta = {
+  title: 'Components/DataTable',
+  component: DataTable<Invoice>,
+  args: { caption: 'Invoices', rows: invoices, columns, getRowId, rowSet: 'recent' },
+  argTypes: {
+    rowSet: {
+      name: 'Rows',
+      options: ['recent', 'history', 'empty'],
+      control: {
+        type: 'select',
+        labels: { recent: 'Recent invoices', history: 'Invoice history', empty: 'Empty' }
+      }
+    }
+  },
+  parameters: { controls: { include: controls }, docs: { controls: { include: controls } } },
+  render: (args: InvoiceStoryArgs) => (
+    <InvoiceQueue
+      key={args.rowSet}
+      {...args}
     />
   )
-}
+} satisfies Meta<InvoiceStoryArgs>
 
-export const ReviewAnEmptyInvoiceQueue: Story = {
-  args: { caption: 'Unpaid invoices', rows: [], emptyText: 'All invoices have been paid.' }
-}
+export default meta
+export const Default: StoryObj<typeof meta> = {}

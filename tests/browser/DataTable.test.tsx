@@ -42,12 +42,33 @@ test('hydrates a native table, cycles sort directions and updates the mixed sele
   const sort = table.querySelector('button')!
   expect(table).toHaveAccessibleName('Invoices')
   expect(table.querySelector('tbody th')).toHaveAttribute('scope', 'row')
+  expect(sort).toHaveAccessibleName('Amount')
+  const plainHeader = table.querySelectorAll('thead th')[1]
+  const sortHeader = sort.closest('th')!
+  const labelRect = (label: Node) => {
+    const range = document.createRange()
+    range.selectNodeContents(label)
+    return range.getBoundingClientRect()
+  }
+  const plainLabel = labelRect(plainHeader)
+  const sortLabel = labelRect(sort.querySelector('span span')!)
+  expect(sortLabel.top).toBeCloseTo(plainLabel.top, 0)
+  expect(sortLabel.left - sortHeader.getBoundingClientRect().left).toBeCloseTo(
+    plainLabel.left - plainHeader.getBoundingClientRect().left,
+    0
+  )
+  const icon = sort.querySelector('svg')!
+  expect(icon).toHaveAttribute('aria-hidden', 'true')
+  const iconPath = () => sort.querySelector('svg path')?.getAttribute('d')
+  const unsortedIcon = iconPath()
   await click(sort)
   expect(keys()).toEqual(['b', 'c', 'a'])
-  expect(sort.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+  expect(sortHeader).toHaveAttribute('aria-sort', 'ascending')
+  const ascendingIcon = iconPath()
   await click(sort)
   expect(keys()).toEqual(['a', 'c', 'b'])
-  expect(sort.closest('th')).toHaveAttribute('aria-sort', 'descending')
+  expect(sortHeader).toHaveAttribute('aria-sort', 'descending')
+  expect(new Set([unsortedIcon, ascendingIcon, iconPath()]).size).toBe(3)
   await click(inputs()[1])
   expect(inputs()[0].indeterminate).toBe(true)
   await click(inputs()[0])
@@ -92,4 +113,17 @@ test('virtual window has native indexed rows, a sticky header, and retains the f
     viewport.getBoundingClientRect().top + viewport.clientTop,
     0
   )
+  await act(async () => {
+    viewport.scrollTop = viewport.scrollHeight
+  })
+  await expect.poll(() => Array.from(visible()).at(-1)?.getAttribute('aria-rowindex')).toBe('801')
+  const lastRows = Array.from(visible()).slice(-2)
+  const bottomBorders = (row: HTMLTableRowElement) =>
+    Array.from(
+      row.querySelectorAll(':scope > :is(td, th) > div'),
+      cell => getComputedStyle(cell).borderBottomWidth
+    )
+  expect(bottomBorders(lastRows[0])).toEqual(['1px', '1px', '1px'])
+  expect(bottomBorders(lastRows[1])).toEqual(['0px', '0px', '0px'])
+  expect(getComputedStyle(viewport).borderBottomWidth).toBe('1px')
 })

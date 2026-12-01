@@ -9,7 +9,7 @@ import { useControllableState } from '../../react/useControllableState.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { Button } from '../Button/Button.js'
-import { FontAwesomeCheck } from '../IconProvider/IconProvider.js'
+import { FontAwesomeCheck, StandardIcon } from '../IconProvider/IconProvider.js'
 import { controlBorderClass, controlMetrics } from '../shared/controlStyles.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 
@@ -233,7 +233,10 @@ export function Stepper({
                   {error ? (
                     '!'
                   ) : completed ? (
-                    <FontAwesomeCheck className="size-[1em]" />
+                    <StandardIcon
+                      name="check"
+                      fallback={<FontAwesomeCheck className="size-[1em]" />}
+                    />
                   ) : (
                     index + 1
                   )}
