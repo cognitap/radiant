@@ -774,7 +774,7 @@ test('panels match the list corners and accept a radius override', async () => {
     </ThemeScope>
   )
   const { list, panels, tabs } = parts(host)
-  const listStyle = getComputedStyle(list)
+  const listStyle = getComputedStyle(list.parentElement!)
   const triggerStyle = getComputedStyle(tabs[0]!)
   const panelStyle = getComputedStyle(panels[0]!)
   expect(listStyle.borderTopLeftRadius).toBe('20px')
@@ -787,13 +787,67 @@ test('panels match the list corners and accept a radius override', async () => {
     panelStyle.getPropertyValue('corner-shape')
   )
   expect(parseFloat(triggerStyle.borderTopLeftRadius)).toBe(
-    20 - parseFloat(listStyle.paddingTop) - parseFloat(listStyle.borderTopWidth)
+    20 - 4 - parseFloat(listStyle.borderTopWidth)
   )
 
   await act(async () => {
     await userEvent.click(tabs[1]!)
   })
   expect(getComputedStyle(panels[1]!).borderTopLeftRadius).toBe('10px')
+})
+
+test('triggers paint past their edges without the scroller clipping them', async () => {
+  const list = createRef<HTMLDivElement>()
+  const { host } = await mount(
+    <div style={{ width: 360 }}>
+      <Tabs defaultValue="one">
+        <TabsList
+          ref={list}
+          aria-label="Sections"
+          className="custom-track"
+          style={{ width: 'fit-content', '--rad-tabs-list-padding': '6px' }}
+        >
+          <TabsTrigger
+            value="one"
+            style={{ position: 'relative' }}
+          >
+            One
+            <span
+              data-stretch
+              style={{ position: 'absolute', inset: -10 }}
+            />
+          </TabsTrigger>
+          <TabsTrigger value="two">Two</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    </div>
+  )
+  const { tabs } = parts(host)
+  const scroller = list.current!
+  const track = scroller.parentElement!
+  expect(scroller.getAttribute('role')).toBe('tablist')
+  expect(scroller.getAttribute('aria-label')).toBe('Sections')
+  expect(track.dataset.slot).toBe('tabs-list-track')
+  expect(track.classList.contains('custom-track')).toBe(true)
+  expect(getComputedStyle(scroller).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+
+  // The track keeps its size and the triggers their inset, so the list looks as it did.
+  const box = track.getBoundingClientRect()
+  const first = tabs[0]!.getBoundingClientRect()
+  expect(box.width).toBeLessThan(360)
+  expect(first.left - box.left - track.clientLeft).toBeCloseTo(6, 1)
+  expect(first.top - box.top - track.clientTop).toBeCloseTo(6, 1)
+
+  // A face painted 10px outside the trigger leaves the track but stays inside the scroll
+  // container's padding box, where the scroller would clip it.
+  const stretch = host.querySelector('[data-stretch]')!.getBoundingClientRect()
+  const clip = scroller.getBoundingClientRect()
+  expect(stretch.left).toBeLessThan(box.left)
+  expect(stretch.top).toBeLessThan(box.top)
+  expect(stretch.left).toBeGreaterThanOrEqual(clip.left)
+  expect(stretch.top).toBeGreaterThanOrEqual(clip.top)
+  expect(stretch.bottom).toBeLessThanOrEqual(clip.bottom)
+  expect(getComputedStyle(scroller).maskImage).toBe('none')
 })
 
 test('mounted panels retain form fields and reset leaves the selected tab unchanged', async () => {
@@ -876,7 +930,7 @@ for (const controlSize of ['small', 'medium', 'large'] as const) {
       </div>
     )
     const { tabs, list } = parts(host)
-    expect(list.getBoundingClientRect().width).toBeLessThanOrEqual(180)
+    expect(list.parentElement!.getBoundingClientRect().width).toBeLessThanOrEqual(180)
     expect(tabs[0].dataset.controlSize).toBe(controlSize)
     await act(async () => {
       tabs[0].focus()
@@ -894,11 +948,13 @@ function overflow(list: HTMLElement) {
     overflowing: list.hasAttribute('data-overflowing')
   }
 }
+// A tab is in view when it sits inside the track the list draws, not the scroller's paint room.
 function insideList(list: HTMLElement, tab: HTMLElement) {
-  const box = list.getBoundingClientRect()
+  const track = list.parentElement!
+  const box = track.getBoundingClientRect()
   const rect = tab.getBoundingClientRect()
-  const left = box.left + list.clientLeft
-  return rect.left >= left - 1 && rect.right <= left + list.clientWidth + 1
+  const left = box.left + track.clientLeft
+  return rect.left >= left - 1 && rect.right <= left + track.clientWidth + 1
 }
 
 test('a crowded list keeps tabs clickable and hides the scrollbar outside forced colors', async () => {
@@ -909,11 +965,11 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
   )
   const { list, tabs } = parts(host)
   expect(tabs).toHaveLength(6)
-  expect(list.getBoundingClientRect().width).toBeLessThanOrEqual(360)
+  expect(list.parentElement!.getBoundingClientRect().width).toBeLessThanOrEqual(360)
   expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
   expect(insideList(list, tabs[5])).toBe(false)
   expect(overflow(list)).toEqual({ start: false, end: true, overflowing: true })
-  expect(getComputedStyle(list).maskImage).toBe('none')
+  expect(getComputedStyle(list).maskImage).not.toBe('none')
   expect(getComputedStyle(list).scrollbarWidth).toBe('none')
   expect(getComputedStyle(list).cursor).toBe('grab')
   expect(getComputedStyle(tabs[0]!).cursor).toBe('pointer')
@@ -922,6 +978,21 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
   await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: false })
   list.scrollLeft = list.scrollWidth / 2 - list.clientWidth / 2
   await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: true })
+
+  // A sideways wheel over the gap between triggers lands on the track and still scrolls the list.
+  const track = list.parentElement!
+  const wheel = (deltaX: number, deltaY = 0) => {
+    const event = new WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable: true })
+    track.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  const left = list.scrollLeft
+  expect(wheel(40)).toBe(true)
+  expect(list.scrollLeft).toBeCloseTo(left + 40, 0)
+  expect(wheel(5, 40)).toBe(false)
+  expect(list.scrollLeft).toBeCloseTo(left + 40, 0)
+  list.scrollLeft = list.scrollWidth
+  expect(wheel(40)).toBe(false)
 
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'no-preference' })
   expect(getComputedStyle(list).scrollbarWidth).toBe('auto')
@@ -932,6 +1003,7 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
     </div>
   )
   await expect.poll(() => overflow(list)).toEqual({ start: false, end: false, overflowing: false })
+  expect(getComputedStyle(list).maskImage).toBe('none')
   expect(getComputedStyle(list).cursor).not.toBe('grab')
   expect(getComputedStyle(tabs[0]!).cursor).toBe('pointer')
 })

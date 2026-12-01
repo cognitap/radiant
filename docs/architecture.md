@@ -32,8 +32,8 @@ Each native element or behavior has one base family. Higher-level components com
 
 ## Hosts, parts, and styling
 
-- Root `className`, `style`, `ref`, and native props go to the documented host element. State-only roots such as `Dialog` render no element; their named parts (`Trigger`, `Content`) do.
-- `parts` styles inner elements such as `label` or `indicator`. Caller classes merge after Radiant's, and caller inline styles win. Radiant owns IDs, ARIA, events, refs, and state attributes.
+- Root `className`, `style`, `ref`, and native props go to the documented host element. State-only roots (`Dialog`) render no element; their parts (`Trigger`, `Content`) do. `TabsList` sends `className` and `style` to its track.
+- `parts` styles inner elements, such as `indicator`. Caller classes merge after Radiant's; caller inline styles win. Radiant owns IDs, ARIA, events, refs, and state attributes.
 - A composed host lists every slot: `data-slot="button dialog-trigger"`. Match one slot with `[data-slot~="button"]`.
 - Style state with native selectors (`:disabled`, `:checked`, `[open]`), `aria-busy` for pending, and documented `data-state` values. Boolean attributes such as `data-selected` are present when true and absent otherwise.
 - Actions take `variant` (appearance), `tone` (intent), and `controlSize` (scale). All controls share `controlSize`. Native props keep their native meaning: `Input.size` is a character width. Radius comes from the theme.
