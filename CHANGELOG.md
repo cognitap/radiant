@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.1
+
 - Tree, TreeSelect and Cascader discard children from a replaced loader and refresh expanded branches with the current data source.
 
 ## 0.13.0
