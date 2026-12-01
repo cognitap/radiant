@@ -492,6 +492,7 @@ test('the application preview keeps skip-link focus inside its own document', as
   const doc = frame.contentDocument!,
     target = main(doc),
     skip = doc.querySelector<HTMLAnchorElement>('[data-slot~="app-shell-skip-link"]')!
+  expect(doc.compatMode).toBe('CSS1Compat')
   await act(async () => {
     skip.focus()
     skip.click()
