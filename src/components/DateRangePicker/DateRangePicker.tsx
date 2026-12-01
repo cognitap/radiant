@@ -8,6 +8,7 @@ import { DateEditor } from '../DatePicker/DateEditor.js'
 import { DateCalendarPopup, DateCalendarTrigger } from '../DatePicker/DateCalendar.js'
 import { Button } from '../Button/Button.js'
 import { Popover } from '../Popover/Popover.js'
+import { useFormFieldError } from '../Form/Form.js'
 import { Field, useField, useFieldControl } from '../Field/Field.js'
 import { useControllableState } from '../../react/useControllableState.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
@@ -90,12 +91,25 @@ export function DateRangePicker({
   if (open && blocked) setOpen(false)
   const [revision, refresh] = useState(0)
   const firstInput = useRef<HTMLInputElement>(null)
-  const editorProps = {
-    ...props,
-    disabled: control.disabled,
-    'aria-invalid': field?.invalid || control['aria-invalid'],
-    'aria-describedby': joinIds(field?.describedBy, control['aria-describedby']),
-    revision
+  const startError = useFormFieldError(startName)
+  const endError = useFormFieldError(endName)
+  // A FormField named for one endpoint only describes that editor. Group feedback is shared.
+  function editorProps(otherEndpointOwnsError: boolean) {
+    const describedBy = joinIds(field?.describedBy, control['aria-describedby'])
+    return {
+      ...props,
+      disabled: control.disabled,
+      'aria-invalid': otherEndpointOwnsError
+        ? props['aria-invalid']
+        : field?.invalid || control['aria-invalid'],
+      'aria-describedby': otherEndpointOwnsError
+        ? describedBy
+            ?.split(' ')
+            .filter(id => id !== field?.errorId)
+            .join(' ') || undefined
+        : describedBy,
+      revision
+    }
   }
   // Calendar accepts either selection order. A lone end is its first picked day.
   const calendarValue = start ? { start, end } : end ? { start: end, end: null } : null
@@ -125,11 +139,12 @@ export function DateRangePicker({
           <div className="flex max-w-full flex-wrap items-end gap-3">
             <Field
               label={startLabel}
+              error={startError.error}
               required={required || !!end}
               controlId={control.id}
             >
               <DateEditor
-                {...editorProps}
+                {...editorProps(endError.shownByParent)}
                 slot="date-range-start"
                 ref={firstInput}
                 value={start}
@@ -144,10 +159,11 @@ export function DateRangePicker({
             </Field>
             <Field
               label={endLabel}
+              error={endError.error}
               required={required || !!start}
             >
               <DateEditor
-                {...editorProps}
+                {...editorProps(startError.shownByParent)}
                 slot="date-range-end"
                 value={end}
                 name={endName}

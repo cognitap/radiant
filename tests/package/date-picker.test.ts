@@ -29,7 +29,8 @@ test('DatePicker server-renders locale-ordered segments and one ISO form field f
       .map(part => [part.type, part.value])
     assert.deepEqual(actual, expected, locale)
     assert.match(html, /type="hidden"[^>]*value="2028-02-29"/)
-    assert.equal([...html.matchAll(/name="arrival"/g)].length, 1)
+    assert.equal([...html.matchAll(/\sname="arrival"/g)].length, 1)
+    assert.equal([...html.matchAll(/data-form-name="arrival"/g)].length, 3)
     assert.doesNotMatch(html, /role="dialog"/)
   }
 })

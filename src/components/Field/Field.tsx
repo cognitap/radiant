@@ -192,7 +192,7 @@ export function useFieldControl({
   }
 }
 
-function hasContent(value: ReactNode) {
+export function hasFieldContent(value: ReactNode) {
   return value != null && value !== false && value !== ''
 }
 
@@ -224,14 +224,14 @@ export function Field(props: FieldProps) {
   const generatedId = useId()
   const controlId = rest.controlId ?? generatedId
   const labelId = `${generatedId}-label`
-  const hasError = hasContent(error)
+  const hasError = hasFieldContent(error)
   const invalid =
     hasError || (ariaInvalid != null && ariaInvalid !== false && ariaInvalid !== 'false')
   const owns = useContext(OwnedControlsContext)
   const groupNode = useRef<HTMLFieldSetElement>(null)
   const groupRef = useComposedRefs(groupNode, rest.layout === 'group' ? rest.ref : undefined)
   const [covered, setCovered] = useState(false)
-  const descriptionId = hasContent(description) ? `${generatedId}-description` : undefined
+  const descriptionId = hasFieldContent(description) ? `${generatedId}-description` : undefined
   const errorId = hasError ? `${generatedId}-error` : undefined
   const describedBy = joinIds(descriptionId, errorId)
   const controlProps = definedProps({
@@ -260,7 +260,7 @@ export function Field(props: FieldProps) {
         ? children(controlProps)
         : null
       : children
-  const indicator = required && hasContent(requiredIndicator) && (
+  const indicator = required && hasFieldContent(requiredIndicator) && (
     <span
       aria-hidden="true"
       className={cn(requiredClass, parts?.required?.className)}

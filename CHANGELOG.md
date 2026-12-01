@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.13.3
+
+- Form attributes native date, time and color validation errors to the named field and clears that field’s error when its editor is edited. Date range endpoints use their own names.
+
 ## 0.13.2
 
 - A required Select accepts an explicitly chosen empty-string option and rejects a missing choice, in either item order.

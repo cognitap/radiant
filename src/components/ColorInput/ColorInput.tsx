@@ -7,6 +7,7 @@ import { joinIds } from '../../internal/ids.js'
 import type { PartStyle } from '../../presentation.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useControllableState } from '../../react/useControllableState.js'
+import { useFormEdit } from '../../react/useFormEdit.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import { ColorPicker, type ColorPickerProps } from '../ColorPicker/ColorPicker.js'
@@ -65,6 +66,7 @@ export function ColorInput({
   const color = parseColor(state.value)
   const normalized = color ? formatColor(color, format) : ''
   const invalid = state.value !== '' && !color
+  const { carrier, markEdit } = useFormEdit(invalid ? null : normalized)
   const message = invalid ? invalidText || 'Enter a hex, RGB, or OKLCH color.' : ''
   const control = useFieldControl(props)
   const blocked = control.disabled || readOnly
@@ -107,6 +109,7 @@ export function ColorInput({
           {...props}
           ref={inputRef}
           type="text"
+          data-form-name={name}
           form={form}
           readOnly={readOnly}
           value={state.value}
@@ -181,7 +184,10 @@ export function ColorInput({
                     swatches={swatches}
                     eyedropper={shown && eyedropper}
                     labels={pickerLabels}
-                    onValueChange={state.request}
+                    onValueChange={next => {
+                      state.request(next)
+                      markEdit()
+                    }}
                   />
                 </WithoutField>
               )}
@@ -191,6 +197,7 @@ export function ColorInput({
       </InputGroup>
       {name && (
         <input
+          ref={carrier}
           type="hidden"
           name={name}
           form={form}

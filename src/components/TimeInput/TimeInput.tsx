@@ -15,6 +15,7 @@ import { inlineActionClass } from '../shared/actionStyles.js'
 import { Button } from '../Button/Button.js'
 import { StandardIcon } from '../IconProvider/IconProvider.js'
 import { requireAccessibleName } from '../../internal/accessibleName.js'
+import { useFormEdit } from '../../react/useFormEdit.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import { useLocale } from '../../react/useLocale.js'
 import { useControllableState } from '../../react/useControllableState.js'
@@ -136,6 +137,8 @@ export function TimeInput({
   const invalid = parsed === undefined || (parsed !== null && !range.allows(parsed))
   if (editing && !invalid && parsed !== seconds) setDraft(null)
 
+  const submitted = seconds === null ? '' : isoTime(seconds, withSeconds)
+  const { carrier, markEdit } = useFormEdit(invalid ? null : submitted)
   const first = useRef<HTMLInputElement>(null)
   const editorRef = useComposedRefs(first, ref)
   useLayoutEffect(() => {
@@ -160,6 +163,7 @@ export function TimeInput({
   }
   function togglePeriod() {
     edit({ ...parts, dayPeriod: parts.dayPeriod === 'am' ? 'pm' : 'am' })
+    markEdit()
   }
   function moveFocus(input: HTMLInputElement, direction: 1 | -1, caret?: 'start' | 'end') {
     const container = caret ? input.parentElement : input.closest('[data-slot~="time-input"]')
@@ -215,6 +219,7 @@ export function TimeInput({
     const next = range.move(from, direction * units[part])
     setDraft(null)
     owner.request(isoTime(next, withSeconds))
+    markEdit()
   }
 
   const isClock = (type: string) => type === 'hour' || type === 'minute' || type === 'second'
@@ -281,6 +286,7 @@ export function TimeInput({
       <InputGroupInput
         key={part}
         data-segment={part}
+        data-form-name={name}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Localized digits need text entry with per-segment spinbutton semantics.
         role="spinbutton"
         aria-valuemin={minValue}
@@ -360,11 +366,12 @@ export function TimeInput({
         )}
       </WithoutField>
       <input
+        ref={carrier}
         type="hidden"
         name={name}
         form={form}
         disabled={control.disabled}
-        value={invalid || seconds === null ? '' : isoTime(seconds, withSeconds)}
+        value={invalid ? '' : submitted}
       />
     </InputGroup>
   )
