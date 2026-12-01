@@ -637,7 +637,7 @@ export function MatrixRegion({
         id={`${id}-label`}
         data-slot="matrix-region-label"
         className={cn(
-          'absolute end-1 bottom-0 box-border max-w-[calc(100%-0.5rem)] translate-y-1/2 truncate rounded-[0.25rem] border border-solid border-[color:var(--_matrix-border,var(--rad-color-border,oklch(0.885_0.005_286)))] bg-[var(--_matrix-soft,var(--rad-color-surface,white))] px-1 text-[0.6875rem] leading-snug font-medium text-[color:var(--_matrix-text,var(--rad-color-foreground,oklch(0.21_0.006_286)))] forced-colors:border-[CanvasText]',
+          'absolute end-1 bottom-0 box-border max-w-[calc(100%-0.5rem)] translate-y-1/2 truncate rounded-[inherit] [corner-shape:inherit] border border-solid border-[color:var(--_matrix-border,var(--rad-color-border,oklch(0.885_0.005_286)))] bg-[var(--_matrix-soft,var(--rad-color-surface,white))] px-1 text-[0.6875rem] leading-snug font-medium text-[color:var(--_matrix-text,var(--rad-color-foreground,oklch(0.21_0.006_286)))] forced-colors:border-[CanvasText]',
           parts?.label?.className
         )}
         style={parts?.label?.style}

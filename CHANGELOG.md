@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Matrix region labels follow their region’s themed corner shape.
+
 ## 0.10.4
 
 - RelationGraph uses themed node corners and draws selection on the node border so it moves with Physis.
