@@ -34,14 +34,19 @@ test('moves clamp to the target, and room counts the item already there', () => 
   assert.equal(sameLayout(layout, { a: ['x', 'y'] }), false)
 })
 
+function drop(raw, containers, items, item, to, index) {
+  const layout = arrangeContainers(raw, containers, items)
+  return relocate(raw, moveToContainer(layout, item, to, index), item, to)
+}
+
 test('a reported move keeps unknown containers and items that have not rendered', () => {
   const raw = { todo: ['later', 'x'], done: ['y', 'gone'], archive: ['z'] }
-  assert.deepEqual(relocate(raw, ['todo', 'done'], ['x', 'y'], 'x', 'done', 0), {
+  assert.deepEqual(drop(raw, ['todo', 'done'], ['x', 'y'], 'x', 'done', 0), {
     todo: ['later'],
     done: ['x', 'y', 'gone'],
     archive: ['z']
   })
-  assert.deepEqual(relocate(undefined, ['a', 'b'], ['x'], 'x', 'b', 0), { a: [], b: ['x'] })
+  assert.deepEqual(drop(undefined, ['a', 'b'], ['x'], 'x', 'b', 0), { a: [], b: ['x'] })
 })
 
 test('container identifiers round-trip as own data properties', () => {
@@ -52,10 +57,49 @@ test('container identifiers round-trip as own data properties', () => {
   assert.equal(moveToContainer(layout, 'x', 'toString', 0), layout)
   assert.equal(hasRoom(layout, 'toString', 'x', 1), true)
   assert.equal(sameLayout({ ['__proto__']: [] }, { other: [] }), false)
-  const moved = relocate(raw, containers, ['x'], 'x', 'constructor', 0)
+  const moved = drop(raw, containers, ['x'], 'x', 'constructor', 0)
   assert.deepEqual(JSON.parse(JSON.stringify(moved)), {
     ['__proto__']: [],
     constructor: ['x'],
     archived: ['z']
   })
+})
+
+test('drops use stored neighboring items before, between and after visible items', () => {
+  const saved = ['leading', 'a', 'middle', 'b', 'trailing']
+  const positions = [
+    ['leading', 'x', 'a', 'middle', 'b', 'trailing'],
+    ['leading', 'a', 'middle', 'x', 'b', 'trailing'],
+    ['leading', 'a', 'middle', 'b', 'x', 'trailing']
+  ]
+  for (const [index, expected] of positions.entries()) {
+    for (const sameContainer of [false, true]) {
+      const source = sameContainer ? ['left'] : ['left', 'x']
+      const destination = [...saved]
+      if (sameContainer) destination.splice(index === 0 ? 4 : 0, 0, 'x')
+      const raw = { source, destination, archive: ['unloaded'] }
+      const original = structuredClone(raw)
+      const moved = drop(raw, ['source', 'destination'], ['a', 'b', 'x'], 'x', 'destination', index)
+      assert.deepEqual(moved, { source: ['left'], destination: expected, archive: ['unloaded'] })
+      assert.deepEqual(raw, original)
+    }
+  }
+})
+
+test('drops preserve saved duplicates and place previously unlisted neighbors in source order', () => {
+  const raw = { first: ['a', 'gap', 'a', 'tail'], second: ['x', 'x', 'other'], archive: ['later'] }
+  const moved = drop(raw, ['first', 'second'], ['a', 'u', 'v', 'x'], 'x', 'first', 2)
+  assert.deepEqual(moved, {
+    first: ['a', 'gap', 'a', 'tail', 'u', 'x', 'v'],
+    second: ['other'],
+    archive: ['later']
+  })
+  assert.deepEqual(arrangeContainers(moved, ['first', 'second'], ['a', 'u', 'v', 'x']), {
+    first: ['a', 'u', 'x', 'v'],
+    second: []
+  })
+  assert.deepEqual(
+    drop({ first: ['x'], second: ['hidden'] }, ['first', 'second'], ['x'], 'x', 'second', 0),
+    { first: [], second: ['x', 'hidden'] }
+  )
 })

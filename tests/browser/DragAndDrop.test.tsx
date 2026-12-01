@@ -826,3 +826,26 @@ test('server markup hydrates without mismatches', async () => {
     Done: ['Ship release']
   })
 })
+
+test('reloading a hidden item restores its saved place after a keyboard reorder', async () => {
+  const change = vi.fn()
+  const saved = { todo: ['test', 'write', 'ship'], doing: [], done: [], archive: ['later'] }
+  const board = (only: string[]) => (
+    <form>
+      <Board
+        only={only}
+        defaultValue={saved}
+        onValueChange={change}
+      />
+    </form>
+  )
+  const { host, render } = await mount(board(['write', 'ship']))
+  await act(async () => handle(host, 'Ship release').focus())
+  await key('  ')
+  expect(change).not.toHaveBeenCalled()
+  await key(' {Home} ')
+  expect(change).toHaveBeenCalledExactlyOnceWith({ ...saved, todo: ['test', 'ship', 'write'] })
+  await render(board(['write', 'ship', 'test']))
+  expect(contents(host)['To do']).toEqual(['Run tests', 'Ship release', 'Write docs'])
+  expect(submitted(host.querySelector('form')!).todo).toEqual(['test', 'ship', 'write'])
+})

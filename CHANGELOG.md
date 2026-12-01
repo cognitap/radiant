@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- DragAndDrop keeps unloaded items in their saved order when a visible item moves within or between containers.
+
 ## 0.13.5
 
 - Form follows edits from external controls, and composite controls follow their current form owner on reset.
