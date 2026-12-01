@@ -17,6 +17,7 @@ import {
   NumberField,
   TagsInput,
   useForm,
+  type FormErrors,
   type FormProps
 } from '../../src/index.js'
 import type { DistributiveOmit } from '../../src/internal/types.js'
@@ -569,3 +570,156 @@ test.each(['from', 'to'] as const)(
     expect(new FormData(form).getAll(name)).toEqual([''])
   }
 )
+
+test('keyboard steps, calendar selections and swatches clear their own validation messages', async () => {
+  const events: string[] = []
+  const { host } = await mount(
+    <Form
+      aria-label="Schedule"
+      onInput={event => {
+        if (event.target instanceof HTMLInputElement && event.target.type === 'hidden')
+          events.push(event.target.name)
+      }}
+    >
+      <FormField
+        name="time"
+        label="Time"
+        required
+      >
+        <TimeInput
+          name="time"
+          locale="en-GB"
+        />
+      </FormField>
+      <FormField
+        name="date"
+        label="Date"
+        required
+      >
+        <DatePicker
+          name="date"
+          today="2027-03-12"
+        />
+      </FormField>
+      <FormField
+        name="accent"
+        label="Accent"
+        required
+      >
+        <ColorInput
+          name="accent"
+          swatches={[{ color: '#123456', label: 'Slate' }]}
+        />
+      </FormField>
+      <Button type="submit">Save</Button>
+    </Form>
+  )
+  const form = host.querySelector('form')!
+  const errors = () => form.querySelectorAll('[data-slot="field-error"]')
+  await click(form.querySelector('button[type=submit]')!)
+  expect(errors()).toHaveLength(3)
+  await act(async () => {
+    form.querySelector<HTMLInputElement>('[data-form-name="time"]')!.focus()
+    await userEvent.keyboard('{ArrowUp}')
+  })
+  expect(errors()).toHaveLength(2)
+  await click(form.querySelector('[data-slot~="date-picker-trigger"]')!)
+  await act(async () => {
+    await userEvent.keyboard('{Enter}')
+  })
+  expect(errors()).toHaveLength(1)
+  await click(form.querySelector('[data-slot~="color-input-trigger"]')!)
+  await click(form.querySelector('[data-slot~="color-picker-swatch"]')!)
+  expect(errors()).toHaveLength(0)
+  expect(events).toEqual(['time', 'date', 'accent'])
+})
+
+test.each([false, true])(
+  'a range preset clears both endpoint errors in DOM focus order (controlled errors: %s)',
+  async controlled => {
+    function Trip() {
+      const [errors, setErrors] = useState<FormErrors>({})
+      const fields = (
+        <>
+          <FormField
+            name="earlier"
+            label="Earlier"
+            error="Review this field"
+          >
+            <Input name="earlier" />
+          </FormField>
+          <DateRangePicker
+            locale="en-US"
+            required
+            startLabel="Departure"
+            endLabel="Arrival"
+            startName="from"
+            endName="to"
+            presets={[{ label: 'Weekend', start: '2027-03-12', end: '2027-03-13' }]}
+          />
+          <Button type="submit">Save</Button>
+        </>
+      )
+      return controlled ? (
+        <Form
+          aria-label="Trip"
+          errors={errors}
+          onErrorsChange={setErrors}
+        >
+          {fields}
+        </Form>
+      ) : (
+        <Form aria-label="Trip">{fields}</Form>
+      )
+    }
+    const { host } = await mount(<Trip />)
+    const form = host.querySelector('form')!
+    const range = form.querySelector('[data-slot="date-range-picker"]')!
+    await click(form.querySelector('button[type=submit]')!)
+    await expect.poll(() => document.activeElement).toBe(form.elements.namedItem('earlier'))
+    expect(range.querySelectorAll('[data-slot="field-error"]')).toHaveLength(2)
+    for (const name of ['from', 'to']) {
+      const segment = form.querySelector<HTMLInputElement>(`[data-form-name="${name}"]`)!
+      expect(segment).toHaveAccessibleDescription(segment.validationMessage)
+    }
+    await click(
+      Array.from(range.querySelectorAll('button')).find(node => node.textContent === 'Weekend')!
+    )
+    expect(range.querySelectorAll('[data-slot="field-error"]')).toHaveLength(0)
+    expect(new FormData(form).getAll('from')).toEqual(['2027-03-12'])
+    expect(new FormData(form).getAll('to')).toEqual(['2027-03-13'])
+  }
+)
+
+test('declined time steps and programmatic values leave server errors in place', async () => {
+  const change = vi.fn()
+  const input = vi.fn()
+  const view = (value: string | null) => (
+    <Form
+      aria-label="Schedule"
+      defaultErrors={{ fields: { time: 'Review the time' } }}
+      onInput={input}
+    >
+      <FormField
+        name="time"
+        label="Time"
+      >
+        <TimeInput
+          name="time"
+          locale="en-GB"
+          value={value}
+          onValueChange={change}
+        />
+      </FormField>
+    </Form>
+  )
+  const { host, render } = await mount(view(null))
+  await act(async () => {
+    host.querySelector<HTMLInputElement>('[data-form-name="time"]')!.focus()
+    await userEvent.keyboard('{ArrowUp}')
+  })
+  expect(change).toHaveBeenCalledOnce()
+  await render(view('15:00'))
+  expect(input).not.toHaveBeenCalled()
+  expect(host.querySelector('[data-slot="field-error"]')).toHaveTextContent('Review the time')
+})

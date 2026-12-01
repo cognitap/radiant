@@ -14,6 +14,7 @@ import { InputGroup, InputGroupInput } from '../InputGroup/InputGroup.js'
 import { requireAccessibleName } from '../../internal/accessibleName.js'
 import { civilTime } from '../../internal/calendar.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
+import { useFormEdit } from '../../react/useFormEdit.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import { useLocale } from '../../react/useLocale.js'
 import { dateSegments, type Segment, type Segments } from './dateSegments.js'
@@ -98,6 +99,7 @@ export function DateEditor({
   // An edited constraint can make a previously rejected draft valid. Keep the
   // displayed and submitted dates together until the user makes another edit.
   if (draft && !invalid && parsed !== value) setDraft(null)
+  const { carrier, markEdit } = useFormEdit(invalid ? null : (value ?? ''), revision)
   const firstInput = useRef<HTMLInputElement>(null)
   const steppedInput = useRef<HTMLInputElement>(null)
   const firstRef = useComposedRefs(firstInput, ref)
@@ -176,6 +178,7 @@ export function DateEditor({
       if (updated === parts) return
       steppedInput.current = input
       edit(updated)
+      markEdit()
     }
   }
 
@@ -242,6 +245,7 @@ export function DateEditor({
         {children}
       </WithoutField>
       <input
+        ref={carrier}
         type="hidden"
         name={name}
         form={form}

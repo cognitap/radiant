@@ -114,17 +114,16 @@ export function Form({
     (next: FormErrors = errors) => {
       const form = localRef.current
       if (!form) return
-      const candidates = controls(form).filter(
-        control => !control.disabled && control.type !== 'hidden'
-      )
-      // A compound field can expose the same aria-invalid state on both range endpoints.
-      // Prefer the editor identified by the error or native constraint.
-      const target =
-        candidates.find(
-          control =>
+      const target = controls(form).find(
+        control =>
+          !control.disabled &&
+          control.type !== 'hidden' &&
+          Boolean(
             namedError(next, fieldName(control)) ||
-            (control.willValidate && !control.validity.valid)
-        ) ?? candidates.find(control => control.getAttribute('aria-invalid') === 'true')
+            (control.willValidate && !control.validity.valid) ||
+            control.getAttribute('aria-invalid') === 'true'
+          )
+      )
       if (target) {
         const field = target.closest('[data-slot~="field"]')
         const replacement = field?.querySelector<HTMLElement>(
@@ -136,15 +135,22 @@ export function Form({
     [errors]
   )
   const state: FormState = { errors, pending, focusInvalid: () => focusInvalid() }
+  // Multiple endpoints can commit within one React event, before a controlled errors prop updates.
+  const editedErrors = useRef<{ source: FormErrors; next: FormErrors } | null>(null)
   function edited(name: string) {
     revision.current++
-    const old = errors
-    if (old.form || namedError(old, name)) {
-      const fields = { ...old.fields }
-      delete fields[name]
-      setErrors({ fields })
-    }
+    const old = editedErrors.current?.source === errors ? editedErrors.current.next : errors
+    if (!old.form && !namedError(old, name)) return
+    const fields = { ...old.fields }
+    delete fields[name]
+    const update = { source: errors, next: { fields } }
+    editedErrors.current = update
+    setErrors(update.next)
+    queueMicrotask(() => {
+      if (editedErrors.current === update) editedErrors.current = null
+    })
   }
+
   return (
     <FormContext.Provider value={state}>
       <form
@@ -239,16 +245,28 @@ export function Form({
 function FormChildren({ render }: { render: (state: FormState) => ReactNode }) {
   return render(useRequiredForm())
 }
+const FormFieldName = createContext<string | undefined>(undefined)
+
+/** Internal binding for compound controls that render their own named fields. */
+export function useFormFieldError(name?: string) {
+  const form = useForm()
+  const outer = useContext(FormFieldName)
+  const error = form && name ? namedError(form.errors, name) : undefined
+  return { error, shownByParent: !!error && name === outer }
+}
+
 export type FormFieldProps = DistributiveOmit<FieldProps, 'name'> & { name: string }
 /** Name matches the real input's name; Field retains label and error relationships. */
 export function FormField({ name, error, ...props }: FormFieldProps) {
   const { errors } = useRequiredForm()
   return (
-    <Field
-      {...props}
-      error={error ?? namedError(errors, name)}
-      data-slot={joinIds('form-field', props['data-slot'])}
-    />
+    <FormFieldName.Provider value={name}>
+      <Field
+        {...props}
+        error={error ?? namedError(errors, name)}
+        data-slot={joinIds('form-field', props['data-slot'])}
+      />
+    </FormFieldName.Provider>
   )
 }
 export type FormErrorProps = Omit<AlertProps, 'children' | 'tabIndex'>
