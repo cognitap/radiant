@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## 0.12.0
+
+- **Breaking:** TabsList draws its track on a new `tabs-list-track` wrapper and lets triggers paint up to 0.75rem past the track without clipping; tabs scrolled past an end still stop at the track's edge. `className` and `style` now go to the track; `ref`, native props and the scroll and overflow attributes stay on the `role="tablist"` element. Selectors in `className` that reach triggers as direct children need a descendant combinator.
+  - Before: `<TabsList className="[&>[role=tab]]:flex-1">`
+  - After: `<TabsList className="[&_[role=tab]]:flex-1">`
+- A sideways wheel over the gaps between tabs scrolls the tab list.
+
 ## 0.11.2
 
 - Catalog action snapshots, A2UI surface metadata and drag layouts preserve caller-defined keys such as `__proto__` in serialized values.
