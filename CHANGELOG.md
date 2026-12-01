@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Timeline connects its markers continuously, uses themed corners on inner marks, and aligns timestamps in one column. The current item is indicated by its marker.
+- Timeline Storybook uses one shipment history with a reading-direction control.
+
 ## 0.10.6
 
 - DataTable sorting and Stepper completion use the icons supplied by IconProvider.

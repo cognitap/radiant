@@ -1,103 +1,48 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { LocaleProvider } from '../LocaleProvider/LocaleProvider.js'
 import { Timeline, TimelineItem } from './Timeline.js'
 
 const meta = {
   title: 'Components/Timeline',
   component: Timeline,
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'Show a sequence of events with a readable timestamp and machine-readable dateTime for each item. Mark one event active to highlight the current position.'
-      }
-    }
-  }
+  args: { dir: 'ltr' },
+  argTypes: {
+    dir: { control: 'inline-radio', options: ['ltr', 'rtl'] }
+  },
+  parameters: { controls: { include: ['dir'] } }
 } satisfies Meta<typeof Timeline>
-export default meta
-type Story = StoryObj<typeof meta>
 
-export const Default: Story = {
-  render: () => (
+export default meta
+
+export const Default: StoryObj<typeof meta> = {
+  render: ({ dir }) => (
     <Timeline
       aria-label="Shipment activity"
+      dir={dir}
       className="w-full max-w-md"
     >
       <TimelineItem
-        label="Order confirmed"
+        label="Order packed"
         dateTime="2026-05-12T09:15:00"
         time="9:15 AM"
       >
-        Payment received and the packing list is ready.
+        Ready for collection.
       </TimelineItem>
       <TimelineItem
         label="Parcel collected"
-        dateTime="2026-05-12T12:30:00"
-        time="12:30 PM"
-        tone="accent"
-        icon="✓"
+        dateTime="2026-05-12T10:40:00"
+        time="10:40 AM"
       >
-        The carrier picked up the parcel.
+        Picked up by the carrier.
       </TimelineItem>
       <TimelineItem
         label="Out for delivery"
-        dateTime="2026-05-13T08:10:00"
-        time="8:10 AM"
+        dateTime="2026-05-12T12:10:00"
+        time="12:10 PM"
         tone="accent"
         active
       >
         Expected by 5 PM.
       </TimelineItem>
     </Timeline>
-  )
-}
-
-export const ReviewAnIncident: Story = {
-  render: () => (
-    <Timeline
-      aria-label="Incident log"
-      className="w-full max-w-md"
-    >
-      <TimelineItem
-        label="Error rate alert"
-        dateTime="2026-05-12T15:01:00Z"
-        time="15:01 UTC"
-        tone="danger"
-        icon="!"
-      >
-        Checkout requests started returning errors.
-      </TimelineItem>
-      <TimelineItem
-        label="Traffic restored"
-        dateTime="2026-05-12T15:20:00Z"
-        time="15:20 UTC"
-        tone="accent"
-        icon="✓"
-        active
-      >
-        The previous build is serving all requests.
-      </TimelineItem>
-    </Timeline>
-  )
-}
-
-export const FollowADeliveryInHebrew: Story = {
-  render: () => (
-    <LocaleProvider locale="he-IL">
-      <Timeline aria-label="מעקב משלוח">
-        <TimelineItem
-          label="ההזמנה התקבלה"
-          dateTime="2026-05-12T08:00:00"
-          time="08:00"
-        />
-        <TimelineItem
-          label="החבילה בדרך"
-          dateTime="2026-05-12T10:15:00"
-          time="10:15"
-          active
-          tone="accent"
-        />
-      </Timeline>
-    </LocaleProvider>
   )
 }
