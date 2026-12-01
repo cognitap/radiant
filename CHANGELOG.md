@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## 0.10.2
+
+- Table Storybook shows one team directory with cell actions, density, and horizontal scrolling.
+- Wide tables scroll with the left and right arrow keys in WebKit.
+- Framed tables have a single bottom border.
+
 ## 0.10.1
 
 - Matrix keeps region corners close to the surrounding cells and shows one seat picker in Storybook.
