@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.2
+
 - A required Select accepts an explicitly chosen empty-string option and rejects a missing choice, in either item order.
 
 ## 0.13.1
