@@ -935,3 +935,38 @@ test('declined and programmatic ListBox changes are silent and an accepted edit 
   expect(form).not.toHaveAttribute('data-pending')
   expect(host.querySelector('output')).toBeEmptyDOMElement()
 })
+
+test('a controlled owner can sort accepted selections before the form receives the change', async () => {
+  const submitted: FormDataEntryValue[][] = []
+  function SortedChoices() {
+    const [values, setValues] = useState(['b'])
+    return (
+      <Form
+        aria-label="Choices"
+        defaultErrors={{ fields: { keys: 'Choose both' } }}
+        onChange={event => submitted.push(new FormData(event.currentTarget).getAll('keys'))}
+      >
+        {({ errors }) => (
+          <>
+            <ListBox
+              type="multiple"
+              aria-label="Keys"
+              name="keys"
+              items={[
+                { value: 'a', label: 'A' },
+                { value: 'b', label: 'B' }
+              ]}
+              value={values}
+              onValueChange={next => setValues([...next].sort())}
+            />
+            <output>{errors.fields?.keys}</output>
+          </>
+        )}
+      </Form>
+    )
+  }
+  const { host } = await mount(<SortedChoices />)
+  await click(host.querySelector<HTMLElement>('[role=option]')!)
+  expect(submitted).toEqual([['a', 'b']])
+  expect(host.querySelector('output')).toBeEmptyDOMElement()
+})

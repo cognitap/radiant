@@ -3,6 +3,16 @@
 import { useLayoutEffect, useRef } from 'react'
 import { sameSelection, type Selection } from '../internal/selection.js'
 
+function acceptedSelection(requested: Selection, committed: Selection) {
+  if (!Array.isArray(requested) || !Array.isArray(committed)) return requested === committed
+  const requestedKeys = new Set(requested)
+  const committedKeys = new Set(committed)
+  return (
+    requestedKeys.size === committedKeys.size &&
+    [...requestedKeys].every(key => committedKeys.has(key))
+  )
+}
+
 /** Emit one native change after the form bridge reflects an accepted picker action. */
 export function useSelectFormEdit<T extends Selection>(
   owner: { value: T; request(next: NoInfer<T>): void },
@@ -16,7 +26,7 @@ export function useSelectFormEdit<T extends Selection>(
     const changed = !sameSelection(previous.current, submitted)
     previous.current = submitted
     const node = carrier.current
-    if (!node || pending.current === undefined || !sameSelection(pending.current, owner.value))
+    if (!node || pending.current === undefined || !acceptedSelection(pending.current, owner.value))
       return
     pending.current = undefined
     if (!changed) return
