@@ -1,7 +1,6 @@
 'use client'
 import {
   useCallback,
-  useEffect,
   useEffectEvent,
   useId,
   useLayoutEffect,
@@ -13,6 +12,7 @@ import {
 import { Checkbox, type CheckboxProps } from '../Checkbox/Checkbox.js'
 import { Field, OwnedControls, type FieldProps } from '../Field/Field.js'
 import { useNativeOwner, type ValueOwner, type CheckedOwner } from '../../react/useNativeOwner.js'
+import { useFormReset } from '../../react/useFormReset.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { cn } from 'cn'
 import {
@@ -169,26 +169,7 @@ export function CheckboxGroup({
       )
   }
   useLayoutEffect(sync)
-  const afterReset = useEffectEvent(sync)
-  useEffect(() => {
-    const node = root.current,
-      owner = node?.form,
-      win = node?.ownerDocument.defaultView
-    if (!owner || !win) return
-    let timer: number | undefined
-    const reset = (event: Event) => {
-      win.clearTimeout(timer)
-      timer = win.setTimeout(() => {
-        timer = undefined
-        if (!event.defaultPrevented) afterReset()
-      }, 0)
-    }
-    owner.addEventListener('reset', reset)
-    return () => {
-      owner.removeEventListener('reset', reset)
-      win.clearTimeout(timer)
-    }
-  }, [form])
+  useFormReset(root, sync)
   const ids = items.map(item => item.id ?? `${prefix}-option-${encodeURIComponent(item.value)}`)
   const { options: optionsPart, ...fieldParts } = parts ?? {}
   const changeAll = (event: ChangeEvent<HTMLInputElement>) => {

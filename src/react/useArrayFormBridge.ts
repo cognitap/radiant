@@ -1,22 +1,21 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { sameSelection } from '../internal/selection.js'
+
+import { useFormReset } from './useFormReset.js'
 
 type Options = {
   values: string[]
   controlled: boolean
   pending: RefObject<string[] | null>
   validity: string
-  form?: string
   reset(): void
 }
 /** A nameless JSON carrier emits array changes; named hidden controls submit each original string. */
 export function useArrayFormBridge({ pending: pendingRef, ...options }: Options) {
-  const ref = useRef<HTMLInputElement>(null),
-    latest = useRef(options)
+  const ref = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => {
-    latest.current = options
     const node = ref.current
     if (!node) return
     const value = JSON.stringify(options.values)
@@ -36,25 +35,9 @@ export function useArrayFormBridge({ pending: pendingRef, ...options }: Options)
       node.dispatchEvent(new EventType('change', { bubbles: true }))
     }
   })
-  useEffect(() => {
-    const node = ref.current,
-      owner = node?.form
-    if (!node || !owner) return
-    const view = node.ownerDocument.defaultView!
-    let timer: number | undefined
-    const reset = (event: Event) => {
-      view.clearTimeout(timer)
-      timer = view.setTimeout(() => {
-        if (event.defaultPrevented || !node.isConnected) return
-        pendingRef.current = null
-        latest.current.reset()
-      }, 0)
-    }
-    owner.addEventListener('reset', reset)
-    return () => {
-      owner.removeEventListener('reset', reset)
-      view.clearTimeout(timer)
-    }
-  }, [options.form, pendingRef])
+  useFormReset(ref, () => {
+    pendingRef.current = null
+    options.reset()
+  })
   return ref
 }

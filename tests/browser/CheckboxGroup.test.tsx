@@ -199,7 +199,7 @@ test('native external form ownership, reset cleanup and themed option layout sta
   expect(parent.indeterminate).toBe(true)
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'reduce' })
   expect(group.querySelector('legend')!.textContent).toBe('Notification channels')
-  const remove = vi.spyOn(b, 'removeEventListener')
+  const remove = vi.spyOn(group.getRootNode(), 'removeEventListener')
   await render(null)
   expect(remove.mock.calls.some(call => call[0] === 'reset')).toBe(true)
   remove.mockRestore()

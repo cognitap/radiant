@@ -3,7 +3,7 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- Locale currency and percent editing requires a native text input with spinbutton semantics. */
 
 import { inlineActionClass } from '../shared/actionStyles.js'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { InputProps } from '../Input/Input.js'
 import { InputGroup, InputGroupAddon, InputGroupInputRoot } from '../InputGroup/InputGroup.js'
 import { Button } from '../Button/Button.js'
@@ -21,6 +21,7 @@ import {
 } from '../../internal/numberField.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import { useControllableState } from '../../react/useControllableState.js'
+import { useFormReset } from '../../react/useFormReset.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useLocale } from '../../react/useLocale.js'
 export type { NumberFieldFormatOptions } from '../../internal/numberField.js'
@@ -123,9 +124,7 @@ export function NumberField({
     parsed === undefined ||
     (state.value !== null &&
       ((min !== undefined && state.value < min) || (max !== undefined && state.value > max)))
-  const latest = useRef({ state, adapter })
   useLayoutEffect(() => {
-    latest.current = { state, adapter }
     input.current?.setCustomValidity(
       composing.current
         ? 'Finish entering the number.'
@@ -134,28 +133,11 @@ export function NumberField({
           : ''
     )
   })
-  useEffect(() => {
-    const node = input.current,
-      view = node?.ownerDocument.defaultView
-    if (!node || !view) return
-    const roots = new Set([node.ownerDocument, node.getRootNode()])
-    let timer: number | undefined
-    const reset = (event: Event) => {
-      if (event.target !== node.form) return
-      view.clearTimeout(timer)
-      timer = view.setTimeout(() => {
-        if (event.defaultPrevented || !node.isConnected) return
-        composing.current = false
-        latest.current.state.reset()
-        setDraft(null)
-      }, 0)
-    }
-    for (const root of roots) root.addEventListener('reset', reset, true)
-    return () => {
-      for (const root of roots) root.removeEventListener('reset', reset, true)
-      view.clearTimeout(timer)
-    }
-  }, [])
+  useFormReset(input, () => {
+    composing.current = false
+    state.reset()
+    setDraft(null)
+  })
   function edit(text: string) {
     const next = adapter.parse(text)
     setDraft({ text, value: next === undefined ? state.value : next, key: adapter.key })

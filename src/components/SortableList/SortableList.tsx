@@ -544,7 +544,6 @@ export function SortableList({
     values: committed,
     controlled: owner.controlled,
     pending,
-    form,
     validity: '',
     reset() {
       latest.current.finishPointer(false)

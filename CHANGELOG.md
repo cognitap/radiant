@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Form follows edits from external controls, and composite controls follow their current form owner on reset.
+
 ## 0.13.4
 
 - ListBox, TreeSelect, Cascader and Dropzone notify their form when a user changes the submitted selection.

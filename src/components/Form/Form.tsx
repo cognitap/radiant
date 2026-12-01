@@ -1,7 +1,15 @@
 'use client'
 
-import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
-import type { ComponentProps, ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState
+} from 'react'
+import type { ComponentProps, ReactNode, SyntheticEvent } from 'react'
 import { Field, hasFieldContent, type FieldProps } from '../Field/Field.js'
 import { Alert, type AlertProps } from '../Alert/Alert.js'
 import { cn } from 'cn'
@@ -151,6 +159,56 @@ export function Form({
     })
   }
 
+  function localEdit(event: SyntheticEvent<HTMLFormElement>) {
+    const path = event.nativeEvent.composedPath()
+    const target = (path[0] ?? event.target) as HTMLElement
+    const form = event.currentTarget
+    const inside = path.length ? path.includes(form) : target.closest?.('form') === form
+    if (inside && (!('form' in target) || target.form === form)) edited(fieldName(target))
+  }
+  const externalEdit = useEffectEvent(edited)
+  useEffect(() => {
+    const form = localRef.current
+    const view = form?.ownerDocument.defaultView
+    if (!form || !view) return
+    const root = view.Node.prototype.getRootNode.call(form)
+    const inputs = new WeakMap<Element, string | boolean | FileList | null>()
+    const observe = (event: Event) => {
+      const path = event.composedPath()
+      const target = path[0]
+      if (
+        !(
+          target instanceof view.HTMLInputElement ||
+          target instanceof view.HTMLSelectElement ||
+          target instanceof view.HTMLTextAreaElement
+        ) ||
+        target.form !== form ||
+        path.includes(form)
+      )
+        return
+      // An input can commit with a later change on blur, even after a new submit.
+      let value: string | boolean | FileList | null = target.value
+      if (target instanceof view.HTMLInputElement) {
+        if (target.type === 'checkbox' || target.type === 'radio') value = target.checked
+        else if (target.type === 'file') value = target.files
+      } else if (target instanceof view.HTMLSelectElement && target.multiple)
+        value = JSON.stringify(Array.from(target.selectedOptions, option => option.value))
+      if (event.type === 'input') inputs.set(target, value)
+      else {
+        const previous = inputs.get(target)
+        inputs.delete(target)
+        if (previous === value) return
+      }
+      externalEdit(fieldName(target))
+    }
+    root.addEventListener('input', observe, true)
+    root.addEventListener('change', observe, true)
+    return () => {
+      root.removeEventListener('input', observe, true)
+      root.removeEventListener('change', observe, true)
+    }
+  }, [])
+
   return (
     <FormContext.Provider value={state}>
       <form
@@ -167,11 +225,11 @@ export function Form({
         )}
         onInput={event => {
           onInput?.(event)
-          edited(fieldName(event.target))
+          localEdit(event)
         }}
         onChange={event => {
           onChange?.(event)
-          edited(fieldName(event.target))
+          localEdit(event)
         }}
         onReset={event => {
           onReset?.(event)

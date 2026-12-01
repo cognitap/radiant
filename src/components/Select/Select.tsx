@@ -2,15 +2,7 @@
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- A custom select needs ARIA on its trigger/listbox/options; the native select is a separate form bridge. */
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState
-} from 'react'
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, type ButtonProps, type ButtonRenderProps } from '../Button/Button.js'
@@ -21,6 +13,7 @@ import { StandardIcon } from '../IconProvider/IconProvider.js'
 import { joinIds } from '../../internal/ids.js'
 import { controlMetrics, itemGroupLabelClass } from '../shared/controlStyles.js'
 import { matchSelectText, moveSelectFocus } from '../../internal/select.js'
+import { useFormReset } from '../../react/useFormReset.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useControllableState } from '../../react/useControllableState.js'
 import { useLocaleMatcher } from '../../react/useLocale.js'
@@ -191,10 +184,6 @@ export function Select({
       pendingUser.current = null
     })
   }
-  const latest = useRef({ selection, close, nativeIndex })
-  useLayoutEffect(() => {
-    latest.current = { selection, close, nativeIndex }
-  })
   useLayoutEffect(() => {
     const node = bridge.current
     if (!node) return
@@ -221,27 +210,11 @@ export function Select({
       }
     }
   })
-  useEffect(() => {
-    const node = bridge.current
-    const owner = node?.form
-    if (!owner) return
-    const win = node.ownerDocument.defaultView!
-    let resetTimer: number | undefined
-    const reset = (event: Event) => {
-      win.clearTimeout(resetTimer)
-      resetTimer = win.setTimeout(() => {
-        if (event.defaultPrevented || !node.isConnected) return
-        latest.current.selection.reset()
-        if (latest.current.selection.controlled) node.selectedIndex = latest.current.nativeIndex
-        latest.current.close(false)
-      }, 0)
-    }
-    owner.addEventListener('reset', reset)
-    return () => {
-      owner.removeEventListener('reset', reset)
-      win.clearTimeout(resetTimer)
-    }
-  }, [form, trigger])
+  useFormReset(bridge, node => {
+    selection.reset()
+    if (selection.controlled) node.selectedIndex = nativeIndex
+    close(false)
+  })
   const context: Context = {
     value: selection.value,
     setValue: selection.request,

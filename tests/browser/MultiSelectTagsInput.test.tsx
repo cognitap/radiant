@@ -846,3 +846,29 @@ test('the popup follows the field and the chevron stays centered as selected tag
   expect(popup.getBoundingClientRect().width).toBeCloseTo(well.getBoundingClientRect().width, 0)
   expect(popup.matches(':popover-open')).toBe(true)
 })
+
+test('array controls keep their selection if their form owner changes during reset', async () => {
+  const change = vi.fn()
+  const { host } = await mount(
+    <TagsInput
+      aria-label="Topics"
+      name="topics"
+      form="tag-owner"
+      defaultValue={['alpha']}
+      onValueChange={change}
+    />
+  )
+  const owner = document.createElement('form')
+  owner.id = 'tag-owner'
+  host.append(owner)
+  await fill(text(host), 'beta')
+  await keys('{Enter}')
+  const replacement = document.createElement('form')
+  replacement.id = owner.id
+  owner.addEventListener('reset', () => owner.replaceWith(replacement), { once: true })
+  await reset(owner)
+  expect(new FormData(replacement).getAll('topics')).toEqual(['alpha', 'beta'])
+  await reset(replacement)
+  expect(new FormData(replacement).getAll('topics')).toEqual(['alpha'])
+  expect(change).toHaveBeenCalledTimes(1)
+})
