@@ -738,7 +738,7 @@ test.each([true, false])(
       markup.innerHTML = renderToString(formView(initial))
       expect(native(markup).validity.valueMissing).toBe(initial === null)
       expect(native(markup).selectedOptions[0]?.text).toBe(
-        initial === null ? 'No selection' : empty.label
+        initial === null ? undefined : empty.label
       )
     }
     const { host } = await mount(formView(null), true)
@@ -786,16 +786,49 @@ test('native empty-choice changes respect a controlled owner and reset to its ex
       select.selectedIndex = index
       select.dispatchEvent(new Event('change', { bubbles: true }))
     })
-  await choose(2)
+  await choose(1)
   expect(changes).toHaveBeenCalledExactlyOnceWith('')
-  expect(select.selectedIndex).toBe(0)
+  expect(select.selectedIndex).toBe(-1)
   expect(select.validity.valueMissing).toBe(true)
   await render(view(''))
-  await choose(0)
+  await choose(-1)
   expect(changes).toHaveBeenLastCalledWith(null)
-  expect(select.selectedIndex).toBe(2)
+  expect(select.selectedIndex).toBe(1)
   await act(async () => select.form!.reset())
-  expect(select.selectedIndex).toBe(2)
+  expect(select.selectedIndex).toBe(1)
   expect(select.validity.valueMissing).toBe(false)
   expect(new FormData(select.form!).get('city')).toBe('')
+})
+
+test('native value writers can choose the authored empty key from a nonempty value', async () => {
+  const changes = vi.fn()
+  const choices = [
+    { value: '', label: 'No destination' },
+    { value: 'rome', label: 'Rome' }
+  ]
+  const { host } = await mount(
+    <form>
+      <Field label="City">
+        <Select
+          required
+          items={choices}
+          name="city"
+          defaultValue="rome"
+          onValueChange={changes}
+        />
+      </Field>
+    </form>,
+    true
+  )
+  const select = native(host)
+  await act(async () => {
+    select.value = ''
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(changes).toHaveBeenCalledExactlyOnceWith('')
+  expect(trigger(host).textContent).toContain('No destination')
+  expect(select.validity.valueMissing).toBe(false)
+  expect(new FormData(select.form!).get('city')).toBe('')
+  await act(async () => select.form!.reset())
+  expect(select.value).toBe('rome')
 })

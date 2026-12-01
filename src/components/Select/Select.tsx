@@ -145,12 +145,20 @@ export function Select({
   const pendingUser = useRef<string | null>(null)
   const dispatching = useRef(false)
   const searchBuffer = useRef({ text: '', at: 0, matcher })
-  // The first native option is the placeholder. Authored choices, including "", follow it.
-  const nativeIndex = items.findIndex(item => item.value === selection.value) + 1
+  const emptyIndex = items.findIndex(item => item.value === '')
+  const hasPlaceholder = emptyIndex === -1
+  // In a single-row select the first empty option is a placeholder. A listbox
+  // accepts an authored empty key and represents a missing required choice with no selected option.
+  const requiresExplicitChoice = required && !readOnly && !hasPlaceholder
+  function bridgeIndex(value: string | null) {
+    const index = items.findIndex(item => item.value === value)
+    if (index >= 0) return hasPlaceholder ? index + 1 : index
+    if (hasPlaceholder) return 0
+    return requiresExplicitChoice ? -1 : emptyIndex
+  }
+  const nativeIndex = bridgeIndex(selection.value)
   const [initialValue] = useState(selection.value)
-  const resetIndex = selection.controlled
-    ? nativeIndex
-    : items.findIndex(item => item.value === initialValue) + 1
+  const resetIndex = selection.controlled ? nativeIndex : bridgeIndex(initialValue)
   const isOpen = expansion.value && !disabled && !readOnly
   const unavailable = () => disabled || readOnly || !!trigger?.matches(':disabled')
   const setOpen = (next: boolean) => {
@@ -200,7 +208,7 @@ export function Select({
     if (
       pendingUser.current !== null &&
       pendingUser.current === selection.value &&
-      nativeIndex > 0
+      nativeIndex >= 0
     ) {
       pendingUser.current = null
       dispatching.current = true
@@ -283,12 +291,13 @@ export function Select({
         form={form}
         autoComplete={autoComplete}
         required={required && !readOnly}
+        size={requiresExplicitChoice ? 2 : undefined}
         disabled={disabled}
         aria-hidden="true"
         tabIndex={-1}
         className="sr-only"
         data-slot="select-native"
-        defaultValue={initialValue ?? undefined}
+        defaultValue={initialValue ?? (requiresExplicitChoice ? undefined : '')}
         onFocus={() => trigger?.focus()}
         onInvalid={event => {
           event.preventDefault()
@@ -298,8 +307,8 @@ export function Select({
           if (dispatching.current) return
           const node = event.currentTarget
           const index = node.selectedIndex
-          const item = items[index - 1]
-          if (unavailable() || (index !== 0 && (!item || item.disabled))) {
+          const item = index < 0 ? undefined : items[hasPlaceholder ? index - 1 : index]
+          if (unavailable() || item?.disabled) {
             node.selectedIndex = nativeIndex
             return
           }
@@ -307,7 +316,7 @@ export function Select({
           if (selection.controlled) node.selectedIndex = nativeIndex
         }}
       >
-        <option value="">No selection</option>
+        {hasPlaceholder && <option value="">No selection</option>}
         {items.map(item => (
           <option
             key={item.value}
