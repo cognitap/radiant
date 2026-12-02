@@ -17,8 +17,7 @@ import { cn } from 'cn'
 import { joinIds } from '../../internal/ids.js'
 import { requireAccessibleName, type AccessibleName } from '../../internal/accessibleName.js'
 import type { DistributiveOmit, WithoutToggle } from '../../internal/types.js'
-import { useControllableState } from '../../react/useControllableState.js'
-import type { ValueOwner } from '../../react/useNativeOwner.js'
+import { useNativeOwner, type ValueOwner } from '../../react/useNativeOwner.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import type { ControlSize } from '../../presentation.js'
@@ -26,7 +25,7 @@ import { scrollbarClass } from '../shared/scrollbarStyles.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 
 export type CarouselItem = { value: string; label?: string; children: ReactNode }
-export type CarouselProps = Omit<ComponentProps<'section'>, 'style' | 'role'> &
+export type CarouselProps = Omit<ComponentProps<'section'>, 'style' | 'role' | 'defaultValue'> &
   AccessibleName &
   ValueOwner<string | null> & {
     items: readonly CarouselItem[]
@@ -128,15 +127,18 @@ export function Carousel({
   const keys = items.map(item => item.value)
   if (keys.some(key => !key.trim()) || new Set(keys).size !== keys.length)
     throw new TypeError('Carousel items need unique nonempty values.')
-  const owner = useControllableState({
-    name: 'Carousel value',
-    value,
-    defaultValue,
-    initialValue: items[0]?.value ?? null,
-    onChange: onValueChange
-  })
-  if (owner.value !== null && !keys.includes(owner.value))
-    throw new TypeError('Carousel value must match an item.')
+  const controlled = useNativeOwner('Carousel value', value, defaultValue)
+  const itemsKey = JSON.stringify(keys)
+  const [selection, setSelection] = useState<{ itemsKey: string; value: string | null }>(() => ({
+    itemsKey,
+    value: defaultValue === undefined ? (items[0]?.value ?? null) : defaultValue
+  }))
+  const active = value === undefined ? selection.value : value
+  const missing = active !== null && !keys.includes(active)
+  if (!controlled && selection.itemsKey !== itemsKey) {
+    const populated = selection.itemsKey === '[]' && items.length > 0
+    setSelection({ itemsKey, value: missing || populated ? (items[0]?.value ?? null) : active })
+  } else if (missing) throw new TypeError('Carousel value must match an item.')
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null),
     [playing, setPlaying] = useState(autoPlay),
     [hovered, setHovered] = useState(false),
@@ -144,16 +146,22 @@ export function Carousel({
     [reduced, setReduced] = useState(false),
     [hidden, setHidden] = useState(false)
   const programmatic = useRef<string | null>(null)
-  const current = useRef(owner.value),
-    request = useRef(owner.request),
-    controlled = useRef(owner.controlled)
+  const current = useRef(active)
+  const requestSlide = (next: string) => {
+    if (next === current.current) return
+    if (!controlled) {
+      current.current = next
+      setSelection({ itemsKey, value: next })
+    }
+    onValueChange?.(next)
+  }
+  const request = useRef(requestSlide)
   useLayoutEffect(() => {
-    current.current = owner.value
-    request.current = owner.request
-    controlled.current = owner.controlled
+    current.current = active
+    request.current = requestSlide
   })
   const id = useId(),
-    index = keys.indexOf(owner.value ?? ''),
+    index = keys.indexOf(active ?? ''),
     viewportId = `${id}-viewport`
   const [priorAutoPlay, setPriorAutoPlay] = useState(autoPlay)
   if (priorAutoPlay !== autoPlay) {
@@ -179,10 +187,9 @@ export function Carousel({
   }, [viewport])
   useLayoutEffect(() => {
     if (viewport) {
-      programmatic.current = scrollTo(viewport, owner.value, true) ? owner.value : null
+      programmatic.current = scrollTo(viewport, active, true) ? active : null
     }
-  }, [viewport, owner.value])
-  const itemsKey = keys.join('\u0000')
+  }, [viewport, active, itemsKey])
   useEffect(() => {
     if (!viewport) return
     const view = viewport.ownerDocument.defaultView!
@@ -203,8 +210,7 @@ export function Carousel({
       if (next === lastRequested) return
       lastRequested = next
       request.current(next)
-      if (controlled.current)
-        frame = view.requestAnimationFrame(() => scrollTo(viewport, current.current))
+      if (controlled) frame = view.requestAnimationFrame(() => scrollTo(viewport, current.current))
     }
     const scrolling = () => {
       view.clearTimeout(timer)
@@ -232,7 +238,7 @@ export function Carousel({
       viewport.removeEventListener('scroll', scrolling)
       viewport.removeEventListener('scrollend', settled)
     }
-  }, [viewport, itemsKey])
+  }, [viewport, itemsKey, controlled])
   useEffect(() => {
     if (!viewport || !playing || hovered || focused || reduced || hidden || items.length < 2) return
     const view = viewport.ownerDocument.defaultView!,
@@ -244,12 +250,12 @@ export function Carousel({
   }, [viewport, playing, hovered, focused, reduced, hidden, items, index, interval])
   const setValue = (next: string) => {
     setPlaying(false)
-    owner.request(next)
+    requestSlide(next)
   }
   return (
     <Context.Provider
       value={{
-        value: owner.value,
+        value: active,
         index,
         count: items.length,
         playing,

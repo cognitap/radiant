@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Carousel keeps its active slide when items reorder and selects the first remaining slide when the current one disappears.
+
 ## 0.13.6
 
 - DragAndDrop keeps unloaded items in their saved order when a visible item moves within or between containers.
