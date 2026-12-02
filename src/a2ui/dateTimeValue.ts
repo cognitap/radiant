@@ -11,10 +11,8 @@ type ParsedDateTime = {
   readonly date?: string
   /** `HH:mm` in the wall time the input shows. */
   readonly time?: string
-  /** Seconds of the time, kept when an edit rewrites an instant. */
-  readonly seconds: number
-  /** True when the value carried `Z` or an offset. */
-  readonly zoned: boolean
+  /** Original instant for zoned values, including dates outside the native date input range. */
+  readonly instant?: Date
 }
 
 const ISO_PATTERN =
@@ -22,7 +20,9 @@ const ISO_PATTERN =
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const localDate = (d: Date) =>
-  `${String(d.getFullYear()).padStart(4, '0')}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  d.getFullYear() < 1
+    ? undefined
+    : `${String(d.getFullYear()).padStart(4, '0')}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const localTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 
 /** Reads an ISO 8601 date, time, or date-time; a `T` or a space may separate date and time. */
@@ -31,14 +31,13 @@ export function parseDateTime(value: string): ParsedDateTime | undefined {
   if (!match || (!match[1] && !match[2])) return undefined
   const [, date, time, seconds, zone] = match
   const secs = seconds ? Number(seconds) : 0
-  if (!zone || !date || !time) return { date, time, seconds: secs, zoned: false }
+  if (!zone || !date || !time) return { date, time }
   const instant = new Date(`${date}T${time}:${pad(secs)}${zone.toUpperCase()}`)
   if (Number.isNaN(instant.getTime())) return undefined
   return {
     date: localDate(instant),
     time: localTime(instant),
-    seconds: instant.getSeconds(),
-    zoned: true
+    instant
   }
 }
 
@@ -63,7 +62,7 @@ export function toNativeBound(
   const parsed = parseDateTime(value)
   if (!parsed) return undefined
   if (type === 'date') return parsed.date
-  if (type === 'time') return parsed.date ? undefined : parsed.time
+  if (type === 'time') return parsed.date || parsed.instant ? undefined : parsed.time
   if (!parsed.date) return undefined
   return `${parsed.date}T${parsed.time ?? (edge === 'min' ? '00:00' : '23:59')}`
 }
@@ -75,19 +74,20 @@ export function fromNativeDateTime(
   previous: string
 ): string {
   if (!next) return ''
-  const before = parseDateTime(previous)
-  if (!before?.zoned) return next
-  const [date, time] =
+  const before = parseDateTime(previous)?.instant
+  if (!before) return next
+  const [date, time] = next.split('T')
+  const [year, month, day] =
+    type === 'time'
+      ? [before.getFullYear(), before.getMonth() + 1, before.getDate()]
+      : (date!.split('-').map(Number) as [number, number, number])
+  const [hours, minutes] =
     type === 'date'
-      ? [next, before.time!]
-      : type === 'time'
-        ? [before.date!, next]
-        : (next.split('T') as [string, string])
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
-  const [hours, minutes] = time.split(':').map(Number) as [number, number]
+      ? [before.getHours(), before.getMinutes()]
+      : ((type === 'time' ? next : time!).split(':').map(Number) as [number, number])
   // Set the complete date in one operation. Numeric construction maps 0–99
   // into the 1900s, which also changes which Februarys have a leap day.
-  const instant = new Date(2000, 0, 1, hours, minutes, before.seconds)
+  const instant = new Date(2000, 0, 1, hours, minutes, before.getSeconds())
   instant.setFullYear(year, month - 1, day)
   return instant.toISOString().replace('.000Z', 'Z')
 }

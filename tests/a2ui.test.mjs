@@ -28,11 +28,15 @@ test('early zoned DateTimeInput values round-trip in a zone with historical sub-
         assert.equal(fromNativeDateTime(shown, type, value), expected)
       }
     }
+    const earliest = '0000-01-01T00:15:45Z'
+    const shown = toNativeDateTime(earliest, 'time')
+    assert.equal(fromNativeDateTime(shown, 'time', earliest), earliest)
   `
-  execFileSync(process.execPath, ['--input-type=module', '-e', script], {
-    cwd: fileURLToPath(new URL('../', import.meta.url)),
-    env: { ...process.env, TZ: 'Europe/Budapest' }
-  })
+  for (const TZ of ['Europe/Budapest', 'America/New_York'])
+    execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: fileURLToPath(new URL('../', import.meta.url)),
+      env: { ...process.env, TZ }
+    })
 })
 
 test('generated A2UI catalog JSON matches radiantA2uiRegistry and loads into @a2ui/web_core', () => {
