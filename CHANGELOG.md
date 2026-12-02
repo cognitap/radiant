@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Enter now expands or collapses a Tree or TreeSelect branch, retries a failed load and selects a leaf. Space continues to select the active row.
+
 ## 0.13.12
 
 - Spring drag handles, animated disclosures and expandable Stages preserve input, sizing and focus inside same-origin iframe portals.

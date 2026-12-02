@@ -63,6 +63,35 @@ test('hydrated focus, expansion and type-ahead follow visible enabled items in R
   expect(tree).toHaveFocus()
 })
 
+test('Enter expands and collapses branches while Space selects the active row', async () => {
+  const change = vi.fn()
+  const { host } = await mount(
+    <Tree
+      aria-label="Files"
+      items={records}
+      type="multiple"
+      onValueChange={change}
+    />
+  )
+  const { item, focus } = widget(host)
+  await focus()
+  await key(' ')
+  expect(change).toHaveBeenLastCalledWith(['reports'])
+  expect(item('reports')).toHaveAttribute('aria-expanded', 'false')
+  await key('{Enter}')
+  expect(item('reports')).toHaveAttribute('aria-expanded', 'true')
+  await key(' ')
+  expect(change).toHaveBeenLastCalledWith([])
+  expect(item('reports')).toHaveAttribute('aria-expanded', 'true')
+  await key('{Enter}')
+  expect(item('reports')).toHaveAttribute('aria-expanded', 'false')
+  expect(change).toHaveBeenCalledTimes(2)
+  await key('{Enter}{ArrowDown}{Enter}')
+  expect(change).toHaveBeenLastCalledWith(['alpha'])
+  await key(' ')
+  expect(change).toHaveBeenLastCalledWith([])
+})
+
 test('multiple checkbox selection cascades to enabled loaded leaves and derives mixed state', async () => {
   const changes = vi.fn()
   const { host } = await mount(
@@ -114,6 +143,7 @@ test('multiple checkbox selection cascades to enabled loaded leaves and derives 
 })
 
 test('async expansion announces loading, retries a failure, and reuses accepted children', async () => {
+  const change = vi.fn()
   let reject!: (reason?: unknown) => void
   const loader = vi
     .fn()
@@ -128,6 +158,7 @@ test('async expansion announces loading, retries a failure, and reuses accepted 
   const { host } = await mount(
     <Tree
       aria-label="Archive"
+      onValueChange={change}
       items={items}
     />
   )
@@ -140,6 +171,9 @@ test('async expansion announces loading, retries a failure, and reuses accepted 
   await act(async () => reject(new Error('Offline')))
   expect(item('archive')).not.toHaveAttribute('aria-busy')
   expect(item('archive').textContent).toContain('Press Enter to retry')
+  await key(' ')
+  expect(change).toHaveBeenCalledExactlyOnceWith('archive')
+  expect(loader).toHaveBeenCalledOnce()
   await key('{Enter}')
   await expect.poll(() => item('monthly')?.textContent).toContain('Monthly')
   await key('{ArrowRight}')
