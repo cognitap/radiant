@@ -255,7 +255,11 @@ test('a direct label survives empty references, and blank generated alternatives
     )
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
   try {
-    for (const content of ['" "', 'url("data:image/svg+xml,%3Csvg/%3E") / ""'])
+    for (const content of [
+      '" "',
+      'url("data:image/svg+xml,%3Csvg/%3E")',
+      'url("data:image/svg+xml,%3Csvg/%3E") / ""'
+    ])
       await expect(
         mount(<Button iconOnly>{createElement(name, { 'data-content': content })}</Button>)
       ).rejects.toThrow(/accessible name/)

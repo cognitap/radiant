@@ -12,11 +12,22 @@ function needsProjection(element: Element): boolean {
 }
 
 function hasGeneratedText(content: string): boolean {
-  if (!content || content === 'none' || content === 'normal') return false
-  // CSS images can declare a spoken replacement after a slash. Its empty
-  // string explicitly marks the image as decorative.
-  const text = content.match(/\/\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*$/)?.[1] ?? content
-  return Boolean(text.replace(/"\s*"|'\s*'/g, '').trim())
+  // Read top-level CSS strings. Quoted URLs and image-function arguments are
+  // not spoken text. An explicit alternative after a slash replaces the image.
+  const tokens = content.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[\w-]+\(|[()/]|[\w-]+/g) ?? []
+  let depth = 0
+  let named = false
+  for (const token of tokens) {
+    if (token.endsWith('(')) {
+      if (!depth && ['counter(', 'counters(', 'attr('].includes(token)) named = true
+      depth++
+    } else if (token === ')') depth--
+    else if (!depth && token === '/') named = false
+    else if (!depth && (token.startsWith('"') || token.startsWith("'")))
+      named ||= Boolean(token.slice(1, -1).trim())
+    else if (!depth && (token === 'open-quote' || token === 'close-quote')) named = true
+  }
+  return named
 }
 
 function hasNamingContent(node: Node, includeHidden: boolean): boolean {
