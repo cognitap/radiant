@@ -1,12 +1,6 @@
 'use client'
-import {
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode
-} from 'react'
+import { useId, useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from 'cn'
 import { joinIds } from '../internal/ids.js'
 import {
@@ -151,13 +145,19 @@ function Chart({
     captionId = `${id}-caption`,
     descriptionId = description ? `${id}-description` : undefined,
     model = chartGeometry(kind, data, series, size),
-    root = useRef<HTMLDivElement>(null),
-    [focused, setFocused] = useState(0)
+    [plot, setPlot] = useState<HTMLDivElement | null>(null),
+    [focused, setFocused] = useState<{ key: string; index: number } | null>(null)
   const ordered = [...model.marks].sort((a, b) => a.row - b.row || a.series - b.series)
-  const showPlot = ordered.length > 0
+  const pointKeys = ordered.map(mark =>
+    JSON.stringify([data[mark.row]!.key, series[mark.series]!.key])
+  )
+  const tabStop =
+    focused && pointKeys.includes(focused.key)
+      ? focused.key
+      : pointKeys[Math.min(focused?.index ?? 0, pointKeys.length - 1)]
   useLayoutEffect(() => {
-    const node = root.current
-    if (!node || !showPlot) return
+    const node = plot
+    if (!node) return
     const view = node.ownerDocument.defaultView!
     const measure = () => {
       const width = node.clientWidth,
@@ -170,7 +170,7 @@ function Chart({
     const observer = new view.ResizeObserver(measure)
     observer.observe(node)
     return () => observer.disconnect()
-  }, [showPlot])
+  }, [plot])
   return (
     <figure
       {...nativeProps}
@@ -210,7 +210,7 @@ function Chart({
           orientation="horizontal"
         >
           <div
-            ref={root}
+            ref={setPlot}
             data-slot="chart-plot"
             className={cn('relative h-[var(--rad-chart-height,20rem)]', parts?.plot?.className)}
             style={{
@@ -318,10 +318,22 @@ function Chart({
               const row = data[mark.row]!,
                 item = series[mark.series]!,
                 text = `${row.label}, ${item.label}: ${formatValue(mark.value, item)}`
+              const pointKey = pointKeys[index]!
+              // Native popovers close when their DOM subtree is moved. Keep the
+              // panel in the plot while React reorders its inspection target.
+              const tooltip = (
+                <TooltipContent
+                  data-slot="chart-tooltip"
+                  className={parts?.tooltip?.className}
+                  style={parts?.tooltip?.style}
+                >
+                  {text}
+                </TooltipContent>
+              )
               // Keep the trigger out of the inline line box so its center matches the SVG mark.
               return (
                 <div
-                  key={`${row.key}-${item.key}`}
+                  key={pointKey}
                   className="absolute grid -translate-x-1/2 -translate-y-1/2"
                   style={{
                     left: `${(mark.x / model.width) * 100}%`,
@@ -332,7 +344,7 @@ function Chart({
                     <TooltipTrigger
                       aria-label={text}
                       data-slot="chart-point"
-                      tabIndex={Math.min(focused, ordered.length - 1) === index ? 0 : -1}
+                      tabIndex={tabStop === pointKey ? 0 : -1}
                       motion="off"
                       style={parts?.point?.style}
                       // A point is an inspection target, not an action, so none of Button's look applies.
@@ -343,7 +355,7 @@ function Chart({
                         />
                       )}
                       onClick={event => event.preventDefault()}
-                      onFocus={() => setFocused(index)}
+                      onFocus={() => setFocused({ key: pointKey, index })}
                       onKeyDown={event => {
                         if (event.altKey || event.ctrlKey || event.metaKey) return
                         const rtl =
@@ -359,19 +371,13 @@ function Chart({
                         else if (event.key === 'ArrowUp') next = index - 1
                         if (next !== undefined) {
                           event.preventDefault()
-                          root.current
+                          plot
                             ?.querySelectorAll<HTMLButtonElement>('[data-slot~="chart-point"]')
                             [Math.max(0, Math.min(ordered.length - 1, next))]?.focus()
                         }
                       }}
                     />
-                    <TooltipContent
-                      data-slot="chart-tooltip"
-                      className={parts?.tooltip?.className}
-                      style={parts?.tooltip?.style}
-                    >
-                      {text}
-                    </TooltipContent>
+                    {plot ? createPortal(tooltip, plot) : tooltip}
                   </Tooltip>
                 </div>
               )

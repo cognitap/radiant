@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.14.3
+
+- Chart inspection points keep their focus, keyboard tab stop and tooltip when rows and series with hyphenated keys change order.
+
 ## 0.14.2
 
 - A segmented ToggleGroup gains opt-in `dragToSelect`: drag the selected segment and the indicator follows, then release to select the nearest enabled segment.

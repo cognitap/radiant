@@ -81,6 +81,42 @@ test('real Tooltip Buttons are reachable with one tab stop and move through valu
     )
   )
 })
+test('hyphenated row and series keys preserve distinct inspection points through reorder', async () => {
+  const rows = [
+    { key: 'a-b', label: 'First', values: { c: 11, 'b-c': null } },
+    { key: 'a', label: 'Second', values: { c: null, 'b-c': 22 } }
+  ]
+  const series = [
+    { key: 'c', label: 'C' },
+    { key: 'b-c', label: 'B-C' }
+  ]
+  const { host, render } = await mount(
+    <Sample
+      data={rows}
+      series={series}
+    />
+  )
+  const [first, second] = points(host)
+  await act(async () => first!.focus())
+  const tip = () => host.querySelector<HTMLElement>('[role="tooltip"]:popover-open')
+  await vi.waitFor(() => expect(tip()?.textContent).toBe('First, C: 11'))
+
+  await render(
+    <Sample
+      data={[rows[1]!, { ...rows[0]!, values: { c: 33, 'b-c': null } }]}
+      series={[...series].reverse()}
+    />
+  )
+  expect(points(host)[1]).toBe(first)
+  expect(points(host)[0]).toBe(second)
+  expect(document.activeElement).toBe(first)
+  expect(points(host).filter(point => point.tabIndex === 0)).toEqual([first])
+  await vi.waitFor(() => expect(tip()?.textContent).toBe('First, C: 33'))
+  await key('{Home}')
+  expect(document.activeElement).toBe(second)
+  await vi.waitFor(() => expect(tip()?.textContent).toBe('Second, B-C: 22'))
+})
+
 test('data table disclosure exposes exact values, custom labels and formatted tooltips', async () => {
   const { host } = await mount(
     <Sample
