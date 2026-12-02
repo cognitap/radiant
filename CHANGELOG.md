@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- A2UI DateTimeInput displays four-digit early years and preserves the intended year and historical local seconds when writing zoned edits back to UTC.
+
 ## 0.14.0
 
 - **Breaking:** A mounted, accessible `Button` with `iconOnly` and no name now throws. Change `<Button iconOnly><Glyph /></Button>` to `<Button iconOnly aria-label="Archive"><Glyph /></Button>`. `DialogContent` honors an explicit `aria-labelledby` over its generated title ID.

@@ -17,6 +17,24 @@ import { malformedProfileFixtureMessages } from '../dist/library/a2ui/fixtures.j
 
 const generatedCatalogPath = fileURLToPath(new URL('../src/a2ui/catalog.json', import.meta.url))
 
+test('early zoned DateTimeInput values round-trip in a zone with historical sub-minute offsets', () => {
+  const script = `
+    import assert from 'node:assert/strict'
+    import { fromNativeDateTime, toNativeDateTime } from './dist/library/a2ui/dateTimeValue.js'
+    for (const value of ['0004-02-29T12:30:45Z', '0095-03-14T09:30:15Z', '0100-01-01T00:15:15+02:00']) {
+      const expected = new Date(value).toISOString().replace('.000Z', 'Z')
+      for (const type of ['date', 'time', 'datetime-local']) {
+        const shown = toNativeDateTime(value, type)
+        assert.equal(fromNativeDateTime(shown, type, value), expected)
+      }
+    }
+  `
+  execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    cwd: fileURLToPath(new URL('../', import.meta.url)),
+    env: { ...process.env, TZ: 'Europe/Budapest' }
+  })
+})
+
 test('generated A2UI catalog JSON matches radiantA2uiRegistry and loads into @a2ui/web_core', () => {
   const onDisk = JSON.parse(readFileSync(generatedCatalogPath, 'utf8'))
   const fromRegistry = radiantA2uiRegistry.toCatalogJson()

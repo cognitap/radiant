@@ -644,72 +644,81 @@ const isoUtc = (d: Date) => `${d.toISOString().slice(0, 19)}Z`
 const local = (d: Date) => {
   const p = (n: number) => String(n).padStart(2, '0')
   return {
-    date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
+    date: `${String(d.getFullYear()).padStart(4, '0')}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
     time: `${p(d.getHours())}:${p(d.getMinutes())}`
   }
 }
 
-test('DateTimeInput shows zoned values in local time and writes edits back in UTC', async () => {
-  const onAction = vi.fn<(event: A2uiActionPayload) => void>()
-  const at = { '@path': '/at' }
-  const { host } = await mount(
-    <A2uiSurface
-      surfaceId="s_inputs"
-      onAction={onAction}
-      messages={[
-        surface(
-          [
-            {
-              id: 'z_date',
-              component: 'DateTimeInput',
-              label: 'Z date',
-              enableDate: true,
-              value: at
-            },
-            {
-              id: 'z_time',
-              component: 'DateTimeInput',
-              label: 'Z time',
-              enableTime: true,
-              value: at
-            },
-            {
-              id: 'z_both',
-              component: 'DateTimeInput',
-              label: 'Z both',
-              enableDate: true,
-              enableTime: true,
-              value: at
-            },
-            {
-              id: 'send',
-              component: 'Button',
-              child: 'send_label',
-              action: { event: { name: 'send', context: { at } } }
-            },
-            { id: 'send_label', component: 'Text', text: 'Send' }
-          ],
-          { at: '2026-03-14T09:30:15+02:00' }
-        )
-      ]}
-    />
-  )
-  const shown = local(new Date('2026-03-14T09:30:15+02:00'))
-  expect(labelled(host, 'Z date').value).toBe(shown.date)
-  expect(labelled(host, 'Z time').value).toBe(shown.time)
-  expect(labelled(host, 'Z both').value).toBe(`${shown.date}T${shown.time}`)
+test.each([
+  ['2026-03-14T09:30:15+02:00', '2026', '2026'],
+  ['0095-03-14T09:30:15Z', '0095', '0095'],
+  ['0100-01-01T00:15:15+02:00', '0099', '0100']
+])(
+  'DateTimeInput shows %s in local time and preserves its year and seconds on edits',
+  async (value, editYear, lastYear) => {
+    const onAction = vi.fn<(event: A2uiActionPayload) => void>()
+    const at = { '@path': '/at' }
+    const { host } = await mount(
+      <A2uiSurface
+        surfaceId="s_inputs"
+        onAction={onAction}
+        messages={[
+          surface(
+            [
+              {
+                id: 'z_date',
+                component: 'DateTimeInput',
+                label: 'Z date',
+                enableDate: true,
+                value: at
+              },
+              {
+                id: 'z_time',
+                component: 'DateTimeInput',
+                label: 'Z time',
+                enableTime: true,
+                value: at
+              },
+              {
+                id: 'z_both',
+                component: 'DateTimeInput',
+                label: 'Z both',
+                enableDate: true,
+                enableTime: true,
+                value: at
+              },
+              {
+                id: 'send',
+                component: 'Button',
+                child: 'send_label',
+                action: { event: { name: 'send', context: { at } } }
+              },
+              { id: 'send_label', component: 'Text', text: 'Send' }
+            ],
+            { at: value }
+          )
+        ]}
+      />
+    )
+    const instant = new Date(value)
+    const shown = local(instant)
+    const seconds = String(instant.getSeconds()).padStart(2, '0')
+    expect(labelled(host, 'Z date').value).toBe(shown.date)
+    expect(labelled(host, 'Z time').value).toBe(shown.time)
+    expect(labelled(host, 'Z both').value).toBe(`${shown.date}T${shown.time}`)
 
-  const send = async () => {
-    await act(async () => userEvent.click(host.querySelector('button')!))
-    return onAction.mock.calls.at(-1)![0].context.at
+    const send = async () => {
+      await act(async () => userEvent.click(host.querySelector('button')!))
+      return onAction.mock.calls.at(-1)![0].context.at
+    }
+    await act(async () => userEvent.fill(labelled(host, 'Z both'), `${editYear}-03-20T18:45`))
+    expect(await send()).toBe(isoUtc(new Date(`${editYear}-03-20T18:45:${seconds}`)))
+    await act(async () => userEvent.fill(labelled(host, 'Z time'), '07:05'))
+    expect(await send()).toBe(isoUtc(new Date(`${editYear}-03-20T07:05:${seconds}`)))
+    await act(async () => userEvent.fill(labelled(host, 'Z date'), `${lastYear}-04-01`))
+    expect(await send()).toBe(isoUtc(new Date(`${lastYear}-04-01T07:05:${seconds}`)))
   }
-  await act(async () => userEvent.fill(labelled(host, 'Z both'), '2026-03-20T18:45'))
-  expect(await send()).toBe(isoUtc(new Date(2026, 2, 20, 18, 45, 15)))
-  await act(async () => userEvent.fill(labelled(host, 'Z time'), '07:05'))
-  expect(await send()).toBe(isoUtc(new Date(2026, 2, 20, 7, 5, 15)))
-  await act(async () => userEvent.fill(labelled(host, 'Z date'), '2026-04-01'))
-  expect(await send()).toBe(isoUtc(new Date(2026, 3, 1, 7, 5, 15)))
-})
+)
 
 test('DateTimeInput keeps floating values floating and accepts space-separated values', async () => {
   const onAction = vi.fn<(event: A2uiActionPayload) => void>()
