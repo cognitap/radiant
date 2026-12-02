@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Localized option filtering reuses label search data across keystrokes and speeds up searches over punctuated and accented labels.
+
 ## 0.13.10
 
 - Scrolling a virtual DataTable reuses row eligibility, selection totals and focused-row positions for unchanged data.

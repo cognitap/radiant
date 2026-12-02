@@ -306,7 +306,7 @@ export function ComboboxRoot(
   const matches = matcher.match(search.value.trim(), 'substring')
   const filterItem = filter
     ? (item: ComboboxOption) => filter(item, search.value)
-    : (item: ComboboxOption) => matches(textMode ? completionText(item) : textOf(item))
+    : (item: ComboboxOption) => matches(textMode ? completionText(item) : textOf(item), item)
   const visible = loading || errorText ? [] : filter === null ? items : items.filter(filterItem)
   const enabled = visible.filter(item => !item.disabled)
   const chosen = isOpen && enabled.some(item => item.value === active) ? active : null
