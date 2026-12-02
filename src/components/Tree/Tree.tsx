@@ -377,7 +377,7 @@ export function TreeRoot(
   }
 
   function activate(node: TreeNode, source: 'enter' | 'click') {
-    if (node.load?.status === 'error' && openItems.has(node.value)) load(node)
+    if (node.load?.status === 'error' && expansion.read().includes(node.value)) load(node)
     else if (source === 'enter' && node.branch) toggle(node)
     else select(node)
   }

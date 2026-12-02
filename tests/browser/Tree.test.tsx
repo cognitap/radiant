@@ -92,6 +92,15 @@ test('Enter expands and collapses branches while Space selects the active row', 
   expect(change).toHaveBeenLastCalledWith([])
 })
 
+function pressEnterTwice(tree: HTMLElement) {
+  return act(async () => {
+    for (let press = 0; press < 2; press++)
+      tree.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      )
+  })
+}
+
 test('two Enter presses before a render toggle the branch twice', async () => {
   const change = vi.fn()
   const { host } = await mount(
@@ -103,12 +112,7 @@ test('two Enter presses before a render toggle the branch twice', async () => {
   )
   const { tree, item, focus } = widget(host)
   await focus()
-  await act(async () => {
-    for (let press = 0; press < 2; press++)
-      tree.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
-      )
-  })
+  await pressEnterTwice(tree)
   expect(change.mock.calls).toEqual([[['reports']], [[]]])
   expect(item('reports')).toHaveAttribute('aria-expanded', 'false')
 })
@@ -183,7 +187,7 @@ test('async expansion announces loading, retries a failure, and reuses accepted 
       items={items}
     />
   )
-  const { item, active, focus } = widget(host)
+  const { tree, item, active, focus } = widget(host)
   await focus()
   await key('{ArrowRight}{ArrowRight}')
   expect(item('archive')).toHaveAttribute('aria-busy', 'true')
@@ -195,7 +199,9 @@ test('async expansion announces loading, retries a failure, and reuses accepted 
   await key(' ')
   expect(change).toHaveBeenCalledExactlyOnceWith('archive')
   expect(loader).toHaveBeenCalledOnce()
-  await key('{Enter}')
+  await key('{ArrowLeft}')
+  expect(item('archive')).toHaveAttribute('aria-expanded', 'false')
+  await pressEnterTwice(tree)
   await expect.poll(() => item('monthly')?.textContent).toContain('Monthly')
   await key('{ArrowRight}')
   expect(active()).toBe('monthly')
