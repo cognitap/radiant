@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.12
+
 - Spring drag handles, animated disclosures and expandable Stages preserve input, sizing and focus inside same-origin iframe portals.
 
 ## 0.13.11
