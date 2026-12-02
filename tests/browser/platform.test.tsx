@@ -167,9 +167,9 @@ test('empty ID references and a decorative open shadow tree both reject an unnam
     )
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
   try {
-    await expect(mount(<Button iconOnly>{createElement(name)}</Button>)).rejects.toThrow(
-      /accessible name/
-    )
+    await expect(
+      mount(<Button iconOnly>{createElement(name, null, 'Unassigned text')}</Button>)
+    ).rejects.toThrow(/accessible name/)
     await expect(
       mount(
         <>
@@ -182,6 +182,41 @@ test('empty ID references and a decorative open shadow tree both reject an unnam
             <svg aria-hidden="true" />
           </Button>
         </>
+      )
+    ).rejects.toThrow(/accessible name/)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
+test('a shadow icon can supply generated text while a display-contents button still needs a name', async () => {
+  const name = 'radiant-test-generated-button-label'
+  if (!customElements.get(name))
+    customElements.define(
+      name,
+      class extends HTMLElement {
+        connectedCallback() {
+          const shadow = this.attachShadow({ mode: 'open' })
+          const sheet = new CSSStyleSheet()
+          sheet.replaceSync('span::before { content: "Refresh"; }')
+          shadow.adoptedStyleSheets = [sheet]
+          shadow.append(this.ownerDocument.createElement('span'))
+        }
+      }
+    )
+  const { node } = await mount(<Button iconOnly>{createElement(name)}</Button>)
+  const label = node.querySelector(name)!.shadowRoot!.querySelector('span')!
+  expect(getComputedStyle(label, '::before').content).toBe('"Refresh"')
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await expect(
+      mount(
+        <Button
+          iconOnly
+          style={{ display: 'contents' }}
+        >
+          <svg aria-hidden="true" />
+        </Button>
       )
     ).rejects.toThrow(/accessible name/)
   } finally {
