@@ -24,6 +24,7 @@ import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 import { nearestSegment } from '../shared/dragSelection.js'
+import { observeOverflowClip } from './tabsOverflowClip.js'
 import { positionTabIndicator } from './tabsIndicator.js'
 
 const rootClass =
@@ -39,6 +40,7 @@ const trackClass = [
   '[--_rad-tabs-list-room:0.75rem] forced-colors:[--_rad-tabs-list-room:0px]',
   listRadiusClass,
   cornerShapeClass,
+  'has-[>[data-overflow-pending]]:overflow-clip',
   '[--_rad-tabs-trigger-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-tabs-list-padding,0.25rem)-var(--rad-control-track-border-width,0px)))] inline-grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] rounded-[var(--_rad-tabs-list-radius)] bg-[var(--rad-tabs-list-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))] [border:var(--rad-control-track-border-width,0px)_var(--rad-control-border-style,solid)_var(--rad-color-border,oklch(0.885_0.005_286))] [box-shadow:var(--rad-control-track-shadow,none)]'
 ].join(' ')
 // The scroller reaches a fixed room past the track on every side, so a trigger can paint outside
@@ -52,22 +54,15 @@ const listClass = [
   '[--_rad-tabs-indicator-background:initial] [--_rad-tabs-indicator-border:initial] [--_rad-tabs-indicator-shadow:initial]',
   'not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-background:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-border:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-shadow:none]'
 ].join(' ')
-// Tabs scrolled past an end stop at the track's inner edge and corners, as the scroll container's
-// own clip did before the room existed. Only an overflowing side is masked; the block room stays.
-// Until the list is measured, both inline sides are masked, so server-rendered HTML never paints
-// tabs past the track. The corners are circles until syncMaskCorners gives them the track's shape.
+// Use the browser's own track clipping before hydration. Once measured, the polygon leaves the
+// block-axis paint room open and clips only the inline sides that have scrolled out of view.
 const overflowMaskClass = [
   '[--_rad-tabs-mask-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-control-track-border-width,0px)))]',
   '[--_rad-tabs-mask-start:0px] [--_rad-tabs-mask-end:0px] [--_rad-tabs-mask-start-radius:0px] [--_rad-tabs-mask-end-radius:0px]',
-  '[&:is([data-overflow-start],[data-overflow-pending])]:[--_rad-tabs-mask-start:var(--_rad-tabs-list-room)] [&:is([data-overflow-start],[data-overflow-pending])]:[--_rad-tabs-mask-start-radius:var(--_rad-tabs-mask-radius)] [&:is([data-overflow-end],[data-overflow-pending])]:[--_rad-tabs-mask-end:var(--_rad-tabs-list-room)] [&:is([data-overflow-end],[data-overflow-pending])]:[--_rad-tabs-mask-end-radius:var(--_rad-tabs-mask-radius)]',
+  'data-overflow-start:[--_rad-tabs-mask-start:var(--_rad-tabs-list-room)] data-overflow-start:[--_rad-tabs-mask-start-radius:var(--_rad-tabs-mask-radius)] data-overflow-end:[--_rad-tabs-mask-end:var(--_rad-tabs-list-room)] data-overflow-end:[--_rad-tabs-mask-end-radius:var(--_rad-tabs-mask-radius)]',
   '[--_rad-tabs-mask-left:var(--_rad-tabs-mask-start)] [--_rad-tabs-mask-left-radius:var(--_rad-tabs-mask-start-radius)] [--_rad-tabs-mask-right:var(--_rad-tabs-mask-end)] [--_rad-tabs-mask-right-radius:var(--_rad-tabs-mask-end-radius)]',
   'rtl:[--_rad-tabs-mask-left:var(--_rad-tabs-mask-end)] rtl:[--_rad-tabs-mask-left-radius:var(--_rad-tabs-mask-end-radius)] rtl:[--_rad-tabs-mask-right:var(--_rad-tabs-mask-start)] rtl:[--_rad-tabs-mask-right-radius:var(--_rad-tabs-mask-start-radius)]',
-  // Layers: the band between the corner columns, each corner column's straight edge and block room,
-  // and its two curved corners.
-  '[&:is([data-overflowing],[data-overflow-pending])]:[mask-image:linear-gradient(#000,#000),linear-gradient(#000_var(--_rad-tabs-list-room),transparent_var(--_rad-tabs-list-room),transparent_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-left-radius))),#000_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-left-radius))),#000_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-left-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-left-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))),#000_calc(100%-(var(--_rad-tabs-list-room)))),var(--_rad-tabs-mask-top-left,radial-gradient(circle_at_100%_100%,#000_70.71%,transparent_70.71%)),var(--_rad-tabs-mask-bottom-left,radial-gradient(circle_at_100%_0%,#000_70.71%,transparent_70.71%)),linear-gradient(#000_var(--_rad-tabs-list-room),transparent_var(--_rad-tabs-list-room),transparent_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-right-radius))),#000_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-right-radius))),#000_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-right-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-right-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))),#000_calc(100%-(var(--_rad-tabs-list-room)))),var(--_rad-tabs-mask-top-right,radial-gradient(circle_at_0%_100%,#000_70.71%,transparent_70.71%)),var(--_rad-tabs-mask-bottom-right,radial-gradient(circle_at_0%_0%,#000_70.71%,transparent_70.71%))]',
-  '[&:is([data-overflowing],[data-overflow-pending])]:[mask-size:calc(100%-(var(--_rad-tabs-mask-left))-(var(--_rad-tabs-mask-left-radius))-(var(--_rad-tabs-mask-right))-(var(--_rad-tabs-mask-right-radius)))_100%,var(--_rad-tabs-mask-left-radius)_100%,var(--_rad-tabs-mask-left-radius)_var(--_rad-tabs-mask-left-radius),var(--_rad-tabs-mask-left-radius)_var(--_rad-tabs-mask-left-radius),var(--_rad-tabs-mask-right-radius)_100%,var(--_rad-tabs-mask-right-radius)_var(--_rad-tabs-mask-right-radius),var(--_rad-tabs-mask-right-radius)_var(--_rad-tabs-mask-right-radius)]',
-  '[&:is([data-overflowing],[data-overflow-pending])]:[mask-position:left_calc(var(--_rad-tabs-mask-left)+(var(--_rad-tabs-mask-left-radius)))_top_0,left_var(--_rad-tabs-mask-left)_top_0,left_var(--_rad-tabs-mask-left)_top_var(--_rad-tabs-list-room),left_var(--_rad-tabs-mask-left)_bottom_var(--_rad-tabs-list-room),right_var(--_rad-tabs-mask-right)_top_0,right_var(--_rad-tabs-mask-right)_top_var(--_rad-tabs-list-room),right_var(--_rad-tabs-mask-right)_bottom_var(--_rad-tabs-list-room)]',
-  '[&:is([data-overflowing],[data-overflow-pending])]:[mask-repeat:no-repeat]'
+  'data-overflowing:[clip-path:var(--_rad-tabs-clip)]'
 ].join(' ')
 const overflowClass =
   'data-[orientation=horizontal]:[scroll-padding-inline:calc(var(--rad-tabs-list-padding,0.25rem)+(var(--_rad-tabs-list-room)))] not-forced-colors:[&:is([data-overflowing],[data-overflow-pending])]:[scrollbar-width:none] not-forced-colors:[&:is([data-overflowing],[data-overflow-pending])]:[&::-webkit-scrollbar]:hidden data-overflowing:not-data-dragging:cursor-grab data-dragging:cursor-grabbing data-dragging:[&_[role=tab]:enabled]:cursor-grabbing data-dragging:select-none'
@@ -297,54 +292,9 @@ function syncTabStops(list: HTMLDivElement, value: string, preferFocus = true) {
 function reducedMotion(node: Element) {
   return node.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
-// Every corner-shape value computes to superellipse(K): the corner follows |x|^e + |y|^e = 1 with
-// e = 2^|K|, convex for K >= 0 and concave (centred on the box corner) below. CSS cannot read that
-// value, so the mask's corner layers draw the same curve, keeping a trigger cut at an overflowing
-// end flush with the track's corner.
-const maskCorners = [
-  ['top-left', false, false],
-  ['top-right', true, false],
-  ['bottom-left', false, true],
-  ['bottom-right', true, true]
-] as const
-const maskCornerKeys = new WeakMap<HTMLElement, string>()
-function maskCorner(shape: string, flipX: boolean, flipY: boolean) {
-  const raw = /^superellipse\((.+)\)$/.exec(shape.trim())?.[1]
-  const k = raw === 'infinity' ? 10 : raw === '-infinity' ? -10 : raw ? parseFloat(raw) : 1
-  // An unknown value keeps the default circle, whose hard gradient edge is close enough.
-  if (Number.isNaN(k)) return ''
-  // Past 2^10 the curve is within a thousandth of the radius of a square or a notch.
-  const e = 2 ** Math.min(10, Math.abs(k))
-  const points: string[] = []
-  for (let i = 0; i <= 48; i++) {
-    const t = (i / 48) * (Math.PI / 2)
-    const u = Math.cos(t) ** (2 / e)
-    const v = Math.sin(t) ** (2 / e)
-    const x = k >= 0 ? 1 - u : u
-    const y = k >= 0 ? 1 - v : v
-    points.push(`${+(flipX ? 1 - x : x).toFixed(4)} ${+(flipY ? 1 - y : y).toFixed(4)}`)
-  }
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'><path d='M${points.join('L')}L${flipX ? 0 : 1} ${flipY ? 0 : 1}Z'/></svg>`
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
-}
-function syncMaskCorners(list: HTMLDivElement) {
-  const track = list.parentElement
-  const style = track && list.ownerDocument.defaultView?.getComputedStyle(track)
-  if (!track || !style) return
-  const shapes = maskCorners.map(([corner]) => style.getPropertyValue(`corner-${corner}-shape`))
-  const key = shapes.join()
-  if (maskCornerKeys.get(track) === key) return
-  maskCornerKeys.set(track, key)
-  maskCorners.forEach(([corner, flipX, flipY], index) => {
-    const image = maskCorner(shapes[index]!, flipX, flipY)
-    if (image) track.style.setProperty(`--_rad-tabs-mask-${corner}`, image)
-    else track.style.removeProperty(`--_rad-tabs-mask-${corner}`)
-  })
-}
 function markOverflow(list: HTMLDivElement, horizontal: boolean) {
   const hidden = horizontal ? list.scrollWidth - list.clientWidth : 0
   const offset = Math.abs(list.scrollLeft)
-  if (hidden > 1) syncMaskCorners(list)
   list.removeAttribute('data-overflow-pending')
   list.toggleAttribute('data-overflowing', hidden > 1)
   list.toggleAttribute('data-overflow-start', hidden > 1 && offset > 1)
@@ -506,17 +456,13 @@ export function TabsList({
       if (list.scrollLeft !== before) event.preventDefault()
     }
     track?.addEventListener('wheel', wheel, { passive: false })
-    // A theme can change without resizing the list; catch it before a hovered trigger shows a cut.
-    const enter = () => {
-      if (list.hasAttribute('data-overflowing')) syncMaskCorners(list)
-    }
-    track?.addEventListener('pointerenter', enter)
+    const stopClip = horizontal ? observeOverflowClip(list) : undefined
     return () => {
       resize?.disconnect()
       mutation?.disconnect()
       list.removeEventListener('scroll', mark)
       track?.removeEventListener('wheel', wheel)
-      track?.removeEventListener('pointerenter', enter)
+      stopClip?.()
       finishDrag(list)
       list.removeAttribute('data-overflowing')
       list.removeAttribute('data-overflow-start')

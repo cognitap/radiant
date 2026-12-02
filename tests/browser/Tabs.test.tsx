@@ -848,7 +848,7 @@ test('triggers paint past their edges without the scroller clipping them', async
   expect(stretch.left).toBeGreaterThanOrEqual(clip.left)
   expect(stretch.top).toBeGreaterThanOrEqual(clip.top)
   expect(stretch.bottom).toBeLessThanOrEqual(clip.bottom)
-  expect(getComputedStyle(scroller).maskImage).toBe('none')
+  expect(getComputedStyle(scroller).clipPath).toBe('none')
 })
 
 test('mounted panels retain form fields and reset leaves the selected tab unchanged', async () => {
@@ -970,7 +970,7 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
   expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
   expect(insideList(list, tabs[5])).toBe(false)
   expect(overflow(list)).toEqual({ start: false, end: true, overflowing: true })
-  expect(getComputedStyle(list).maskImage).not.toBe('none')
+  expect(getComputedStyle(list).clipPath).not.toBe('none')
   expect(getComputedStyle(list).scrollbarWidth).toBe('none')
   // Something reaching past the block room is clipped, never scrolled into by a trackpad.
   const tall = document.createElement('span')
@@ -1013,7 +1013,7 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
     </div>
   )
   await expect.poll(() => overflow(list)).toEqual({ start: false, end: false, overflowing: false })
-  expect(getComputedStyle(list).maskImage).toBe('none')
+  expect(getComputedStyle(list).clipPath).toBe('none')
   expect(getComputedStyle(list).cursor).not.toBe('grab')
   expect(getComputedStyle(tabs[0]!).cursor).toBe('pointer')
 })
@@ -1100,12 +1100,14 @@ async function compareWithTrack(host: HTMLElement, box: { x: number[]; y: number
   const wrapper = host.querySelector<HTMLElement>('[data-painted]')!
   const track = host.querySelector<HTMLElement>('[data-slot~=tabs-list-track]')!
   const triggers = await capture(wrapper)
+  const originalStyle = track.getAttribute('style')!
   track.style.setProperty('--rad-tabs-trigger-background', 'transparent')
   track.style.setProperty('--rad-tabs-trigger-active-background', 'transparent')
   track.style.setProperty('--rad-tabs-trigger-active-border', 'transparent')
   track.style.setProperty('--rad-tabs-trigger-color', 'transparent')
   track.style.setProperty('--rad-tabs-trigger-active-color', 'transparent')
   const alone = await capture(wrapper)
+  track.setAttribute('style', originalStyle)
   let showing = 0
   let differing = 0
   for (let y = box.y[0]!; y < box.y[1]!; y += 0.5) {
@@ -1119,7 +1121,16 @@ async function compareWithTrack(host: HTMLElement, box: { x: number[]; y: number
 }
 
 for (const dir of ['ltr', 'rtl'] as const) {
-  for (const shape of ['superellipse(1.5)', 'round', 'squircle', 'bevel', 'scoop', 'notch']) {
+  for (const shape of [
+    'superellipse(1.5)',
+    'round',
+    'squircle',
+    'square',
+    'superellipse(8)',
+    'bevel',
+    'scoop',
+    'notch'
+  ]) {
     test(`${dir}, ${shape}: a tab cut at an overflowing end follows the track's corner`, async () => {
       const { host } = await mount(
         <Painted
@@ -1137,6 +1148,55 @@ for (const dir of ['ltr', 'rtl'] as const) {
     })
   }
 }
+
+test('a change to the inherited track shape updates the clipped start without another gesture', async () => {
+  const { host } = await mount(<Painted shape="var(--example-shape, round)" />)
+  const { list } = parts(host)
+  list.scrollLeft = list.scrollWidth
+  await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: false })
+  const before = getComputedStyle(list).clipPath
+  host.style.setProperty('--example-shape', 'superellipse(1.5)')
+  await expect.poll(() => getComputedStyle(list).clipPath).not.toBe(before)
+  const box = list.parentElement!.getBoundingClientRect()
+  expect(
+    await compareWithTrack(host, {
+      x: [box.left - 12, box.left + 40],
+      y: [box.top - 12, box.bottom + 12]
+    })
+  ).toEqual({ showing: 0, differing: 0 })
+})
+
+test('an image policy limited to same-origin URLs permits the scrolling clip', async () => {
+  const frame = document.createElement('iframe')
+  frame.srcdoc = `<meta http-equiv="Content-Security-Policy" content="img-src 'self'"><body></body>`
+  const ready = new Promise<void>(resolve =>
+    frame.addEventListener('load', () => resolve(), { once: true })
+  )
+  document.body.append(frame)
+  await ready
+  const doc = frame.contentDocument!
+  const blocked: string[] = []
+  doc.addEventListener('securitypolicyviolation', event => blocked.push(event.blockedURI))
+  for (const style of document.querySelectorAll('style, link[rel="stylesheet"]'))
+    doc.head.append(doc.importNode(style, true))
+  const root = createRoot(doc.body)
+  try {
+    await act(async () => root.render(<Painted shape="superellipse(1.5)" />))
+    const list = doc.querySelector<HTMLElement>('[role=tablist]')!
+    await expect
+      .poll(() => frame.contentWindow!.getComputedStyle(list).clipPath)
+      .toMatch(/^polygon\(/)
+    await new Promise<void>(resolve =>
+      frame.contentWindow!.requestAnimationFrame(() =>
+        frame.contentWindow!.requestAnimationFrame(() => resolve())
+      )
+    )
+    expect(blocked).toEqual([])
+  } finally {
+    await act(async () => root.unmount())
+    frame.remove()
+  }
+})
 
 test('server-rendered lists cut both inline ends until measured, then only an overflowing end', async () => {
   const crowded = <Painted shape="superellipse(1.5)" />
@@ -1156,7 +1216,7 @@ test('server-rendered lists cut both inline ends until measured, then only an ov
     const { list } = parts(host)
     const track = list.parentElement!
     expect(list.hasAttribute('data-overflow-pending')).toBe(true)
-    expect(getComputedStyle(list).maskImage).not.toBe('none')
+    expect(getComputedStyle(track).overflowX).toBe('clip')
     // Before any script runs, a tab never paints into the room past either inline edge.
     const box = track.getBoundingClientRect()
     const rows = { y: [box.top + 36, box.top + 40] }
@@ -1166,6 +1226,14 @@ test('server-rendered lists cut both inline ends until measured, then only an ov
     }
     expect(pixels(box.left + 40, box.top + 36).b).toBeGreaterThan(200)
 
+    if (overflowing) {
+      expect(
+        await compareWithTrack(host, {
+          x: [box.right - 40, box.right + 12],
+          y: [box.top - 12, box.bottom + 12]
+        })
+      ).toEqual({ showing: 0, differing: 0 })
+    }
     const errors: unknown[] = []
     let root!: Root
     await act(async () => {
@@ -1175,7 +1243,7 @@ test('server-rendered lists cut both inline ends until measured, then only an ov
     expect(errors).toEqual([])
     expect(list.hasAttribute('data-overflow-pending')).toBe(false)
     expect(overflow(list).overflowing).toBe(overflowing)
-    expect(getComputedStyle(list).maskImage === 'none').toBe(!overflowing)
+    expect(getComputedStyle(list).clipPath === 'none').toBe(!overflowing)
   }
 })
 
