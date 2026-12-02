@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.14.2
+
+- A segmented ToggleGroup gains opt-in `dragToSelect`: drag the selected segment and the indicator follows, then release to select the nearest enabled segment.
+
 ## 0.14.1
 
 - A2UI DateTimeInput displays four-digit early years and preserves the intended year and historical local seconds when writing zoned edits back to UTC.

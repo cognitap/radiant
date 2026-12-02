@@ -42,6 +42,28 @@ export const Default: Story = {
   )
 }
 
+export const DragToSelect: Story = {
+  args: { variant: 'segmented' },
+  parameters: { controls: { include: ['orientation', 'dir', 'disabled'] } },
+  render: ({ orientation, dir, disabled }) => (
+    <MotionProvider>
+      <ToggleGroup
+        aria-label="Text alignment"
+        defaultValue="left"
+        variant="segmented"
+        dragToSelect
+        orientation={orientation}
+        dir={dir}
+        disabled={disabled}
+      >
+        <ToggleGroupItem value="left">Left</ToggleGroupItem>
+        <ToggleGroupItem value="center">Center</ToggleGroupItem>
+        <ToggleGroupItem value="right">Right</ToggleGroupItem>
+      </ToggleGroup>
+    </MotionProvider>
+  )
+}
+
 export const Multiple: Story = {
   args: { 'aria-label': 'Text formatting' },
   parameters: { controls: { include: ['orientation', 'dir', 'disabled'] } },

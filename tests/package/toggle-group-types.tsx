@@ -12,6 +12,7 @@ export const examples = (
       aria-label="View"
       defaultValue="list"
       variant="segmented"
+      dragToSelect
       ref={createRef<HTMLDivElement>()}
       parts={{ indicator: { style: { '--rad-toggle-group-indicator-color': 'white' } } }}
       onValueChange={value => {
@@ -50,6 +51,12 @@ const multiple: Extract<ToggleGroupProps, { type: 'multiple' }> = {
   // @ts-expect-error Multiple selection has no singular sliding indicator.
   variant: 'segmented'
 }
+const multipleDrag: Extract<ToggleGroupProps, { type: 'multiple' }> = {
+  'aria-label': 'Formatting',
+  type: 'multiple',
+  // @ts-expect-error Drag selection moves one selected segment.
+  dragToSelect: true
+}
 const item: ToggleGroupItemProps = {
   value: 'a',
   // @ts-expect-error The group owns item selection.
@@ -64,4 +71,4 @@ const indicator: ToggleGroupProps = {
     }
   }
 }
-void [unnamed, collision, multiple, item, indicator, useToggleGroup]
+void [unnamed, collision, multiple, multipleDrag, item, indicator, useToggleGroup]
