@@ -16,8 +16,8 @@ function usedRadius(doc: Document, css: string, width: number, height: number): 
   // transform-origin resolves the same pair of length-percentages to pixels, including calc/min.
   const probe = doc.createElement('span')
   probe.style.cssText = `all:initial;position:fixed;visibility:hidden;pointer-events:none;contain:strict;width:${width}px;height:${height}px`
-  probe.style.transformOrigin = `${css} ${css}`
-  if (!probe.style.transformOrigin) probe.style.transformOrigin = css
+  const pair = `${css} ${css}`
+  probe.style.transformOrigin = doc.defaultView!.CSS.supports('transform-origin', pair) ? pair : css
   doc.documentElement.append(probe)
   const [x, y] = doc.defaultView!.getComputedStyle(probe).transformOrigin.split(' ').map(parseFloat)
   probe.remove()

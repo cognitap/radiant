@@ -1171,7 +1171,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
   })
 }
 
-for (const radius of ['50%', 'calc(30% + 2px)']) {
+for (const radius of ['50%', 'calc(30% + 2px)', '100px / 24px']) {
   test(`a rectangular track resolves ${radius} separately on each axis`, async () => {
     const { host } = await mount(
       <Painted
