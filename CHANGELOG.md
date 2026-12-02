@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.11
+
 - Localized option filtering reuses label search data across keystrokes and speeds up searches over punctuated and accented labels.
 
 ## 0.13.10
