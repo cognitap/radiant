@@ -152,7 +152,44 @@ test('an icon-only Button preserves shadow content and a tab-separated external 
   ).toEqual(['Open', 'report'])
 })
 
-test.each(['inert', 'hidden', 'details'])(
+test('empty ID references and a decorative open shadow tree both reject an unnamed button', async () => {
+  const name = 'radiant-test-decorative-glyph'
+  if (!customElements.get(name))
+    customElements.define(
+      name,
+      class extends HTMLElement {
+        connectedCallback() {
+          const glyph = this.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          glyph.setAttribute('aria-hidden', 'true')
+          this.attachShadow({ mode: 'open' }).append(glyph)
+        }
+      }
+    )
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await expect(mount(<Button iconOnly>{createElement(name)}</Button>)).rejects.toThrow(
+      /accessible name/
+    )
+    await expect(
+      mount(
+        <>
+          <span id="blank1" />
+          <span id="blank2" />
+          <Button
+            iconOnly
+            aria-labelledby={'blank1\tblank2'}
+          >
+            <svg aria-hidden="true" />
+          </Button>
+        </>
+      )
+    ).rejects.toThrow(/accessible name/)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
+test.each(['inert', 'hidden', 'details', 'popover'])(
   'checks an unnamed button when its %s ancestor exposes it',
   async kind => {
     const button = (
@@ -168,6 +205,7 @@ test.each(['inert', 'hidden', 'details'])(
         </details>
       ) : (
         <div
+          popover={kind === 'popover' ? 'manual' : undefined}
           inert={kind === 'inert'}
           hidden={kind === 'hidden'}
         >
@@ -181,7 +219,14 @@ test.each(['inert', 'hidden', 'details'])(
       await expect(
         act(async () => {
           if (kind === 'details') node.querySelector('details')!.open = true
-          else node.firstElementChild!.removeAttribute(kind)
+          else if (kind === 'popover') {
+            const popover = node.firstElementChild as HTMLElement
+            const toggled = new Promise(resolve =>
+              popover.addEventListener('toggle', resolve, { once: true })
+            )
+            popover.showPopover()
+            await toggled
+          } else node.firstElementChild!.removeAttribute(kind)
           await Promise.resolve()
         })
       ).rejects.toThrow(/accessible name/)
