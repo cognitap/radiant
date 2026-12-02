@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.10
+
 - Scrolling a virtual DataTable reuses row eligibility, selection totals and focused-row positions for unchanged data.
 
 ## 0.13.9
