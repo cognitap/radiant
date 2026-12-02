@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.9
+
 - A2UI surfaces isolate client-side adapter failures to the affected node and report its identity through onDiagnostic.
 
 ## 0.13.8
