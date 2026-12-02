@@ -1,10 +1,7 @@
-function parent(element: Element): Element | null {
-  const root = element.getRootNode()
-  return element.assignedSlot ?? element.parentElement ?? (root as ShadowRoot).host ?? null
-}
+import { composedParent } from './composedParent.js'
 
 export function observeAnchorLocale(observer: MutationObserver, anchor: Element) {
-  for (let element: Element | null = anchor; element; element = parent(element))
+  for (let element: Element | null = anchor; element; element = composedParent(element))
     observer.observe(element, { attributeFilter: ['lang', 'dir', 'class', 'style'] })
 }
 
@@ -16,7 +13,7 @@ export function syncPopupLocale(
   for (
     let element: Element | null = anchor;
     lang === undefined && element;
-    element = parent(element)
+    element = composedParent(element)
   )
     lang = element.getAttribute('lang') ?? undefined
   const direction = anchor.ownerDocument.defaultView!.getComputedStyle(anchor).direction

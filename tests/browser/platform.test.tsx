@@ -121,6 +121,76 @@ test('icon-only Button names can come from the composed host, content, or a nati
   }
 })
 
+test('an icon-only Button preserves shadow content and a tab-separated external label', async () => {
+  const name = 'radiant-test-button-label'
+  if (!customElements.get(name))
+    customElements.define(
+      name,
+      class extends HTMLElement {
+        connectedCallback() {
+          this.attachShadow({ mode: 'open' }).textContent = 'Shadow export'
+        }
+      }
+    )
+  const { node } = await mount(
+    <>
+      <Button iconOnly>{createElement(name)}</Button>
+      <span id="button-verb">Open</span>
+      <span id="button-subject">report</span>
+      <Button
+        iconOnly
+        aria-labelledby={'button-verb\tbutton-subject'}
+      >
+        <svg aria-hidden="true" />
+      </Button>
+    </>
+  )
+  expect(node.querySelectorAll('button')).toHaveLength(2)
+  expect(node.querySelector(name)?.shadowRoot?.textContent).toBe('Shadow export')
+  expect(
+    node.querySelectorAll('button')[1].ariaLabelledByElements?.map(label => label.textContent)
+  ).toEqual(['Open', 'report'])
+})
+
+test.each(['inert', 'hidden', 'details'])(
+  'checks an unnamed button when its %s ancestor exposes it',
+  async kind => {
+    const button = (
+      <Button iconOnly>
+        <svg aria-hidden="true" />
+      </Button>
+    )
+    const { node } = await mount(
+      kind === 'details' ? (
+        <details>
+          <summary>Options</summary>
+          {button}
+        </details>
+      ) : (
+        <div
+          inert={kind === 'inert'}
+          hidden={kind === 'hidden'}
+        >
+          {button}
+        </div>
+      )
+    )
+    expect(node.querySelector('button')).toBeTruthy()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await expect(
+        act(async () => {
+          if (kind === 'details') node.querySelector('details')!.open = true
+          else node.firstElementChild!.removeAttribute(kind)
+          await Promise.resolve()
+        })
+      ).rejects.toThrow(/accessible name/)
+    } finally {
+      consoleError.mockRestore()
+    }
+  }
+)
+
 test('DialogContent honors external label references ahead of its generated title and direct label', async () => {
   const view = (title: boolean) => (
     <>

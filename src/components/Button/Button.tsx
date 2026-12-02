@@ -1,8 +1,16 @@
 'use client'
 
 import type { ComponentProps, ReactElement } from 'react'
-import { Children, Fragment, isValidElement, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { computeAccessibleName, isInaccessible } from 'dom-accessibility-api'
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  type ReactNode
+} from 'react'
+import { checkIconButtonName, watchHiddenIconButton } from './iconButtonName.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { callerOwnsPress, springPressClass, offPressClass } from '../../motion/pressPolicy.js'
 import { usePressHost } from '../../motion/host.js'
@@ -84,21 +92,6 @@ function wrapText(children: ReactNode): ReactNode {
   return out
 }
 
-function requireIconButtonName(button: HTMLButtonElement) {
-  // A direct label is sufficient unless an ID reference takes precedence.
-  if (button.getAttribute('aria-label')?.trim() && !button.getAttribute('aria-labelledby')?.trim())
-    return
-  if (
-    button.isConnected &&
-    button.ownerDocument.defaultView &&
-    !computeAccessibleName(button, { computedStyleSupportsPseudoElements: true }).trim() &&
-    !isInaccessible(button)
-  )
-    throw new TypeError(
-      'An icon-only Button requires an accessible name. Supply aria-label or aria-labelledby.'
-    )
-}
-
 export function Button({
   render,
   motion = 'inherit',
@@ -135,15 +128,19 @@ export function Button({
   const host = useRef<HTMLButtonElement>(null)
   const forwardedRef = press.active ? press.ref : ref
   const nameRef = useComposedRefs(host, forwardedRef)
+  const [, recheck] = useReducer(value => value + 1, 0)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- Recheck every commit; only a later DOM mutation dispatches.
   useLayoutEffect(() => {
-    if (iconOnly && host.current) requireIconButtonName(host.current)
+    const button = host.current
+    if (!iconOnly || !button || checkIconButtonName(button) !== 'hidden') return
+    return watchHiddenIconButton(button, recheck)
   })
   const buttonProps: ButtonRenderProps = {
     ...props,
     ref: iconOnly ? nameRef : forwardedRef,
     onFocus: iconOnly
       ? event => {
-          requireIconButtonName(event.currentTarget)
+          checkIconButtonName(event.currentTarget)
           props.onFocus?.(event)
         }
       : props.onFocus,
