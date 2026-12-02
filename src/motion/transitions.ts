@@ -6,10 +6,12 @@ import type { MotionHostBinding } from './host.js'
 export function bindDisclosureMotion(host: HTMLElement, initial: MotionProfile): MotionHostBinding {
   const node = host as HTMLDetailsElement
   let profile = initial
-  const query = node.ownerDocument.defaultView!.matchMedia('(prefers-reduced-motion: reduce)')
+  const view = node.ownerDocument.defaultView!
+  const query = view.matchMedia('(prefers-reduced-motion: reduce)')
   const contents = () =>
     Array.from(node.children).filter(
-      (child): child is HTMLElement => child instanceof HTMLElement && child.tagName !== 'SUMMARY'
+      (child): child is HTMLElement =>
+        child.namespaceURI === 'http://www.w3.org/1999/xhtml' && child.localName !== 'summary'
     )
   const measure = () =>
     contents().reduce((sum, child) => sum + child.getBoundingClientRect().height, 0)
@@ -55,13 +57,13 @@ export function bindDisclosureMotion(host: HTMLElement, initial: MotionProfile):
     else child.setAttribute('aria-hidden', prior.hidden)
     saved.delete(child)
   }
-  const observer = new MutationObserver(sync)
+  const observer = new view.MutationObserver(sync)
   observer.observe(node, {
     attributes: true,
     attributeFilter: ['open', 'data-rad-disclosure-preview'],
     childList: true
   })
-  const resize = new ResizeObserver(sync)
+  const resize = new view.ResizeObserver(sync)
   function update(next: MotionProfile) {
     profile = next
     spring.configure(resolveMotion(profile, 'disclosure', query.matches))
@@ -89,10 +91,11 @@ export function bindDisclosureMotion(host: HTMLElement, initial: MotionProfile):
 export function bindDialogMotion(host: HTMLElement, initial: MotionProfile): MotionHostBinding {
   const node = host as HTMLDialogElement
   let profile = initial
-  const query = node.ownerDocument.defaultView!.matchMedia('(prefers-reduced-motion: reduce)')
+  const view = node.ownerDocument.defaultView!
+  const query = view.matchMedia('(prefers-reduced-motion: reduce)')
   let open = node.open
   const geometry = () => {
-    const style = getComputedStyle(node)
+    const style = view.getComputedStyle(node)
     return {
       left: node.offsetLeft,
       top: node.offsetTop,
@@ -112,7 +115,7 @@ export function bindDialogMotion(host: HTMLElement, initial: MotionProfile): Mot
   })
   const unbind = bindSpringStyle(node, spring, 'scale')
   function clear() {
-    node.ownerDocument.defaultView!.clearTimeout(exitTimer)
+    view.clearTimeout(exitTimer)
     exitTimer = undefined
     ghost?.remove()
     ghost = null
@@ -152,15 +155,15 @@ export function bindDialogMotion(host: HTMLElement, initial: MotionProfile): Mot
         if (attribute.name.toLowerCase().startsWith('on')) child.removeAttribute(attribute.name)
       for (const attribute of ['id', 'name', 'form', 'autofocus']) child.removeAttribute(attribute)
       if (
-        child instanceof HTMLInputElement ||
-        child instanceof HTMLButtonElement ||
-        child instanceof HTMLSelectElement ||
-        child instanceof HTMLTextAreaElement
+        child instanceof view.HTMLInputElement ||
+        child instanceof view.HTMLButtonElement ||
+        child instanceof view.HTMLSelectElement ||
+        child instanceof view.HTMLTextAreaElement
       )
         child.disabled = true
     }
     for (const [key, value] of bounds.variables) ghost.style.setProperty(key, value)
-    const style = getComputedStyle(node)
+    const style = view.getComputedStyle(node)
     ghost.style.font = style.font
     ghost.style.colorScheme = style.colorScheme
     ghost.style.direction = style.direction
@@ -178,7 +181,7 @@ export function bindDialogMotion(host: HTMLElement, initial: MotionProfile): Mot
     })
     node.ownerDocument.body.append(ghost)
     // Theme physics can be arbitrarily slow. Never retain an invisible copy or engine work indefinitely.
-    exitTimer = node.ownerDocument.defaultView!.setTimeout(() => {
+    exitTimer = view.setTimeout(() => {
       clear()
       if (!node.open) spring.jump(0.94)
     }, 2000)
@@ -211,9 +214,9 @@ export function bindDialogMotion(host: HTMLElement, initial: MotionProfile): Mot
     if (node.open) bounds = geometry()
   }
   node.addEventListener('beforetoggle', beforeToggle)
-  const observer = new MutationObserver(sync)
+  const observer = new view.MutationObserver(sync)
   observer.observe(node, { attributes: true, attributeFilter: ['open'] })
-  const resize = new ResizeObserver(() => {
+  const resize = new view.ResizeObserver(() => {
     if (node.open) bounds = geometry()
   })
   resize.observe(node)

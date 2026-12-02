@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.13.12
+
+- Spring drag handles, animated disclosures and expandable Stages preserve input, sizing and focus inside same-origin iframe portals.
+
 ## 0.13.11
 
 - Localized option filtering reuses label search data across keystrokes and speeds up searches over punctuated and accented labels.

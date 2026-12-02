@@ -7,6 +7,7 @@ export function bindSpringDrag(
   axis: 'x' | 'y' = 'x'
 ) {
   const document = node.ownerDocument
+  const view = document.defaultView!
   const unbind = bindSpringStyle(node, controller, axis === 'x' ? 'translateX' : 'translateY')
   const previousTouch = node.style.touchAction
   const ownsTouch = !previousTouch
@@ -24,7 +25,7 @@ export function bindSpringDrag(
     node.matches(':disabled') ||
     node.getAttribute('aria-busy') === 'true' ||
     node.getAttribute('aria-disabled') === 'true'
-  const target = (event: Event) => event.target instanceof Node && node.contains(event.target)
+  const target = (event: Event) => event.composedPath().includes(node)
   function free() {
     if (active !== undefined && node.hasPointerCapture(active)) node.releasePointerCapture(active)
     active = undefined
@@ -129,9 +130,9 @@ export function bindSpringDrag(
   document.addEventListener('keydown', key)
   node.addEventListener('lostpointercapture', cancelled)
   node.addEventListener('click', click, true)
-  document.defaultView!.addEventListener('blur', cancel)
+  view.addEventListener('blur', cancel)
   node.addEventListener('blur', cancel)
-  const observer = new MutationObserver(() => {
+  const observer = new view.MutationObserver(() => {
     if (blocked()) cancel()
   })
   observer.observe(node, {
@@ -152,7 +153,7 @@ export function bindSpringDrag(
     document.removeEventListener('keydown', key)
     node.removeEventListener('lostpointercapture', cancelled)
     node.removeEventListener('click', click, true)
-    document.defaultView!.removeEventListener('blur', cancel)
+    view.removeEventListener('blur', cancel)
     node.removeEventListener('blur', cancel)
     observer.disconnect()
   }

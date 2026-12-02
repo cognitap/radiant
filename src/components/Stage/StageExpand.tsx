@@ -204,7 +204,8 @@ function frame(style: CSSStyleDeclaration): Record<string, string> {
 function expand(root: HTMLElement, node: HTMLDialogElement, titleId: string) {
   // Keep the Stage's place in the page while its parts move to the top layer.
   root.style.setProperty('--_stage-collapsed-size', `${root.offsetHeight}px`)
-  for (const [key, value] of Object.entries(frame(getComputedStyle(root))))
+  const style = root.ownerDocument.defaultView!.getComputedStyle(root)
+  for (const [key, value] of Object.entries(frame(style)))
     node.style.setProperty(`--_stage-frame-${key}`, value)
   // StageTitle renders without client state, so the view finds it each time it opens.
   const title = Array.from(node.querySelectorAll<HTMLElement>('[data-slot~="stage-title"]')).find(
@@ -224,7 +225,12 @@ function collapse(root: HTMLElement, node: HTMLDialogElement) {
 
 // Opening and closing a modal dialog moves focus; the element that had it keeps it.
 function restoreFocus(node: HTMLDialogElement, active: Element | null) {
-  if (active instanceof HTMLElement && active.isConnected && node.contains(active)) {
+  if (
+    active?.isConnected &&
+    node.contains(active) &&
+    'focus' in active &&
+    typeof active.focus === 'function'
+  ) {
     active.focus({ preventScroll: true })
   }
 }
