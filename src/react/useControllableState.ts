@@ -35,8 +35,10 @@ export function useControllableState<Value>({
   const current = value !== undefined ? value : uncontrolled
   const initial = useRef(uncontrolled)
   const accepted = useRef(current)
+  // Events in one batch can arrive before an accepted uncontrolled update renders.
+  const read = () => (controlled ? current : accepted.current)
   const request = (update: Value | ((current: Value) => Value)) => {
-    const previous = controlled ? current : accepted.current
+    const previous = read()
     const next =
       typeof update === 'function' ? (update as (current: Value) => Value)(previous) : update
     if (equal(previous, next)) return
@@ -52,5 +54,5 @@ export function useControllableState<Value>({
     accepted.current = initial.current
     setUncontrolled(initial.current)
   }
-  return { value: current, request, controlled, reset }
+  return { value: current, read, request, controlled, reset }
 }

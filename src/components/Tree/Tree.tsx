@@ -348,7 +348,7 @@ export function TreeRoot(
   function toggle(node: TreeNode) {
     if (node.branch) {
       expansion.request(values =>
-        openItems.has(node.value)
+        values.includes(node.value)
           ? values.filter(value => value !== node.value)
           : [...values, node.value]
       )
@@ -376,8 +376,9 @@ export function TreeRoot(
     onSelectionCommit?.()
   }
 
-  function activate(node: TreeNode) {
-    if (node.load?.status === 'error' && openItems.has(node.value)) load(node)
+  function activate(node: TreeNode, source: 'enter' | 'click') {
+    if (node.load?.status === 'error' && expansion.read().includes(node.value)) load(node)
+    else if (source === 'enter' && node.branch) toggle(node)
     else select(node)
   }
 
@@ -418,7 +419,7 @@ export function TreeRoot(
         else destination = active.parent ?? undefined
         break
       case 'Enter':
-        activate(active)
+        activate(active, 'enter')
         break
       case ' ':
         select(active)
@@ -675,7 +676,7 @@ export function TreeRoot(
         event.currentTarget.focus({ preventScroll: true })
         setFocused(node.value)
         if (target.closest('[data-slot~="tree-disclosure"]')) toggle(node)
-        else activate(node)
+        else activate(node, 'click')
       })}
     >
       {virtual ? (

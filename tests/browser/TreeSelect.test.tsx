@@ -70,6 +70,61 @@ test('single selection submits one key, restores focus, and resets native form s
   expect(new FormData(form).get('destination')).toBe('')
 })
 
+test.each(['closed', 'open'])(
+  'Enter toggles the branch and Space commits a %s branch',
+  async state => {
+    const change = vi.fn()
+    const { host } = await mount(
+      <TreeSelect
+        aria-label="Files"
+        items={files}
+        onValueChange={change}
+      />
+    )
+    const { trigger, tree, popup, item } = picker(host)
+    await click(trigger)
+    await key('{Enter}')
+    expect(item('reports')).toHaveAttribute('aria-expanded', 'true')
+    expect(tree).toHaveFocus()
+    await key('{Enter}')
+    expect(item('reports')).toHaveAttribute('aria-expanded', 'false')
+    expect(shown(popup)).toBe(true)
+    expect(change).not.toHaveBeenCalled()
+    if (state === 'open') await key('{Enter}')
+    await key(' ')
+    expect(change).toHaveBeenCalledExactlyOnceWith('reports')
+    expect(shown(popup)).toBe(false)
+    expect(trigger).toHaveFocus()
+  }
+)
+
+test('Enter retries an open failed TreeSelect branch and commits the loaded leaf', async () => {
+  const loader = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValue([{ value: 'draft', label: 'Draft' }])
+  const change = vi.fn()
+  const { host } = await mount(
+    <TreeSelect
+      aria-label="Files"
+      items={[{ value: 'reports', label: 'Reports', loadChildren: loader }]}
+      onValueChange={change}
+    />
+  )
+  const { trigger, popup, item } = picker(host)
+  await click(trigger)
+  await key('{Enter}')
+  await expect.poll(() => item('reports').textContent).toContain('Press Enter to retry')
+  await key('{Enter}')
+  await expect.poll(() => item('draft')).not.toBeNull()
+  expect(loader).toHaveBeenCalledTimes(2)
+  expect(shown(popup)).toBe(true)
+  expect(change).not.toHaveBeenCalled()
+  await key('{ArrowDown}{Enter}')
+  expect(change).toHaveBeenCalledExactlyOnceWith('draft')
+  expect(shown(popup)).toBe(false)
+})
+
 test('multiple tags reflect checkbox selection and repeated values in an external form', async () => {
   const onChange = vi.fn()
   const { host, render } = await mount(view())
