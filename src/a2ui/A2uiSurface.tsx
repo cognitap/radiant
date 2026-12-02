@@ -59,9 +59,9 @@ import {
 } from './protocolErrors.js'
 import {
   a2uiWebCoreCatalogs,
-  type A2uiComponentAdapter,
   type A2uiFlow,
   type A2uiRegistry,
+  type A2uiRegistryEntry,
   type A2uiRenderOptions
 } from './registry.js'
 import type { A2uiMessage } from './sanitize.js'
@@ -241,57 +241,49 @@ function createSurfaceDomRuntime(initialMotionProfile: MotionProfile) {
 
 type SurfaceDomRuntime = ReturnType<typeof createSurfaceDomRuntime>
 
-const boundaryFallbackText = (node: ComponentNode, token: unknown) =>
-  extractA2uiNodeFallbackText(node, isPlainRecord(token) ? token : undefined)
+type NodeRenderInput = {
+  readonly props: Readonly<Record<string, unknown>> | undefined
+  readonly metadata: unknown
+}
 
 type BoundaryProps = {
   readonly node: ComponentNode
-  readonly resetToken: unknown
+  readonly input: NodeRenderInput
   readonly onDiagnostic: (diagnostic: CatalogDiagnostic) => void
   readonly onFallbackRef?: Ref<HTMLElement>
   readonly children: ReactNode
 }
 
-class A2uiNodeErrorBoundary extends Component<
-  BoundaryProps,
-  { readonly failed: boolean; readonly failedToken: unknown }
-> {
-  override state = { failed: false, failedToken: undefined as unknown }
+type BoundaryState = { readonly failed: boolean; readonly input?: NodeRenderInput }
+
+class A2uiNodeErrorBoundary extends Component<BoundaryProps, BoundaryState> {
+  override state: BoundaryState = { failed: false }
 
   static getDerivedStateFromError() {
     return { failed: true }
   }
 
-  static getDerivedStateFromProps(
-    next: BoundaryProps,
-    prev: { readonly failed: boolean; readonly failedToken: unknown }
-  ) {
-    if (!prev.failed) return null
-    if (prev.failedToken === undefined) return { failed: true, failedToken: next.resetToken }
-    return next.resetToken !== prev.failedToken ? { failed: false, failedToken: undefined } : null
+  static getDerivedStateFromProps(next: BoundaryProps, prev: BoundaryState) {
+    return next.input === prev.input ? null : { failed: false, input: next.input }
   }
 
   override componentDidCatch(error: unknown, _info: ErrorInfo) {
-    const { node, resetToken, onDiagnostic } = this.props
+    const { node, input, onDiagnostic } = this.props
+    const message = error && typeof error === 'object' && 'message' in error ? error.message : error
     onDiagnostic({
       kind: 'fallback',
       nodeId: node.componentId,
       component: node.type,
       prop: 'render',
-      received:
-        error instanceof Error
-          ? error.message || 'Render error'
-          : typeof error === 'string'
-            ? error
-            : 'Render error',
-      used: boundaryFallbackText(node, resetToken),
+      received: typeof message === 'string' && message ? message : 'Render error',
+      used: extractA2uiNodeFallbackText(node, input.props),
       reason: 'Component threw during render.'
     })
   }
 
   override render(): ReactNode {
     if (!this.state.failed) return this.props.children
-    const text = boundaryFallbackText(this.props.node, this.props.resetToken)
+    const text = extractA2uiNodeFallbackText(this.props.node, this.props.input.props)
     return text ? (
       <span
         ref={this.props.onFallbackRef}
@@ -324,6 +316,8 @@ const A2uiNodeRenderer = memo(function A2uiNodeRenderer(
   const { node, registry, inline, onDiagnostic, runtime } = renderer
   const refused = useContext(A2uiRefusedContext)
   const props = useSignalValue(node.props)
+  const metadata = useSignalValue(node.metadata)
+  const input = useMemo(() => ({ props, metadata }), [props, metadata])
   const entry =
     props && node.state === 'resolved' ? getRegistryEntry(registry, node.type) : undefined
   const active = Boolean(entry)
@@ -355,14 +349,14 @@ const A2uiNodeRenderer = memo(function A2uiNodeRenderer(
     <A2uiNodeErrorBoundary
       key={node.id}
       node={node}
-      resetToken={props}
+      input={input}
       onDiagnostic={onDiagnostic}
       onFallbackRef={inline ? undefined : setHostRef}
     >
       <A2uiAdaptedNode
         {...renderer}
         props={props}
-        adapter={entry.adapter}
+        entry={entry}
         setHostRef={setHostRef}
         probing={probing}
         setProbing={setProbing}
@@ -379,20 +373,20 @@ function A2uiAdaptedNode({
   onDiagnostic,
   runtime,
   props,
-  adapter,
+  entry,
   setHostRef,
   probing,
   setProbing
 }: A2uiNodeRendererProps & {
   readonly props: Readonly<Record<string, unknown>>
-  readonly adapter: A2uiComponentAdapter
+  readonly entry: A2uiRegistryEntry
   readonly setHostRef: (element: HTMLElement | null) => void
   readonly probing: boolean
   readonly setProbing: (probing: boolean) => void
 }): ReactNode {
   const startRef = useRef<HTMLTemplateElement>(null)
   let hasChildNodes = false
-  const adapted = adapter(props, {
+  const adapted = entry.adapter(props, {
     node,
     inline,
     flow,

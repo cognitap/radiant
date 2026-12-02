@@ -10,6 +10,7 @@ import {
   type Ref
 } from 'react'
 import { createPortal } from 'react-dom'
+import { peekValue } from '@a2ui/web_core/reactivity'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import {
@@ -240,8 +241,11 @@ test('coerces invalid props, missing required props, and mixed state without thr
 test.each(['adapter', 'component'] as const)(
   'isolates a throwing %s, falls back to node text and keeps siblings interactive',
   async failure => {
+    const frame = document.body.appendChild(document.createElement('iframe'))
+    const widgetError = new frame.contentDocument!.defaultView!.Error('Simulated widget failure')
+    frame.remove()
     function ThrowingWidget(): never {
-      throw new Error('Simulated widget failure')
+      throw widgetError
     }
 
     const failingEntry = createA2uiRegistryEntry({
@@ -257,8 +261,8 @@ test.each(['adapter', 'component'] as const)(
         },
         required: ['component', 'text']
       },
-      adapter: () => {
-        if (failure === 'adapter') throw new Error('Simulated adapter failure')
+      adapter() {
+        if (failure === 'adapter') throw new Error(`${this.name} adapter failed`)
         return <ThrowingWidget />
       }
     })
@@ -349,7 +353,7 @@ test.each(['adapter', 'component'] as const)(
             component: 'ExplodingNote',
             prop: 'render',
             received:
-              failure === 'adapter' ? 'Simulated adapter failure' : 'Simulated widget failure',
+              failure === 'adapter' ? 'ExplodingNote adapter failed' : 'Simulated widget failure',
             used: 'Recovered fallback content'
           })
         ])
@@ -435,7 +439,7 @@ test('A2uiSurface renders repeated template items and surfaces with component-le
 })
 
 test.each(['root', 'flaky'] as const)(
-  'recovers a failed %s after updateComponents replaces its failing props',
+  'recovers a failed %s after updateComponents corrects its input',
   async nodeId => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     function ToggleThrow({ shouldFail, text }: { shouldFail: boolean; text: string }) {
@@ -463,8 +467,8 @@ test.each(['root', 'flaky'] as const)(
               text: { type: 'string' }
             }
           },
-          adapter: props => {
-            if (nodeId === 'root' && props.shouldFail) throw null
+          adapter: (props, { node }) => {
+            if (peekValue(node.metadata)?.extensions?.fail === true) throw null
             return (
               <ToggleThrow
                 shouldFail={Boolean(props.shouldFail)}
@@ -476,6 +480,9 @@ test.each(['root', 'flaky'] as const)(
       ]
     })
 
+    const definition = { id: nodeId, component: 'ToggleThrow', text: 'Node text' }
+    const failureInput = (fail: boolean) =>
+      nodeId === 'root' ? { metadata: { extensions: { fail } } } : { shouldFail: fail }
     const initialMessages: A2uiMessage[] = [
       {
         version: A2UI_PROTOCOL_VERSION,
@@ -489,7 +496,7 @@ test.each(['root', 'flaky'] as const)(
                   { id: 'sibling_text', component: 'Text', text: 'Sibling stays rendered' }
                 ]
               : []),
-            { id: nodeId, component: 'ToggleThrow', shouldFail: true, text: 'Initial fallback' }
+            { ...definition, ...failureInput(true) }
           ]
         }
       }
@@ -506,7 +513,7 @@ test.each(['root', 'flaky'] as const)(
         />
       )
       expect(view.host.querySelector('[data-slot="a2ui-fallback"]')?.textContent).toBe(
-        'Initial fallback'
+        definition.text
       )
       if (nodeId === 'flaky') expect(view.host.textContent).toContain('Sibling stays rendered')
       expect(
@@ -525,21 +532,14 @@ test.each(['root', 'flaky'] as const)(
               version: A2UI_PROTOCOL_VERSION,
               updateComponents: {
                 surfaceId: 's_recover',
-                components: [
-                  {
-                    id: nodeId,
-                    component: 'ToggleThrow',
-                    shouldFail: false,
-                    text: 'Recovered live content'
-                  }
-                ]
+                components: [{ ...definition, ...failureInput(false) }]
               }
             }
           ]}
         />
       )
       expect(view.host.querySelector('[data-slot="recovered-node"]')?.textContent).toBe(
-        'Recovered live content'
+        definition.text
       )
       expect(view.host.querySelector('[data-slot="a2ui-fallback"]')).toBeNull()
     } finally {
