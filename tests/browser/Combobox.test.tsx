@@ -84,6 +84,29 @@ async function replace(host: HTMLElement, text: string) {
   })
 }
 
+test('reuses mixed-script option labels across searches', async () => {
+  const cities = ['東京 / Київ', '서울 / Αθήνα'].map(label => ({ value: label, label }))
+  const segment = vi.spyOn(Intl.Segmenter.prototype, 'segment')
+  try {
+    const { host } = await mount(
+      <Combobox
+        aria-label="City"
+        items={cities}
+      />
+    )
+    await replace(host, 'zz')
+    expect(options(host)).toHaveLength(0)
+    for (const { label } of cities) expect(segment).toHaveBeenCalledWith(label)
+    segment.mockClear()
+    await keys('z')
+    expect(input(host).value).toBe('zzz')
+    expect(options(host)).toHaveLength(0)
+    for (const { label } of cities) expect(segment).not.toHaveBeenCalledWith(label)
+  } finally {
+    segment.mockRestore()
+  }
+})
+
 test('hydrates with Field relationships, native hosts and no initial requests', async () => {
   const change = vi.fn()
   const query = vi.fn()
