@@ -54,6 +54,7 @@ export default defineConfig({
           include: [
             '@tanstack/react-form',
             'cn',
+            'dom-accessibility-api',
             'react-dom',
             '@a2ui/web_core',
             '@a2ui/web_core/errors',
@@ -89,7 +90,14 @@ export default defineConfig({
       {
         plugins: [tailwindcss()],
         optimizeDeps: {
-          include: ['cn', 'react-dom', '@a2ui/web_core', '@a2ui/web_core/errors', 'lucide-react']
+          include: [
+            'cn',
+            'dom-accessibility-api',
+            'react-dom',
+            '@a2ui/web_core',
+            '@a2ui/web_core/errors',
+            'lucide-react'
+          ]
         },
         oxc: { jsx: { runtime: 'automatic' } },
         test: {

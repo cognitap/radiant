@@ -1,7 +1,9 @@
 'use client'
 
 import type { ComponentProps, ReactElement } from 'react'
-import { Children, Fragment, isValidElement, type ReactNode } from 'react'
+import { Children, Fragment, isValidElement, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { computeAccessibleName, isInaccessible } from 'dom-accessibility-api'
+import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { callerOwnsPress, springPressClass, offPressClass } from '../../motion/pressPolicy.js'
 import { usePressHost } from '../../motion/host.js'
 import { actionSelectionInkClass, actionVariants } from '../shared/actionStyles.js'
@@ -82,6 +84,21 @@ function wrapText(children: ReactNode): ReactNode {
   return out
 }
 
+function requireIconButtonName(button: HTMLButtonElement) {
+  // A direct label is sufficient unless an ID reference takes precedence.
+  if (button.getAttribute('aria-label')?.trim() && !button.getAttribute('aria-labelledby')?.trim())
+    return
+  if (
+    button.isConnected &&
+    button.ownerDocument.defaultView &&
+    !computeAccessibleName(button, { computedStyleSupportsPseudoElements: true }).trim() &&
+    !isInaccessible(button)
+  )
+    throw new TypeError(
+      'An icon-only Button requires an accessible name. Supply aria-label or aria-labelledby.'
+    )
+}
+
 export function Button({
   render,
   motion = 'inherit',
@@ -115,9 +132,21 @@ export function Button({
   const press = usePressHost(ref, motion === 'off' || callerOwnsScale)
   const motionOff = motion === 'off' || press.off
   const spatial = (press.active || motionOff) && !callerOwnsScale
+  const host = useRef<HTMLButtonElement>(null)
+  const forwardedRef = press.active ? press.ref : ref
+  const nameRef = useComposedRefs(host, forwardedRef)
+  useLayoutEffect(() => {
+    if (iconOnly && host.current) requireIconButtonName(host.current)
+  })
   const buttonProps: ButtonRenderProps = {
     ...props,
-    ref: press.active ? press.ref : ref,
+    ref: iconOnly ? nameRef : forwardedRef,
+    onFocus: iconOnly
+      ? event => {
+          requireIconButtonName(event.currentTarget)
+          props.onFocus?.(event)
+        }
+      : props.onFocus,
     onPointerDown: event => {
       props.onPointerDown?.(event)
       if (!pending && !event.defaultPrevented) press.press(event.nativeEvent)

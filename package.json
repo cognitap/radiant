@@ -126,6 +126,7 @@
     "@a2ui/web_core": "0.15.0",
     "class-variance-authority": "0.7.1",
     "cn": "0.4.0",
+    "dom-accessibility-api": "0.7.1",
     "motion": "14.7.1"
   },
   "devDependencies": {

@@ -283,7 +283,10 @@ export function DialogContent({
       role={family === 'alert-dialog' ? 'alertdialog' : props.role}
       aria-modal={family === 'alert-dialog' ? true : props['aria-modal']}
       aria-describedby={joinIds(dialog.descriptionId, props['aria-describedby'])}
-      aria-labelledby={props['aria-label'] ? props['aria-labelledby'] : dialog.titleId}
+      aria-labelledby={
+        props['aria-labelledby']?.trim() ||
+        (props['aria-label']?.trim() ? undefined : dialog.titleId)
+      }
       className={cn(
         dialogVariants(),
         dialog.modal

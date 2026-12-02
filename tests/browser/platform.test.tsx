@@ -61,6 +61,90 @@ function ConsumerButton({ children, ...props }: ButtonRenderProps) {
 }
 const renderButton = (props: ButtonRenderProps) => <ConsumerButton {...props} />
 
+test('an icon-only Button rejects a decorative glyph as its only naming source', async () => {
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await expect(
+      mount(
+        <Button iconOnly>
+          <svg aria-hidden="true">
+            <title>Decorative glyph</title>
+          </svg>
+        </Button>
+      )
+    ).rejects.toThrow(/accessible name/)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
+test('icon-only Button names can come from the composed host, content, or a native label', async () => {
+  function NamedHost(props: ButtonRenderProps) {
+    return (
+      <button
+        {...props}
+        aria-label="Archive"
+      />
+    )
+  }
+  const glyph = <svg aria-hidden="true" />
+  const { node } = await mount(
+    <>
+      <Button
+        iconOnly
+        render={props => <NamedHost {...props} />}
+      >
+        {glyph}
+      </Button>
+      <Button iconOnly>
+        {glyph}
+        <span className="sr-only">Refresh</span>
+      </Button>
+      <label htmlFor="copy-note">Copy note</label>
+      <Button
+        id="copy-note"
+        iconOnly
+      >
+        {glyph}
+      </Button>
+      <Button
+        iconOnly
+        title="Back"
+      >
+        {glyph}
+      </Button>
+    </>
+  )
+  const names = ['Archive', 'Refresh', 'Copy note', 'Back']
+  for (const [index, button] of Array.from(node.querySelectorAll('button')).entries()) {
+    expect(button).toHaveAccessibleName(names[index])
+  }
+})
+
+test('DialogContent honors external label references ahead of its generated title and direct label', async () => {
+  const view = (title: boolean) => (
+    <>
+      <h2 id="external-dialog-label">Confirm export</h2>
+      <Dialog
+        defaultOpen
+        modal={false}
+      >
+        <DialogContent
+          aria-labelledby="external-dialog-label"
+          aria-label={title ? 'Other label' : undefined}
+        >
+          {title && <DialogTitle>Local title</DialogTitle>}
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+  const { node, root } = await mount(view(false))
+  const dialog = node.querySelector('dialog')!
+  expect(dialog).toHaveAccessibleName('Confirm export')
+  await act(async () => root.render(view(true)))
+  expect(dialog).toHaveAccessibleName('Confirm export')
+})
+
 for (const mode of ['light', 'dark'] as const) {
   test(`${mode}: native control sizes and disabled Field inheritance`, async () => {
     const { node } = await mount(

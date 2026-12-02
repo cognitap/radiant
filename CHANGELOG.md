@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Breaking:** A mounted, accessible `Button` with `iconOnly` and no name now throws. Change `<Button iconOnly><Glyph /></Button>` to `<Button iconOnly aria-label="Archive"><Glyph /></Button>`. `DialogContent` honors an explicit `aria-labelledby` over its generated title ID.
+
 ## 0.13.13
 
 - Enter now expands or collapses a Tree or TreeSelect branch, retries a failed load and selects a leaf. Space continues to select the active row.
