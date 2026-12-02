@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.13.8
+
+- An uncontrolled Carousel keeps its active slide when items reorder and selects the first remaining slide when the current one disappears.
+
 ## 0.13.7
 
 - A horizontal TabsList clips the block axis without scrolling it, so a trackpad never moves the row of tabs up or down.

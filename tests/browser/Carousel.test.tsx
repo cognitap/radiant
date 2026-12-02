@@ -296,3 +296,90 @@ test('the autoplay action names its next action and the hook exposes selection o
   const dots = host.querySelectorAll('[data-slot~="carousel-indicators"] button')
   expect([...dots].every(dot => dot.getAttribute('data-control-size') === 'small')).toBe(true)
 })
+
+test('uncontrolled selection follows the available slides without requesting a user edit', async () => {
+  const change = vi.fn()
+  const carousel = (slides: typeof items) => (
+    <Carousel
+      aria-label="Research"
+      items={slides}
+      onValueChange={change}
+      style={{ width: 320 }}
+    >
+      <CarouselViewport />
+      <CarouselNext>Next</CarouselNext>
+      <CarouselIndicators />
+    </Carousel>
+  )
+  const { host, render } = await mount(carousel([]))
+  await render(carousel(items))
+  await aligned(host, 'atlas')
+  await click(next(host))
+  await aligned(host, 'harbor')
+  await render(carousel([items[2]!, items[0]!, items[1]!]))
+  await aligned(host, 'harbor')
+  await render(carousel([items[2]!, items[0]!]))
+  await aligned(host, 'orchard')
+  await render(carousel([]))
+  expect(selected(host)).toBeUndefined()
+  expect(next(host)).toBeDisabled()
+  await render(carousel(items))
+  await aligned(host, 'atlas')
+  expect(change.mock.calls).toEqual([['harbor']])
+})
+
+test('explicit null selection survives a reorder for both ownership modes', async () => {
+  for (const owner of [{ value: null }, { defaultValue: null }]) {
+    const change = vi.fn()
+    const view = (slides: typeof items) => (
+      <Carousel
+        aria-label="Gallery"
+        items={slides}
+        onValueChange={change}
+        {...owner}
+      >
+        <CarouselViewport />
+      </Carousel>
+    )
+    const { host, render } = await mount(view(items))
+    expect(selected(host)).toBeUndefined()
+    await render(view([...items].reverse()))
+    await pause(250)
+    expect(change).not.toHaveBeenCalled()
+    expect(selected(host)).toBeUndefined()
+  }
+})
+
+test('a selection callback retained by a consumer uses the current collection', async () => {
+  const change = vi.fn()
+  const retained = createRef<((value: string) => void) | null>()
+  function Remember() {
+    const carousel = useCarousel()!
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          retained.current = carousel.setValue
+        }}
+      >
+        Remember
+      </button>
+    )
+  }
+  const view = (slides: typeof items) => (
+    <Carousel
+      aria-label="Gallery"
+      items={slides}
+      onValueChange={change}
+    >
+      <CarouselViewport />
+      <Remember />
+    </Carousel>
+  )
+  const { host, render } = await mount(view([]))
+  await click(host.querySelector('button')!)
+  await render(view(items))
+  await act(async () => retained.current!('orchard'))
+  expect(selected(host)).toBe('orchard')
+  expect(change.mock.calls).toEqual([['orchard']])
+})
