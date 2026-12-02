@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
+import { controlTimeouts } from './controlledTime.js'
 import {
   Dialog,
   DialogClose,
@@ -394,13 +395,15 @@ test('the profile flow hydrates, validates, protects pending work, saves and res
     await userEvent.clear(name)
     await userEvent.type(name, 'Grace Hopper')
   })
+  const advance = controlTimeouts()
   await act(async () => userEvent.click(submit))
   expect(submit.getAttribute('aria-busy')).toBe('true')
   expect(name.matches(':disabled')).toBe(true)
   expect(document.activeElement).toBe(submit)
   await act(async () => userEvent.keyboard('{Escape}'))
   expect(panel.open).toBe(true)
-  await until(() => !panel.open)
+  await advance(650)
+  expect(panel.open).toBe(false)
   expect(host.textContent).toContain('Saved locally: Grace Hopper · ada@example.com.')
   expect(document.activeElement).toBe(trigger)
   await act(async () => userEvent.click(trigger))

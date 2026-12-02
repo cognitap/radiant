@@ -55,6 +55,20 @@ const loaded = (host: ParentNode, total = '0:10') =>
   expect.poll(() => timeText(host)).toBe(`0:00 / ${total}`)
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
+// Playback can begin before the native clock advances. Keep the test deadline
+// as the bound and listen to the media clock that drives the actual player.
+function playbackPast(audio: HTMLAudioElement, seconds: number, signal: AbortSignal) {
+  return new Promise<void>(resolve => {
+    const check = () => {
+      if (audio.currentTime <= seconds) return
+      audio.removeEventListener('timeupdate', check)
+      resolve()
+    }
+    audio.addEventListener('timeupdate', check, { signal })
+    check()
+  })
+}
+
 /** Moves the native range value as a pointer drag does, firing input. */
 function dragTo(input: HTMLInputElement, value: number) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
@@ -64,7 +78,7 @@ function dragTo(input: HTMLInputElement, value: number) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-test('plays and pauses by click, switching the toggle name and state', async () => {
+test('plays and pauses by click, switching the toggle name and state', async ({ signal }) => {
   const onPlayingChange = vi.fn()
   const { host } = await mount(
     <AudioPlayer
@@ -83,7 +97,7 @@ test('plays and pauses by click, switching the toggle name and state', async () 
   await expect.element(page.getByRole('button', { name: 'Pause' })).toBeVisible()
   expect(stateOf(host)).toBe('playing')
   expect(onPlayingChange).toHaveBeenLastCalledWith(true)
-  await expect.poll(() => media(host).currentTime).toBeGreaterThan(0)
+  await playbackPast(media(host), 0, signal)
   await userEvent.click(page.getByRole('button', { name: 'Pause' }))
   await expect.element(page.getByRole('button', { name: 'Play' })).toBeVisible()
   expect(stateOf(host)).toBe('paused')
@@ -159,7 +173,9 @@ for (const dir of ['ltr', 'rtl'] as const) {
   })
 }
 
-test('a focused scrubber keeps its value while playing and steps from the playing time', async () => {
+test('a focused scrubber keeps its value while playing and steps from the playing time', async ({
+  signal
+}) => {
   const { host } = await mount(
     <AudioPlayer
       {...labels}
@@ -171,7 +187,7 @@ test('a focused scrubber keeps its value while playing and steps from the playin
   const scrubber = scrubberOf(host)
   await userEvent.click(toggleOf(host))
   scrubber.focus()
-  await expect.poll(() => media(host).currentTime, { timeout: 3000 }).toBeGreaterThan(0.6)
+  await playbackPast(media(host), 0.6, signal)
   await expect.poll(() => timeText(host)).not.toBe('0:00 / 0:10')
   expect(scrubber.valueAsNumber).toBe(0)
   expect(scrubber.getAttribute('aria-valuetext')).toBe('0 seconds')

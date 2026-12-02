@@ -59,6 +59,39 @@ test('release seeds signed velocity into Motion physics and re-grab freezes curr
     drag.destroy()
   }
 })
+test.each([
+  { releaseTime: 45, target: 160, velocity: 1500 },
+  { releaseTime: 150, target: 80, velocity: 0 }
+])('the pointer binding releases a 90px drag at $releaseTime ms toward $target', async expected => {
+  const { host } = await mount(<button>Drag</button>)
+  const handle = host.querySelector('button')!
+  const drag = createSpringDrag(0, { min: 0, max: 160, snapPoints: [0, 80, 160] })
+  const unbind = bindSpringDrag(handle, drag)
+  const release = vi.spyOn(drag, 'release')
+  const send = (type: string, clientX: number, timeStamp: number) => {
+    const event = new PointerEvent(type, {
+      bubbles: true,
+      isPrimary: true,
+      pointerId: 7,
+      button: 0,
+      clientX
+    })
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp })
+    handle.dispatchEvent(event)
+  }
+  try {
+    send('pointerdown', 0, 0)
+    send('pointermove', 60, 20)
+    send('pointermove', 90, 40)
+    send('pointerup', 90, expected.releaseTime)
+    expect(release).toHaveReturnedWith({ target: expected.target, velocity: expected.velocity })
+  } finally {
+    release.mockRestore()
+    unbind()
+    drag.destroy()
+  }
+})
+
 test('real pointer/touch drag, cancel, keyboard, transform ownership and cleanup', async () => {
   const { host } = await mount(
     <button
@@ -74,7 +107,8 @@ test('real pointer/touch drag, cancel, keyboard, transform ownership and cleanup
   const drag = createSpringDrag(0, { min: 0, max: 160, snapPoints: [0, 80, 160] })
   const unbind = bindSpringDrag(node, drag)
   try {
-    await commands.dragHandle('#drag-native', 100, false, false)
+    // Cross the last midpoint even if the driver pauses and release velocity expires.
+    await commands.dragHandle('#drag-native', 145, false, false)
     await until(() => Math.abs(drag.get() - 160) < 0.01)
     expect(clicks).toBe(0)
     expect(node.style.transform).toBe('rotate(3deg)')
@@ -85,7 +119,7 @@ test('real pointer/touch drag, cancel, keyboard, transform ownership and cleanup
     await until(() => drag.get() < 0.01)
     await commands.dragHandle('#drag-native', 70, true, true)
     await until(() => drag.get() < 0.01)
-    await commands.dragHandle('#drag-native', 90, false, true)
+    await commands.dragHandle('#drag-native', 145, false, true, 0, 120)
     await until(() => drag.get() > 159.99)
     await userEvent.click(node)
     await userEvent.keyboard('{ArrowLeft}')
