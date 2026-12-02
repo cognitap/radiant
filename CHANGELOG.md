@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.7
+
 - Carousel keeps its active slide when items reorder and selects the first remaining slide when the current one disappears.
 
 ## 0.13.6
