@@ -11,6 +11,14 @@ function needsProjection(element: Element): boolean {
   )
 }
 
+function hasGeneratedText(content: string): boolean {
+  if (!content || content === 'none' || content === 'normal') return false
+  // CSS images can declare a spoken replacement after a slash. Its empty
+  // string explicitly marks the image as decorative.
+  const text = content.match(/\/\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*$/)?.[1] ?? content
+  return Boolean(text.replace(/"\s*"|'\s*'/g, '').trim())
+}
+
 function hasNamingContent(node: Node, includeHidden: boolean): boolean {
   if (node.nodeType === 3) return Boolean(node.textContent?.trim())
   if (node.nodeType !== 1) return false
@@ -31,7 +39,7 @@ function hasNamingContent(node: Node, includeHidden: boolean): boolean {
   const view = element.ownerDocument.defaultView!
   for (const pseudo of ['::before', '::after']) {
     const content = view.getComputedStyle(element, pseudo).content
-    if (content && !['none', 'normal', '""', "''"].includes(content)) return true
+    if (hasGeneratedText(content)) return true
   }
 
   let children: ArrayLike<Node> = element.childNodes
@@ -47,7 +55,7 @@ function hasNamingContent(node: Node, includeHidden: boolean): boolean {
 export function checkIconButtonName(button: HTMLButtonElement): 'checked' | 'hidden' {
   if (!button.isConnected || !button.ownerDocument.defaultView) return 'checked'
   const references = button.getAttribute('aria-labelledby')
-  if (!references?.trim() && button.getAttribute('aria-label')?.trim()) return 'checked'
+  if (button.getAttribute('aria-label')?.trim()) return 'checked'
 
   for (
     let node: Element | null = button, child: Element | null = null;
@@ -71,6 +79,13 @@ export function checkIconButtonName(button: HTMLButtonElement): 'checked' | 'hid
   ) {
     if (
       sources.some(source => hasNamingContent(source, source !== button && isInaccessible(source)))
+    )
+      return 'checked'
+    if (
+      labels.length &&
+      [button, ...(button.labels ?? [])].some(source =>
+        hasNamingContent(source, source !== button && isInaccessible(source))
+      )
     )
       return 'checked'
   } else if (computeAccessibleName(button, nameOptions).trim()) return 'checked'

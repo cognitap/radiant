@@ -224,6 +224,46 @@ test('a shadow icon can supply generated text while a display-contents button st
   }
 })
 
+test('a direct label survives empty references, and blank generated alternatives remain decorative', async () => {
+  const view = await mount(
+    <>
+      <span id="empty-verb" />
+      <span id="empty-noun" />
+      <Button
+        iconOnly
+        aria-label="Archive"
+        aria-labelledby={'empty-verb\tempty-noun'}
+      >
+        <svg aria-hidden="true" />
+      </Button>
+    </>
+  )
+  expect(view.node.querySelector('button')?.getAttribute('aria-label')).toBe('Archive')
+  const name = 'radiant-test-generated-decoration'
+  if (!customElements.get(name))
+    customElements.define(
+      name,
+      class extends HTMLElement {
+        connectedCallback() {
+          const shadow = this.attachShadow({ mode: 'open' })
+          const sheet = new CSSStyleSheet()
+          sheet.replaceSync('span::before { content: ' + this.getAttribute('data-content') + '; }')
+          shadow.adoptedStyleSheets = [sheet]
+          shadow.append(this.ownerDocument.createElement('span'))
+        }
+      }
+    )
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    for (const content of ['" "', 'url("data:image/svg+xml,%3Csvg/%3E") / ""'])
+      await expect(
+        mount(<Button iconOnly>{createElement(name, { 'data-content': content })}</Button>)
+      ).rejects.toThrow(/accessible name/)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
 test.each(['inert', 'hidden', 'details', 'popover'])(
   'checks an unnamed button when its %s ancestor exposes it',
   async kind => {
