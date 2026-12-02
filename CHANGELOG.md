@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- A2UI surfaces isolate client-side adapter failures to the affected node and report its identity through onDiagnostic.
+
 ## 0.13.8
 
 - An uncontrolled Carousel keeps its active slide when items reorder and selects the first remaining slide when the current one disappears.

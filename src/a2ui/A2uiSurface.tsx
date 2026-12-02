@@ -59,6 +59,7 @@ import {
 } from './protocolErrors.js'
 import {
   a2uiWebCoreCatalogs,
+  type A2uiComponentAdapter,
   type A2uiFlow,
   type A2uiRegistry,
   type A2uiRenderOptions
@@ -270,14 +271,19 @@ class A2uiNodeErrorBoundary extends Component<
     return next.resetToken !== prev.failedToken ? { failed: false, failedToken: undefined } : null
   }
 
-  override componentDidCatch(error: Error, _info: ErrorInfo) {
+  override componentDidCatch(error: unknown, _info: ErrorInfo) {
     const { node, resetToken, onDiagnostic } = this.props
     onDiagnostic({
       kind: 'fallback',
       nodeId: node.componentId,
       component: node.type,
       prop: 'render',
-      received: error.message || 'Render error',
+      received:
+        error instanceof Error
+          ? error.message || 'Render error'
+          : typeof error === 'string'
+            ? error
+            : 'Render error',
       used: boundaryFallbackText(node, resetToken),
       reason: 'Component threw during render.'
     })
@@ -312,74 +318,20 @@ const LAYOUT_TYPES = new Set(['Column', 'Row', 'List'])
 // True while the surface's latest message was refused: pending nodes render nothing instead of a Skeleton.
 const A2uiRefusedContext = createContext(false)
 
-const A2uiNodeRenderer = memo(function A2uiNodeRenderer({
-  node,
-  registry,
-  inline,
-  flow,
-  onDiagnostic,
-  runtime
-}: A2uiNodeRendererProps): ReactNode {
+const A2uiNodeRenderer = memo(function A2uiNodeRenderer(
+  renderer: A2uiNodeRendererProps
+): ReactNode {
+  const { node, registry, inline, onDiagnostic, runtime } = renderer
   const refused = useContext(A2uiRefusedContext)
   const props = useSignalValue(node.props)
-  const resolved = Boolean(props) && node.state === 'resolved'
-  const entry = resolved ? getRegistryEntry(registry, node.type) : undefined
+  const entry =
+    props && node.state === 'resolved' ? getRegistryEntry(registry, node.type) : undefined
   const active = Boolean(entry)
-
-  let hasChildNodes = false
-  const adapted =
-    props && entry
-      ? entry.adapter(props, {
-          node,
-          inline,
-          flow,
-          reportDiagnostic: onDiagnostic,
-          renderNode(child: ComponentNode, options?: A2uiRenderOptions) {
-            if (!options?.inline) hasChildNodes = true
-            return (
-              <A2uiNodeRenderer
-                key={child.id}
-                node={child}
-                registry={registry}
-                inline={options?.inline ?? false}
-                flow={options?.flow}
-                onDiagnostic={onDiagnostic}
-                runtime={runtime}
-              />
-            )
-          }
-        })
-      : null
-  // Text whose text has not streamed yet stays empty but reserves its line.
-  const rendered =
-    runtime.pendingText.has(node.componentId) &&
-    isValidElement<{ className?: string }>(adapted) &&
-    adapted.type !== Fragment
-      ? cloneElement(adapted, {
-          className: cn(
-            adapted.props.className,
-            inline ? 'inline-block min-h-[1lh]' : 'block min-h-[1lh]'
-          )
-        })
-      : adapted
-
-  const isContainer = LAYOUT_TYPES.has(node.type) || hasChildNodes
   const [probing, setProbing] = useState(false)
-  const startRef = useRef<HTMLTemplateElement>(null)
-
   const setHostRef = useCallback(
     (element: HTMLElement | null) => runtime.setNodeHost(node.id, node.instanceId, element),
     [node.id, node.instanceId, runtime]
   )
-  const hostElement =
-    !inline && isValidElement<{ ref?: Ref<HTMLElement> }>(rendered) && rendered.type !== Fragment
-      ? rendered
-      : null
-  const composedRef = useComposedRefs(setHostRef, hostElement?.props.ref)
-
-  useLayoutEffect(() => {
-    if (active && !inline) runtime.setNodeContainer(node.id, isContainer)
-  }, [active, inline, isContainer, node.id, props, runtime])
 
   useLayoutEffect(() => {
     if (!active || inline) return
@@ -407,6 +359,85 @@ const A2uiNodeRenderer = memo(function A2uiNodeRenderer({
       onDiagnostic={onDiagnostic}
       onFallbackRef={inline ? undefined : setHostRef}
     >
+      <A2uiAdaptedNode
+        {...renderer}
+        props={props}
+        adapter={entry.adapter}
+        setHostRef={setHostRef}
+        probing={probing}
+        setProbing={setProbing}
+      />
+    </A2uiNodeErrorBoundary>
+  )
+})
+
+function A2uiAdaptedNode({
+  node,
+  registry,
+  inline,
+  flow,
+  onDiagnostic,
+  runtime,
+  props,
+  adapter,
+  setHostRef,
+  probing,
+  setProbing
+}: A2uiNodeRendererProps & {
+  readonly props: Readonly<Record<string, unknown>>
+  readonly adapter: A2uiComponentAdapter
+  readonly setHostRef: (element: HTMLElement | null) => void
+  readonly probing: boolean
+  readonly setProbing: (probing: boolean) => void
+}): ReactNode {
+  const startRef = useRef<HTMLTemplateElement>(null)
+  let hasChildNodes = false
+  const adapted = adapter(props, {
+    node,
+    inline,
+    flow,
+    reportDiagnostic: onDiagnostic,
+    renderNode(child: ComponentNode, options?: A2uiRenderOptions) {
+      if (!options?.inline) hasChildNodes = true
+      return (
+        <A2uiNodeRenderer
+          key={child.id}
+          node={child}
+          registry={registry}
+          inline={options?.inline ?? false}
+          flow={options?.flow}
+          onDiagnostic={onDiagnostic}
+          runtime={runtime}
+        />
+      )
+    }
+  })
+  // Text whose text has not streamed yet stays empty but reserves its line.
+  const rendered =
+    runtime.pendingText.has(node.componentId) &&
+    isValidElement<{ className?: string }>(adapted) &&
+    adapted.type !== Fragment
+      ? cloneElement(adapted, {
+          className: cn(
+            adapted.props.className,
+            inline ? 'inline-block min-h-[1lh]' : 'block min-h-[1lh]'
+          )
+        })
+      : adapted
+
+  const isContainer = LAYOUT_TYPES.has(node.type) || hasChildNodes
+  const hostElement =
+    !inline && isValidElement<{ ref?: Ref<HTMLElement> }>(rendered) && rendered.type !== Fragment
+      ? rendered
+      : null
+  const composedRef = useComposedRefs(setHostRef, hostElement?.props.ref)
+
+  useLayoutEffect(() => {
+    if (!inline) runtime.setNodeContainer(node.id, isContainer)
+  }, [inline, isContainer, node.id, props, runtime])
+
+  return (
+    <>
       {probing ? <template ref={startRef} /> : null}
       {hostElement ? cloneElement(hostElement, { ref: composedRef }) : rendered}
       {probing ? (
@@ -437,9 +468,9 @@ const A2uiNodeRenderer = memo(function A2uiNodeRenderer({
           }}
         />
       ) : null}
-    </A2uiNodeErrorBoundary>
+    </>
   )
-})
+}
 
 type SurfacePhase = 'awaiting' | 'live' | 'closed'
 // A live surface whose latest message was refused reads as `refused`, so it settles without a root.

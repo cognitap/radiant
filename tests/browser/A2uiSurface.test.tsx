@@ -237,121 +237,128 @@ test('coerces invalid props, missing required props, and mixed state without thr
   expect(summary.coercions).toBeGreaterThanOrEqual(5)
 })
 
-test('isolates a throwing node inside its error boundary, falls back to its text content, and keeps siblings mounted', async () => {
-  function ThrowingWidget(): never {
-    throw new Error('Simulated widget failure')
-  }
+test.each(['adapter', 'component'] as const)(
+  'isolates a throwing %s, falls back to node text and keeps siblings interactive',
+  async failure => {
+    function ThrowingWidget(): never {
+      throw new Error('Simulated widget failure')
+    }
 
-  const failingEntry = createA2uiRegistryEntry({
-    name: 'ExplodingNote',
-    accessibility: [],
-    component: ThrowingWidget,
-    description: 'Test component that throws during React render.',
-    schema: {
-      type: 'object',
-      properties: {
-        component: { const: 'ExplodingNote' },
-        text: { type: 'string' }
+    const failingEntry = createA2uiRegistryEntry({
+      name: 'ExplodingNote',
+      accessibility: [],
+      component: ThrowingWidget,
+      description: 'Test component that throws during React render.',
+      schema: {
+        type: 'object',
+        properties: {
+          component: { const: 'ExplodingNote' },
+          text: { type: 'string' }
+        },
+        required: ['component', 'text']
       },
-      required: ['component', 'text']
-    },
-    adapter: () => <ThrowingWidget />
-  })
-
-  const customRegistry = createA2uiRegistry({
-    catalogId: radiantA2uiRegistry.catalogId,
-    title: 'Test registry with failing entry',
-    description: 'Registry used to test per-node error boundaries.',
-    entries: [...Object.values(radiantA2uiRegistry.entries), failingEntry]
-  })
-
-  const diagnostics: CatalogDiagnostic[] = []
-  const onAction = vi.fn<(action: A2uiActionPayload) => void>()
-  const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-  try {
-    const { host } = await mount(
-      <A2uiSurface
-        surfaceId="isolated_failure"
-        registry={customRegistry}
-        onAction={onAction}
-        onDiagnostic={d => diagnostics.push(d)}
-        messages={[
-          {
-            version: A2UI_PROTOCOL_VERSION,
-            createSurface: {
-              surfaceId: 'isolated_failure',
-              catalogId: customRegistry.catalogId,
-              dataModel: { profile: { displayName: 'Ada Lovelace' } },
-              components: [
-                {
-                  id: 'root',
-                  component: 'Column',
-                  children: ['before_text', 'broken_node', 'name_field', 'save_button']
-                },
-                { id: 'before_text', component: 'Text', text: 'Sibling before failure' },
-                {
-                  id: 'broken_node',
-                  component: 'ExplodingNote',
-                  text: 'Recovered fallback content'
-                },
-                {
-                  id: 'name_field',
-                  component: 'TextField',
-                  label: 'Display name',
-                  value: { '@path': '/profile/displayName' }
-                },
-                {
-                  id: 'save_button',
-                  component: 'Button',
-                  child: 'save_label',
-                  action: {
-                    event: {
-                      name: 'save_profile',
-                      context: { displayName: { '@path': '/profile/displayName' } }
-                    }
-                  }
-                },
-                { id: 'save_label', component: 'Text', text: 'Save' }
-              ]
-            }
-          }
-        ]}
-      />
-    )
-
-    // Failing node fell back to its text content
-    const fallback = host.querySelector('[data-slot="a2ui-fallback"][data-node-id="broken_node"]')
-    expect(fallback).not.toBeNull()
-    expect(fallback!.textContent).toBe('Recovered fallback content')
-
-    // Siblings stayed mounted and interactive
-    expect(host.textContent).toContain('Sibling before failure')
-    const button = host.querySelector<HTMLButtonElement>('button[data-slot~="button"]')!
-    expect(button).not.toBeNull()
-    await act(async () => {
-      await userEvent.click(button)
+      adapter: () => {
+        if (failure === 'adapter') throw new Error('Simulated adapter failure')
+        return <ThrowingWidget />
+      }
     })
-    expect(onAction).toHaveBeenCalledTimes(1)
-    expect(onAction.mock.calls[0]![0].context).toEqual({ displayName: 'Ada Lovelace' })
 
-    // Diagnostic emitted for the fallback
-    expect(diagnostics).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'fallback',
-          nodeId: 'broken_node',
-          component: 'ExplodingNote',
-          prop: 'render',
-          received: 'Simulated widget failure',
-          used: 'Recovered fallback content'
-        })
-      ])
-    )
-  } finally {
-    consoleErrorSpy.mockRestore()
+    const customRegistry = createA2uiRegistry({
+      catalogId: radiantA2uiRegistry.catalogId,
+      title: 'Test registry with failing entry',
+      description: 'Registry used to test per-node error boundaries.',
+      entries: [...Object.values(radiantA2uiRegistry.entries), failingEntry]
+    })
+
+    const diagnostics: CatalogDiagnostic[] = []
+    const onAction = vi.fn<(action: A2uiActionPayload) => void>()
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    try {
+      const { host } = await mount(
+        <A2uiSurface
+          surfaceId="isolated_failure"
+          registry={customRegistry}
+          onAction={onAction}
+          onDiagnostic={d => diagnostics.push(d)}
+          messages={[
+            {
+              version: A2UI_PROTOCOL_VERSION,
+              createSurface: {
+                surfaceId: 'isolated_failure',
+                catalogId: customRegistry.catalogId,
+                dataModel: { profile: { displayName: 'Ada Lovelace' } },
+                components: [
+                  {
+                    id: 'root',
+                    component: 'Column',
+                    children: ['before_text', 'broken_node', 'name_field', 'save_button']
+                  },
+                  { id: 'before_text', component: 'Text', text: 'Sibling before failure' },
+                  {
+                    id: 'broken_node',
+                    component: 'ExplodingNote',
+                    text: 'Recovered fallback content'
+                  },
+                  {
+                    id: 'name_field',
+                    component: 'TextField',
+                    label: 'Display name',
+                    value: { '@path': '/profile/displayName' }
+                  },
+                  {
+                    id: 'save_button',
+                    component: 'Button',
+                    child: 'save_label',
+                    action: {
+                      event: {
+                        name: 'save_profile',
+                        context: { displayName: { '@path': '/profile/displayName' } }
+                      }
+                    }
+                  },
+                  { id: 'save_label', component: 'Text', text: 'Save' }
+                ]
+              }
+            }
+          ]}
+        />
+      )
+
+      // Failing node fell back to its text content
+      const fallback = host.querySelector('[data-slot="a2ui-fallback"][data-node-id="broken_node"]')
+      expect(fallback).not.toBeNull()
+      expect(fallback!.textContent).toBe('Recovered fallback content')
+
+      // Siblings stayed mounted and interactive
+      expect(host.textContent).toContain('Sibling before failure')
+      const button = host.querySelector<HTMLButtonElement>('button[data-slot~="button"]')!
+      expect(button).not.toBeNull()
+      await act(async () => {
+        await userEvent.click(button)
+      })
+      expect(onAction).toHaveBeenCalledTimes(1)
+      expect(onAction.mock.calls[0]![0].context).toEqual({ displayName: 'Ada Lovelace' })
+
+      // Diagnostic emitted for the fallback
+      expect(diagnostics).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'fallback',
+            nodeId: 'broken_node',
+            component: 'ExplodingNote',
+            prop: 'render',
+            received:
+              failure === 'adapter' ? 'Simulated adapter failure' : 'Simulated widget failure',
+            used: 'Recovered fallback content'
+          })
+        ])
+      )
+    } finally {
+      consoleErrorSpy.mockRestore()
+    }
   }
-})
+)
 
 test('Radiant React core still throws on mixed controlled and uncontrolled state directly', async () => {
   const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -427,102 +434,119 @@ test('A2uiSurface renders repeated template items and surfaces with component-le
   expect(host.textContent).toContain('Gamma')
 })
 
-test('recovers a failed node after updateComponents replaces its failing props', async () => {
-  const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-  function ToggleThrow({ shouldFail, text }: { shouldFail: boolean; text: string }) {
-    if (shouldFail) throw new Error('transient render crash')
-    return <span data-slot="recovered-node">{text}</span>
-  }
-
-  const registry = createA2uiRegistry({
-    catalogId: A2UI_BASIC_CATALOG_ID,
-    title: 'Recovery test catalog',
-    description: 'Registry with ToggleThrow for recovery testing.',
-    entries: [
-      ...Object.values(radiantA2uiRegistry.entries),
-      createA2uiRegistryEntry({
-        name: 'ToggleThrow',
-        accessibility: [],
-        component: ToggleThrow,
-        description: 'Throws when shouldFail is true.',
-        schema: {
-          type: 'object',
-          additionalProperties: false,
-          properties: {
-            component: { const: 'ToggleThrow' },
-            shouldFail: { type: 'boolean' },
-            text: { type: 'string' }
-          }
-        },
-        adapter: props => (
-          <ToggleThrow
-            shouldFail={Boolean(props.shouldFail)}
-            text={String(props.text ?? '')}
-          />
-        )
-      })
-    ]
-  })
-
-  const initialMessages: A2uiMessage[] = [
-    {
-      version: A2UI_PROTOCOL_VERSION,
-      createSurface: {
-        surfaceId: 's_recover',
-        catalogId: A2UI_BASIC_CATALOG_ID,
-        components: [
-          { id: 'root', component: 'Column', children: ['flaky', 'sibling_text'] },
-          { id: 'flaky', component: 'ToggleThrow', shouldFail: true, text: 'Initial fallback' },
-          { id: 'sibling_text', component: 'Text', text: 'Sibling stays rendered' }
-        ]
-      }
+test.each(['root', 'flaky'] as const)(
+  'recovers a failed %s after updateComponents replaces its failing props',
+  async nodeId => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    function ToggleThrow({ shouldFail, text }: { shouldFail: boolean; text: string }) {
+      if (shouldFail) throw new Error('transient render crash')
+      return <span data-slot="recovered-node">{text}</span>
     }
-  ]
 
-  try {
-    const view = await mount(
-      <A2uiSurface
-        surfaceId="s_recover"
-        messages={initialMessages}
-        registry={registry}
-      />
-    )
-    expect(view.host.querySelector('[data-slot="a2ui-fallback"]')?.textContent).toBe(
-      'Initial fallback'
-    )
-    expect(view.host.textContent).toContain('Sibling stays rendered')
-
-    await view.render(
-      <A2uiSurface
-        surfaceId="s_recover"
-        registry={registry}
-        messages={[
-          ...initialMessages,
-          {
-            version: A2UI_PROTOCOL_VERSION,
-            updateComponents: {
-              surfaceId: 's_recover',
-              components: [
-                {
-                  id: 'flaky',
-                  component: 'ToggleThrow',
-                  shouldFail: false,
-                  text: 'Recovered live content'
-                }
-              ]
+    const registry = createA2uiRegistry({
+      catalogId: A2UI_BASIC_CATALOG_ID,
+      title: 'Recovery test catalog',
+      description: 'Registry with ToggleThrow for recovery testing.',
+      entries: [
+        ...Object.values(radiantA2uiRegistry.entries),
+        createA2uiRegistryEntry({
+          name: 'ToggleThrow',
+          accessibility: [],
+          component: ToggleThrow,
+          description: 'Throws when shouldFail is true.',
+          schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              component: { const: 'ToggleThrow' },
+              shouldFail: { type: 'boolean' },
+              text: { type: 'string' }
             }
+          },
+          adapter: props => {
+            if (nodeId === 'root' && props.shouldFail) throw null
+            return (
+              <ToggleThrow
+                shouldFail={Boolean(props.shouldFail)}
+                text={String(props.text ?? '')}
+              />
+            )
           }
-        ]}
-      />
-    )
-    expect(view.host.querySelector('[data-slot="recovered-node"]')?.textContent).toBe(
-      'Recovered live content'
-    )
-    expect(view.host.querySelector('[data-slot="a2ui-fallback"]')).toBeNull()
-  } finally {
-    consoleErrorSpy.mockRestore()
+        })
+      ]
+    })
+
+    const initialMessages: A2uiMessage[] = [
+      {
+        version: A2UI_PROTOCOL_VERSION,
+        createSurface: {
+          surfaceId: 's_recover',
+          catalogId: A2UI_BASIC_CATALOG_ID,
+          components: [
+            ...(nodeId === 'flaky'
+              ? [
+                  { id: 'root', component: 'Column', children: ['flaky', 'sibling_text'] },
+                  { id: 'sibling_text', component: 'Text', text: 'Sibling stays rendered' }
+                ]
+              : []),
+            { id: nodeId, component: 'ToggleThrow', shouldFail: true, text: 'Initial fallback' }
+          ]
+        }
+      }
+    ]
+
+    const diagnostics: CatalogDiagnostic[] = []
+    try {
+      const view = await mount(
+        <A2uiSurface
+          surfaceId="s_recover"
+          messages={initialMessages}
+          onDiagnostic={diagnostic => diagnostics.push(diagnostic)}
+          registry={registry}
+        />
+      )
+      expect(view.host.querySelector('[data-slot="a2ui-fallback"]')?.textContent).toBe(
+        'Initial fallback'
+      )
+      if (nodeId === 'flaky') expect(view.host.textContent).toContain('Sibling stays rendered')
+      expect(
+        diagnostics
+          .filter(diagnostic => diagnostic.kind === 'fallback')
+          .map(diagnostic => diagnostic.nodeId)
+      ).toEqual([nodeId])
+
+      await view.render(
+        <A2uiSurface
+          surfaceId="s_recover"
+          registry={registry}
+          messages={[
+            ...initialMessages,
+            {
+              version: A2UI_PROTOCOL_VERSION,
+              updateComponents: {
+                surfaceId: 's_recover',
+                components: [
+                  {
+                    id: nodeId,
+                    component: 'ToggleThrow',
+                    shouldFail: false,
+                    text: 'Recovered live content'
+                  }
+                ]
+              }
+            }
+          ]}
+        />
+      )
+      expect(view.host.querySelector('[data-slot="recovered-node"]')?.textContent).toBe(
+        'Recovered live content'
+      )
+      expect(view.host.querySelector('[data-slot="a2ui-fallback"]')).toBeNull()
+    } finally {
+      consoleErrorSpy.mockRestore()
+    }
   }
-})
+)
 
 test('interactive entries update client-local state without host calls and named actions deliver a state snapshot', async () => {
   const onAction = vi.fn<(event: A2uiActionPayload) => void>()
