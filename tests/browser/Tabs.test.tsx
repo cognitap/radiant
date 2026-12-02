@@ -23,9 +23,9 @@ import '../../.storybook/styles.css'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const mounted: { host: HTMLDivElement; root: Root }[] = []
-async function mount(tree: ReactNode, hydrate = false) {
+async function mount(tree: ReactNode, hydrate = false, parent = document.body) {
   const host = document.createElement('div')
-  document.body.append(host)
+  parent.append(host)
   if (hydrate) host.innerHTML = renderToString(tree)
   const errors: unknown[] = []
   let root!: Root
@@ -1022,10 +1022,12 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
 function Painted({
   shape,
   dir,
+  radius = '32px',
   months = overflowMonths
 }: {
   shape: string
   dir?: 'ltr' | 'rtl'
+  radius?: string
   months?: string[]
 }) {
   return (
@@ -1042,7 +1044,7 @@ function Painted({
           style={{
             maxWidth: 352,
             '--rad-tabs-corner-shape': shape,
-            '--rad-tabs-list-radius': '32px',
+            '--rad-tabs-list-radius': radius,
             '--rad-tabs-list-padding': '0px',
             '--rad-tabs-list-gap': '0px',
             '--rad-control-track-border-width': '0px',
@@ -1149,6 +1151,26 @@ for (const dir of ['ltr', 'rtl'] as const) {
   }
 }
 
+for (const dir of ['ltr', 'rtl'] as const) {
+  test(`${dir}: an oversized radius is reduced to fit the track`, async () => {
+    const { host } = await mount(
+      <Painted
+        shape="superellipse(1.5)"
+        dir={dir}
+        radius="100px"
+      />
+    )
+    const { list } = parts(host)
+    await expect.poll(() => overflow(list)).toMatchObject({ start: false, end: true })
+    const box = list.parentElement!.getBoundingClientRect()
+    const x = dir === 'ltr' ? [box.right - 100, box.right + 12] : [box.left - 12, box.left + 100]
+    expect(await compareWithTrack(host, { x, y: [box.top - 12, box.bottom + 12] })).toEqual({
+      showing: 0,
+      differing: 0
+    })
+  })
+}
+
 test('a change to the inherited track shape updates the clipped start without another gesture', async () => {
   const { host } = await mount(<Painted shape="var(--example-shape, round)" />)
   const { list } = parts(host)
@@ -1164,6 +1186,26 @@ test('a change to the inherited track shape updates the clipped start without an
       y: [box.top - 12, box.bottom + 12]
     })
   ).toEqual({ showing: 0, differing: 0 })
+})
+
+test('a shadow host can change the shape inherited by its scrolling list', async () => {
+  const owner = document.createElement('div')
+  const container = document.createElement('div')
+  owner.attachShadow({ mode: 'open' }).append(container)
+  document.body.append(owner)
+  try {
+    // The test document's utility stylesheet does not cross the shadow boundary.
+    const hostStyles = document.querySelectorAll('style, link[rel="stylesheet"]')
+    for (const style of hostStyles) owner.shadowRoot!.prepend(style.cloneNode(true))
+    const { host } = await mount(<Painted shape="var(--example-shape, round)" />, false, container)
+    const { list } = parts(host)
+    await expect.poll(() => getComputedStyle(list).clipPath).toMatch(/^polygon\(/)
+    const before = getComputedStyle(list).clipPath
+    owner.style.setProperty('--example-shape', 'bevel')
+    await expect.poll(() => getComputedStyle(list).clipPath).not.toBe(before)
+  } finally {
+    owner.remove()
+  }
 })
 
 test('an image policy limited to same-origin URLs permits the scrolling clip', async () => {

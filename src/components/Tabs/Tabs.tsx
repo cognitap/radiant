@@ -57,7 +57,7 @@ const listClass = [
 // Use the browser's own track clipping before hydration. Once measured, the polygon leaves the
 // block-axis paint room open and clips only the inline sides that have scrolled out of view.
 const overflowMaskClass = [
-  '[--_rad-tabs-mask-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-control-track-border-width,0px)))]',
+  '[--_rad-tabs-mask-radius:max(0px,calc(min(var(--_rad-tabs-list-radius),var(--_rad-tabs-radius-cap))-var(--rad-control-track-border-width,0px)))]',
   '[--_rad-tabs-mask-start:0px] [--_rad-tabs-mask-end:0px] [--_rad-tabs-mask-start-radius:0px] [--_rad-tabs-mask-end-radius:0px]',
   'data-overflow-start:[--_rad-tabs-mask-start:var(--_rad-tabs-list-room)] data-overflow-start:[--_rad-tabs-mask-start-radius:var(--_rad-tabs-mask-radius)] data-overflow-end:[--_rad-tabs-mask-end:var(--_rad-tabs-list-room)] data-overflow-end:[--_rad-tabs-mask-end-radius:var(--_rad-tabs-mask-radius)]',
   '[--_rad-tabs-mask-left:var(--_rad-tabs-mask-start)] [--_rad-tabs-mask-left-radius:var(--_rad-tabs-mask-start-radius)] [--_rad-tabs-mask-right:var(--_rad-tabs-mask-end)] [--_rad-tabs-mask-right-radius:var(--_rad-tabs-mask-end-radius)]',

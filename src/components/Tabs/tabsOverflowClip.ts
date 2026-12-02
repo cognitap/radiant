@@ -1,3 +1,5 @@
+import { composedParent } from '../../internal/composedParent.js'
+
 // The scrolling box extends beyond its track to leave paint room for focus rings and motion.
 // Cut only an overflowing inline edge. Keep the strips above and below the track in the clip.
 const room = 'var(--_rad-tabs-list-room)'
@@ -34,6 +36,17 @@ export function observeOverflowClip(list: HTMLElement) {
   const track = list.parentElement
   const view = list.ownerDocument.defaultView
   if (!track || !view) return () => {}
+  // CSS scales overlapping, equal border radii down to half the track's shorter side.
+  const capRadius = (width: number, height: number) =>
+    list.style.setProperty('--_rad-tabs-radius-cap', `${Math.min(width, height) / 2}px`)
+  capRadius(track.offsetWidth, track.offsetHeight)
+  const size = view.ResizeObserver
+    ? new view.ResizeObserver(([entry]) => {
+        const box = entry?.borderBoxSize[0]
+        if (box) capRadius(box.inlineSize, box.blockSize)
+      })
+    : undefined
+  size?.observe(track, { box: 'border-box' })
   let previous: string | undefined
   const sync = () => {
     if (!list.hasAttribute('data-overflowing')) return
@@ -59,7 +72,7 @@ export function observeOverflowClip(list: HTMLElement) {
   // Watch only the owners of the inherited theme and the overflow state, never their subtrees.
   const changes = new view.MutationObserver(sync)
   changes.observe(list, { attributeFilter: ['data-overflowing'] })
-  for (let ancestor: HTMLElement | null = track; ancestor; ancestor = ancestor.parentElement)
+  for (let ancestor: Element | null = track; ancestor; ancestor = composedParent(ancestor))
     changes.observe(ancestor, { attributes: true })
   const scheme = view.matchMedia('(prefers-color-scheme: dark)')
   scheme.addEventListener('change', sync)
@@ -68,6 +81,7 @@ export function observeOverflowClip(list: HTMLElement) {
   sync()
   return () => {
     changes.disconnect()
+    size?.disconnect()
     scheme.removeEventListener('change', sync)
     view.removeEventListener('resize', sync)
     track.removeEventListener('pointerenter', sync)
