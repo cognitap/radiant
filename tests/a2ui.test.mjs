@@ -31,6 +31,12 @@ test('early zoned DateTimeInput values round-trip in a zone with historical sub-
     const earliest = '0000-01-01T00:15:45Z'
     const shown = toNativeDateTime(earliest, 'time')
     assert.equal(fromNativeDateTime(shown, 'time', earliest), earliest)
+    if (process.env.TZ === 'America/New_York') {
+      const edited = fromNativeDateTime('18:19', 'time', earliest)
+      assert.equal(edited, '-000001-12-31T23:15:45Z')
+      assert.equal(toNativeDateTime(edited, 'time'), '18:19')
+      assert.equal(fromNativeDateTime(shown, 'time', edited), earliest)
+    }
   `
   for (const TZ of ['Europe/Budapest', 'America/New_York'])
     execFileSync(process.execPath, ['--input-type=module', '-e', script], {
