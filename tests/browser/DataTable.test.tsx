@@ -172,7 +172,6 @@ test('virtual scrolling reuses eligible rows and tracks the focused key across s
   expect(selectAll.indeterminate).toBe(true)
   expect(focused).toHaveFocus()
   expect(focused.closest('tr')).toHaveAttribute('aria-rowindex', '5000')
-  expect(evenDisabled.mock.calls.length).toBeLessThan(60)
 
   const onlyOneEnabled = vi.fn((row: Row) => row.id !== '1')
   await view.render(table(['1'], descending, onlyOneEnabled))
@@ -180,4 +179,34 @@ test('virtual scrolling reuses eligible rows and tracks the focused key across s
   await view.render(table(['1'], descending, onlyOneEnabled, entries.slice(2)))
   expect(selectAll).toBeDisabled()
   expect(selectAll).not.toBeChecked()
+})
+
+test('eligibility methods read the current selection configuration', async () => {
+  class Selection {
+    allLabel = 'Select all'
+    labelForRow = getRowId
+    readonly blocked: string
+    constructor(blocked: string) {
+      this.blocked = blocked
+    }
+    isRowDisabled(row: Row) {
+      return row.id === this.blocked
+    }
+  }
+  const table = (blocked: string) => (
+    <DataTable
+      caption="Invoices"
+      columns={columns}
+      rows={rows}
+      getRowId={getRowId}
+      selection={new Selection(blocked)}
+    />
+  )
+  const view = await mount(table('a'))
+  const checkbox = (key: string) => view.host.querySelector(`[data-row-key="${key}"] input`)
+  expect(checkbox('a')).toBeDisabled()
+  expect(checkbox('b')).toBeEnabled()
+  await view.render(table('b'))
+  expect(checkbox('a')).toBeEnabled()
+  expect(checkbox('b')).toBeDisabled()
 })

@@ -149,17 +149,15 @@ export function DataTable<Row>({
   }, [isVirtual, ordered])
 
   const selected = useMemo(() => new Set(picking.value), [picking.value])
-  const selectable = !!selection
-  const isRowDisabled = selection?.isRowDisabled
   const enabled = useMemo(() => {
     const keys = new Set<string>()
-    if (selectable) {
+    if (selection) {
       for (const { key, row } of indexed) {
-        if (!isRowDisabled?.(row)) keys.add(key)
+        if (!selection.isRowDisabled?.(row)) keys.add(key)
       }
     }
     return keys
-  }, [indexed, selectable, isRowDisabled])
+  }, [indexed, selection])
   const pickedCount = useMemo(() => {
     let count = 0
     for (const key of selected) if (enabled.has(key)) count++
