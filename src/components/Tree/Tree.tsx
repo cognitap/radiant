@@ -348,7 +348,7 @@ export function TreeRoot(
   function toggle(node: TreeNode) {
     if (node.branch) {
       expansion.request(values =>
-        openItems.has(node.value)
+        values.includes(node.value)
           ? values.filter(value => value !== node.value)
           : [...values, node.value]
       )

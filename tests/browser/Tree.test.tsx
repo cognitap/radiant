@@ -92,6 +92,27 @@ test('Enter expands and collapses branches while Space selects the active row', 
   expect(change).toHaveBeenLastCalledWith([])
 })
 
+test('two Enter presses before a render toggle the branch twice', async () => {
+  const change = vi.fn()
+  const { host } = await mount(
+    <Tree
+      aria-label="Files"
+      items={records}
+      onExpandedChange={change}
+    />
+  )
+  const { tree, item, focus } = widget(host)
+  await focus()
+  await act(async () => {
+    for (let press = 0; press < 2; press++)
+      tree.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      )
+  })
+  expect(change.mock.calls).toEqual([[['reports']], [[]]])
+  expect(item('reports')).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('multiple checkbox selection cascades to enabled loaded leaves and derives mixed state', async () => {
   const changes = vi.fn()
   const { host } = await mount(
