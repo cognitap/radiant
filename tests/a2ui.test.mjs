@@ -17,6 +17,34 @@ import { malformedProfileFixtureMessages } from '../dist/library/a2ui/fixtures.j
 
 const generatedCatalogPath = fileURLToPath(new URL('../src/a2ui/catalog.json', import.meta.url))
 
+test('early zoned DateTimeInput values round-trip in a zone with historical sub-minute offsets', () => {
+  const script = `
+    import assert from 'node:assert/strict'
+    import { fromNativeDateTime, toNativeDateTime } from './dist/library/a2ui/dateTimeValue.js'
+    for (const value of ['0004-02-29T12:30:45Z', '0095-03-14T09:30:15Z', '0100-01-01T00:15:15+02:00']) {
+      const expected = new Date(value).toISOString().replace('.000Z', 'Z')
+      for (const type of ['date', 'time', 'datetime-local']) {
+        const shown = toNativeDateTime(value, type)
+        assert.equal(fromNativeDateTime(shown, type, value), expected)
+      }
+    }
+    const earliest = '0000-01-01T00:15:45Z'
+    const shown = toNativeDateTime(earliest, 'time')
+    assert.equal(fromNativeDateTime(shown, 'time', earliest), earliest)
+    if (process.env.TZ === 'America/New_York') {
+      const edited = fromNativeDateTime('18:19', 'time', earliest)
+      assert.equal(edited, '-000001-12-31T23:15:45Z')
+      assert.equal(toNativeDateTime(edited, 'time'), '18:19')
+      assert.equal(fromNativeDateTime(shown, 'time', edited), earliest)
+    }
+  `
+  for (const TZ of ['Europe/Budapest', 'America/New_York'])
+    execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: fileURLToPath(new URL('../', import.meta.url)),
+      env: { ...process.env, TZ }
+    })
+})
+
 test('generated A2UI catalog JSON matches radiantA2uiRegistry and loads into @a2ui/web_core', () => {
   const onDisk = JSON.parse(readFileSync(generatedCatalogPath, 'utf8'))
   const fromRegistry = radiantA2uiRegistry.toCatalogJson()
