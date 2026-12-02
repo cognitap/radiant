@@ -23,7 +23,8 @@ import type { ControlSize, Orientation } from '../../presentation.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { focusRingClass } from '../shared/focusStyles.js'
-import { nearestTab, positionTabIndicator } from './tabsIndicator.js'
+import { nearestSegment } from '../shared/dragSelection.js'
+import { positionTabIndicator } from './tabsIndicator.js'
 
 const rootClass =
   'grid min-w-0 gap-[var(--rad-tabs-gap,var(--rad-spacing-group-gap,0.75rem))] data-[orientation=vertical]:grid-cols-[max-content_minmax(0,1fr)] data-[orientation=vertical]:items-start'
@@ -566,7 +567,7 @@ export function TabsList({
             if (!active.tab.hasAttribute('data-selected') || !candidates.includes(active.tab))
               return
             const delta = horizontal ? event.clientX - active.x : event.clientY - active.y
-            const target = nearestTab(candidates, active.tab, delta, horizontal)
+            const target = nearestSegment(candidates, active.tab, delta, horizontal)
             if (target !== active.tab && target.dataset.value !== undefined) {
               dragFocusTargets.add(target)
               try {

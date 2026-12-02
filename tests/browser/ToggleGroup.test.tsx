@@ -1,4 +1,4 @@
-import { act, createRef, StrictMode, useRef, type ReactNode } from 'react'
+import { act, createRef, StrictMode, useRef, useState, type ReactNode } from 'react'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -7,6 +7,7 @@ import { Button, ToggleGroup, ToggleGroupItem, ThemeScope, defineTheme } from '.
 import { MotionProvider } from '../../src/motion/react.js'
 import { CompositeFocusContext, useRovingFocus } from '../../src/react/useRovingFocus.js'
 import type {} from './mediaCommands.js'
+import type {} from './touchCommands.js'
 import '../../.storybook/styles.css'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = [],
@@ -520,4 +521,198 @@ test('indicator springs use the follow profile, react to reduced motion and them
   await frame()
   expect(aligns(first.host)).toBe(true)
   expect((mark(first.host).firstElementChild as HTMLElement).style.transform).toBe('rotate(1deg)')
+})
+
+function DragFixture({
+  id,
+  orientation,
+  dir,
+  dragToSelect = true,
+  onValueChange
+}: {
+  id: string
+  orientation?: 'horizontal' | 'vertical'
+  dir?: 'ltr' | 'rtl'
+  dragToSelect?: boolean
+  onValueChange?: (value: string | null) => void
+}) {
+  const [value, setValue] = useState<string | null>('a')
+  return (
+    <div id={id}>
+      <ToggleGroup
+        aria-label="Plan"
+        variant="segmented"
+        dragToSelect={dragToSelect}
+        orientation={orientation}
+        dir={dir}
+        value={value}
+        onValueChange={next => {
+          onValueChange?.(next)
+          setValue(next)
+        }}
+      >
+        <ToggleGroupItem value="a">A</ToggleGroupItem>
+        <ToggleGroupItem
+          value="b"
+          disabled
+        >
+          Bravo
+        </ToggleGroupItem>
+        <ToggleGroupItem value="c">Charlie and more</ToggleGroupItem>
+        <ToggleGroupItem value="d">Delta</ToggleGroupItem>
+      </ToggleGroup>
+    </div>
+  )
+}
+function dragDistance(source: Element, target: Element, vertical = false) {
+  const from = source.getBoundingClientRect(),
+    to = target.getBoundingClientRect()
+  return vertical
+    ? to.top + to.height / 2 - from.top - from.height / 2
+    : to.left + to.width / 2 - from.left - from.width / 2
+}
+
+test('dragging the selected segment springs the indicator across enabled segments and selects on release', async () => {
+  const onValueChange = vi.fn()
+  const { host } = await mount(
+    <MotionProvider>
+      <DragFixture
+        id="drag-segment"
+        onValueChange={onValueChange}
+      />
+    </MotionProvider>
+  )
+  const root = group(host),
+    [source, , target] = choices(host),
+    indicator = mark(host)
+  await until(() => aligns(host))
+  const start = indicator.getBoundingClientRect(),
+    targetWidth = target!.getBoundingClientRect().width,
+    delta = dragDistance(source!, target!)
+  let travel = 0,
+    width = start.width,
+    pressedWhileDragging: string | null = null
+  const frames = new MutationObserver(() => {
+    if (!root.hasAttribute('data-dragging')) return
+    const rect = indicator.getBoundingClientRect()
+    travel = Math.max(travel, rect.left - start.left)
+    width = Math.max(width, rect.width)
+    pressedWhileDragging =
+      root.querySelector('[aria-pressed=true]')?.getAttribute('data-value') ?? null
+  })
+  frames.observe(indicator, { attributeFilter: ['style'] })
+  try {
+    await act(async () =>
+      commands.dragHandle('#drag-segment [data-value=a]', delta, false, false, 0, 350)
+    )
+  } finally {
+    frames.disconnect()
+  }
+  expect(travel).toBeGreaterThan(delta / 2)
+  expect(width).toBeGreaterThan((start.width + targetWidth) / 2)
+  expect(pressedWhileDragging).toBe('a')
+  expect(target).toHaveAttribute('aria-pressed', 'true')
+  expect(target).toHaveFocus()
+  expect(root).not.toHaveAttribute('data-dragging')
+  expect(onValueChange).toHaveBeenCalledExactlyOnceWith('c')
+  await until(() => aligns(host))
+})
+
+test('drag selection skips disabled segments, restores the indicator on cancel and leaves plain clicks alone', async () => {
+  const onValueChange = vi.fn()
+  const { host, root } = await mount(
+    <DragFixture
+      id="drag-cancel"
+      onValueChange={onValueChange}
+    />
+  )
+  const [a, b, c, d] = choices(host),
+    selector = '#drag-cancel [data-value=a]'
+  await until(() => aligns(host))
+  await act(async () => commands.dragHandle(selector, dragDistance(a!, d!), true, false))
+  expect(a).toHaveAttribute('aria-pressed', 'true')
+  expect(group(host)).not.toHaveAttribute('data-dragging')
+  await until(() => aligns(host))
+  expect(onValueChange).not.toHaveBeenCalled()
+  // Releasing over the disabled segment chooses the nearest enabled one instead.
+  await act(async () => commands.dragHandle(selector, dragDistance(a!, b!) + 1, false, false))
+  expect(b).toHaveAttribute('aria-pressed', 'false')
+  expect(onValueChange).not.toHaveBeenCalledWith('b')
+  onValueChange.mockClear()
+  const pressed = () => group(host).querySelector('[aria-pressed=true]')!
+  await act(async () => userEvent.click(d!))
+  expect(d).toHaveAttribute('aria-pressed', 'true')
+  expect(onValueChange).toHaveBeenCalledExactlyOnceWith('d')
+  await act(async () => userEvent.click(d!))
+  expect(group(host).querySelector('[aria-pressed=true]')).toBeNull()
+  await act(async () => userEvent.click(c!))
+  expect(pressed()).toBe(c)
+  await act(async () =>
+    root.render(
+      strict(
+        <DragFixture
+          id="drag-cancel"
+          dragToSelect={false}
+        />
+      )
+    )
+  )
+  await act(async () =>
+    commands.dragHandle('#drag-cancel [data-value=c]', dragDistance(c!, d!), false, false)
+  )
+  expect(pressed()).toBe(c)
+})
+
+for (const orientation of ['horizontal', 'vertical'] as const) {
+  test(`touch drags select segments in a ${orientation} RTL group with reduced motion`, async () => {
+    await commands.emulatePreferences({ reducedMotion: 'reduce' })
+    const { host } = await mount(
+      <MotionProvider>
+        <DragFixture
+          id="drag-touch"
+          orientation={orientation}
+          dir="rtl"
+        />
+      </MotionProvider>
+    )
+    const vertical = orientation === 'vertical',
+      [a, , c] = choices(host),
+      delta = dragDistance(a!, c!, vertical)
+    await until(() => aligns(host))
+    await act(async () =>
+      commands.dragHandle(
+        '#drag-touch [data-value=a]',
+        vertical ? 0 : delta,
+        false,
+        true,
+        vertical ? delta : 0
+      )
+    )
+    expect(c).toHaveAttribute('aria-pressed', 'true')
+    await until(() => aligns(host))
+  })
+}
+
+test('drag selection requires a segmented single-selection group', () => {
+  expect(() =>
+    renderToString(
+      <ToggleGroup
+        aria-label="Plan"
+        dragToSelect
+      >
+        <ToggleGroupItem value="a">A</ToggleGroupItem>
+      </ToggleGroup>
+    )
+  ).toThrow('Drag selection requires a segmented single-selection ToggleGroup.')
+  const multiple = { type: 'multiple', dragToSelect: true } as unknown as { type: 'multiple' }
+  expect(() =>
+    renderToString(
+      <ToggleGroup
+        aria-label="Formatting"
+        {...multiple}
+      >
+        <ToggleGroupItem value="a">A</ToggleGroupItem>
+      </ToggleGroup>
+    )
+  ).toThrow('Drag selection requires a segmented single-selection ToggleGroup.')
 })
