@@ -1171,6 +1171,26 @@ for (const dir of ['ltr', 'rtl'] as const) {
   })
 }
 
+for (const radius of ['50%', 'calc(30% + 2px)']) {
+  test(`a rectangular track resolves ${radius} separately on each axis`, async () => {
+    const { host } = await mount(
+      <Painted
+        shape="superellipse(1.5)"
+        radius={radius}
+      />
+    )
+    const { list } = parts(host)
+    await expect.poll(() => overflow(list)).toMatchObject({ start: false, end: true })
+    const box = list.parentElement!.getBoundingClientRect()
+    expect(
+      await compareWithTrack(host, {
+        x: [box.right - box.width / 2, box.right + 12],
+        y: [box.top - 12, box.bottom + 12]
+      })
+    ).toEqual({ showing: 0, differing: 0 })
+  })
+}
+
 test('a change to the inherited track shape updates the clipped start without another gesture', async () => {
   const { host } = await mount(<Painted shape="var(--example-shape, round)" />)
   const { list } = parts(host)

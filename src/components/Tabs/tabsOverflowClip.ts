@@ -3,19 +3,36 @@ import { composedParent } from '../../internal/composedParent.js'
 // The scrolling box extends beyond its track to leave paint room for focus rings and motion.
 // Cut only an overflowing inline edge. Keep the strips above and below the track in the clip.
 const room = 'var(--_rad-tabs-list-room)'
-const left = 'var(--_rad-tabs-mask-left)'
-const right = 'calc(100% - var(--_rad-tabs-mask-right))'
+const left = `calc(var(--_rad-tabs-cut-left) * ${room})`
+const right = `calc(100% - var(--_rad-tabs-cut-right) * ${room})`
 const bottom = `calc(100% - ${room})`
 
-function cornerPoints(shape: string, rightSide: boolean, bottomSide: boolean) {
+type Radius = readonly [x: number, y: number]
+
+function usedRadius(doc: Document, css: string, width: number, height: number): Radius {
+  if (/^[\d.]+px$/.test(css)) return [parseFloat(css), parseFloat(css)]
+  if (/^[\d.]+%$/.test(css))
+    return [(width * parseFloat(css)) / 100, (height * parseFloat(css)) / 100]
+  // transform-origin resolves the same pair of length-percentages to pixels, including calc/min.
+  const probe = doc.createElement('span')
+  probe.style.cssText = `all:initial;position:fixed;visibility:hidden;pointer-events:none;contain:strict;width:${width}px;height:${height}px`
+  probe.style.transformOrigin = `${css} ${css}`
+  if (!probe.style.transformOrigin) probe.style.transformOrigin = css
+  doc.documentElement.append(probe)
+  const [x, y] = doc.defaultView!.getComputedStyle(probe).transformOrigin.split(' ').map(parseFloat)
+  probe.remove()
+  return [x!, y!]
+}
+
+function cornerPoints(shape: string, [rx, ry]: Radius, rightSide: boolean, bottomSide: boolean) {
   // Browsers without corner-shape paint round borders.
   const value = /^superellipse\((.+)\)$/.exec(shape)?.[1]?.toLowerCase()
   const k = value === 'infinity' ? Infinity : value === '-infinity' ? -Infinity : Number(value ?? 1)
-  const radius = `var(--_rad-tabs-mask-${rightSide ? 'right' : 'left'}-radius)`
+  const cut = `var(--_rad-tabs-cut-${rightSide ? 'right' : 'left'})`
   const x = rightSide ? right : left
   const y = bottomSide ? bottom : room
   const point = (u: number, v: number) =>
-    `calc(${x} ${rightSide ? '-' : '+'} ${+u.toFixed(5)} * ${radius}) calc(${y} ${bottomSide ? '-' : '+'} ${+v.toFixed(5)} * ${radius})`
+    `calc(${x} ${rightSide ? '-' : '+'} ${+(u * rx).toFixed(3)}px * ${cut}) calc(${y} ${bottomSide ? '-' : '+'} ${+(v * ry).toFixed(3)}px * ${cut})`
   // Ordered from the side towards the block edge. The endpoints must be exact for square corners.
   const points = [point(0, 1)]
   if (!Number.isFinite(k)) points.push(point(k < 0 ? 1 : 0, k < 0 ? 1 : 0))
@@ -36,39 +53,63 @@ export function observeOverflowClip(list: HTMLElement) {
   const track = list.parentElement
   const view = list.ownerDocument.defaultView
   if (!track || !view) return () => {}
-  // CSS scales overlapping, equal border radii down to half the track's shorter side.
-  const capRadius = (width: number, height: number) =>
-    list.style.setProperty('--_rad-tabs-radius-cap', `${Math.min(width, height) / 2}px`)
-  capRadius(track.offsetWidth, track.offsetHeight)
-  const size = view.ResizeObserver
-    ? new view.ResizeObserver(([entry]) => {
-        const box = entry?.borderBoxSize[0]
-        if (box) capRadius(box.inlineSize, box.blockSize)
-      })
-    : undefined
-  size?.observe(track, { box: 'border-box' })
+  let width = track.offsetWidth
+  let height = track.offsetHeight
   let previous: string | undefined
   const sync = () => {
     if (!list.hasAttribute('data-overflowing')) return
     const style = view.getComputedStyle(track)
-    const shapes = ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map(corner =>
-      style.getPropertyValue(`corner-${corner}-shape`).trim()
-    )
-    const key = shapes.join()
+    const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left']
+    const shapes = corners.map(corner => style.getPropertyValue(`corner-${corner}-shape`).trim())
+    const radii = corners.map(corner => style.getPropertyValue(`border-${corner}-radius`))
+    const borders = [
+      style.borderTopWidth,
+      style.borderRightWidth,
+      style.borderBottomWidth,
+      style.borderLeftWidth
+    ].map(parseFloat)
+    const key = [width, height, ...shapes, ...radii, ...borders].join()
     if (previous === key) return
     previous = key
+    const [tl, tr, br, bl] = radii.map(radius =>
+      usedRadius(list.ownerDocument, radius, width, height)
+    ) as [Radius, Radius, Radius, Radius]
+    // CSS scales every radius by the same factor if adjacent corners overlap on any side.
+    const fit = (side: number, sum: number) => (sum ? side / sum : 1)
+    const scale = Math.min(
+      1,
+      fit(width, tl[0] + tr[0]),
+      fit(width, bl[0] + br[0]),
+      fit(height, tl[1] + bl[1]),
+      fit(height, tr[1] + br[1])
+    )
+    const inner = ([x, y]: Radius, side: number, block: number): Radius => [
+      Math.max(0, x * scale - borders[side]!),
+      Math.max(0, y * scale - borders[block]!)
+    ]
     list.style.setProperty(
       '--_rad-tabs-clip',
       `polygon(${[
-        cornerPoints(shapes[0]!, false, false),
+        cornerPoints(shapes[0]!, inner(tl, 3, 0), false, false),
         `${left} ${room},${left} 0,${right} 0,${right} ${room}`,
-        cornerPoints(shapes[1]!, true, false),
-        cornerPoints(shapes[2]!, true, true),
+        cornerPoints(shapes[1]!, inner(tr, 1, 0), true, false),
+        cornerPoints(shapes[2]!, inner(br, 1, 2), true, true),
         `${right} ${bottom},${right} 100%,${left} 100%,${left} ${bottom}`,
-        cornerPoints(shapes[3]!, false, true)
+        cornerPoints(shapes[3]!, inner(bl, 3, 2), false, true)
       ].join(',')})`
     )
   }
+  const size = view.ResizeObserver
+    ? new view.ResizeObserver(([entry]) => {
+        const box = entry?.borderBoxSize[0]
+        if (!box) return
+        const vertical = !view.getComputedStyle(track).writingMode.startsWith('horizontal')
+        width = vertical ? box.blockSize : box.inlineSize
+        height = vertical ? box.inlineSize : box.blockSize
+        sync()
+      })
+    : undefined
+  size?.observe(track, { box: 'border-box' })
   // Watch only the owners of the inherited theme and the overflow state, never their subtrees.
   const changes = new view.MutationObserver(sync)
   changes.observe(list, { attributeFilter: ['data-overflowing'] })
