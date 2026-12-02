@@ -4,7 +4,11 @@
 
 ## Unreleased
 
-- A tab cut at a scrolling end of a TabsList now follows the track's `corner-shape` (superellipse, squircle, bevel, scoop, notch) instead of a circle, and server-rendered lists cut both ends at the track until measured, so tabs never paint past the track before hydration.
+- Tabs clipped at a scrolling edge follow the track’s corner shape. Before hydration, horizontal tab lists clip both ends to the track.
+
+## 0.14.4
+
+- Stabilized Chromium interaction tests for native media playback, toast expiry, pending dialog saves and real touch gestures.
 
 ## 0.14.3
 

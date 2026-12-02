@@ -1,6 +1,7 @@
 import { act, createRef, StrictMode } from 'react'
 import { expect, test, vi } from 'vitest'
-import { commands } from 'vitest/browser'
+import { cdp, commands } from 'vitest/browser'
+import { controlTimeouts } from './controlledTime.js'
 import {
   ContextMenu,
   ContextMenuTrigger,
@@ -190,14 +191,21 @@ test('context menus reuse checked state, radio choices, submenu focus and full-t
   expect(document.activeElement).toBe(p.target)
 })
 test('real touch long-press opens without a synthetic click; movement, release and cancellation abort pending gestures', async () => {
-  const selected = vi.fn(),
+  const clicked = vi.fn(),
+    selected = vi.fn(),
     { host } = await mount(
       <ContextMenu>
         <ContextMenuTrigger
           aria-label="Touch card"
           style={{ width: 300, height: 200 }}
         >
-          <Button onClick={selected}>Visible action</Button>
+          <Button
+            id="touch-card-action"
+            onClick={clicked}
+            style={{ touchAction: 'none' }}
+          >
+            Visible action
+          </Button>
         </ContextMenuTrigger>
         <ContextMenuPortal>
           <ContextMenuContent motion="off">
@@ -207,15 +215,43 @@ test('real touch long-press opens without a synthetic click; movement, release a
       </ContextMenu>
     ),
     p = parts(host)
-  await act(async () => commands.contextTouch('[data-slot~="context-menu-trigger"]', 600, 'end'))
+  const advance = controlTimeouts()
+  const session = cdp()
+  const gesture = async (duration: number, ending: 'end' | 'move' | 'cancel') => {
+    const { x, y } = await commands.contextTouchPoint('#touch-card-action')
+    const send = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+      touchPoints: { x: number; y: number; id: number }[]
+    ) =>
+      act(async () => {
+        await session.send('Input.dispatchTouchEvent', { type, touchPoints })
+      })
+    await send('touchStart', [{ x, y, id: 1 }])
+    try {
+      await advance(duration)
+      if (ending === 'move') {
+        await send('touchMove', [{ x: x + 60, y: y + 60, id: 1 }])
+        await advance(550)
+        expect(shown(p.panel)).toBe(false)
+      }
+    } finally {
+      await send(ending === 'cancel' ? 'touchCancel' : 'touchEnd', [])
+    }
+  }
+  await gesture(80, 'end')
+  await advance(550)
+  expect(shown(p.panel)).toBe(false)
+  expect(clicked).toHaveBeenCalledTimes(1)
+  await gesture(600, 'end')
   expect(shown(p.panel)).toBe(true)
+  expect(clicked).toHaveBeenCalledTimes(1)
   expect(selected).not.toHaveBeenCalled()
   await click(p.panel.querySelector<HTMLButtonElement>('button')!)
   expect(selected).toHaveBeenCalledTimes(1)
   expect(shown(p.panel)).toBe(false)
-  for (const ending of ['end', 'move', 'cancel'] as const) {
-    await act(async () => commands.contextTouch('[data-slot~="context-menu-trigger"]', 80, ending))
-    await pause(550)
+  for (const ending of ['move', 'cancel'] as const) {
+    await gesture(80, ending)
+    await advance(550)
     expect(shown(p.panel)).toBe(false)
   }
 })
