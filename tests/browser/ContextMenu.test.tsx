@@ -191,14 +191,21 @@ test('context menus reuse checked state, radio choices, submenu focus and full-t
   expect(document.activeElement).toBe(p.target)
 })
 test('real touch long-press opens without a synthetic click; movement, release and cancellation abort pending gestures', async () => {
-  const selected = vi.fn(),
+  const clicked = vi.fn(),
+    selected = vi.fn(),
     { host } = await mount(
       <ContextMenu>
         <ContextMenuTrigger
           aria-label="Touch card"
           style={{ width: 300, height: 200 }}
         >
-          <Button onClick={selected}>Visible action</Button>
+          <Button
+            id="touch-card-action"
+            onClick={clicked}
+            style={{ touchAction: 'none' }}
+          >
+            Visible action
+          </Button>
         </ContextMenuTrigger>
         <ContextMenuPortal>
           <ContextMenuContent motion="off">
@@ -211,7 +218,7 @@ test('real touch long-press opens without a synthetic click; movement, release a
   const advance = controlTimeouts()
   const session = cdp()
   const gesture = async (duration: number, ending: 'end' | 'move' | 'cancel') => {
-    const { x, y } = await commands.contextTouchPoint('[data-slot~="context-menu-trigger"]')
+    const { x, y } = await commands.contextTouchPoint('#touch-card-action')
     const send = (
       type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
       touchPoints: { x: number; y: number; id: number }[]
@@ -222,18 +229,27 @@ test('real touch long-press opens without a synthetic click; movement, release a
     await send('touchStart', [{ x, y, id: 1 }])
     try {
       await advance(duration)
-      if (ending === 'move') await send('touchMove', [{ x: x + 60, y: y + 60, id: 1 }])
+      if (ending === 'move') {
+        await send('touchMove', [{ x: x + 60, y: y + 60, id: 1 }])
+        await advance(550)
+        expect(shown(p.panel)).toBe(false)
+      }
     } finally {
       await send(ending === 'cancel' ? 'touchCancel' : 'touchEnd', [])
     }
   }
+  await gesture(80, 'end')
+  await advance(550)
+  expect(shown(p.panel)).toBe(false)
+  expect(clicked).toHaveBeenCalledTimes(1)
   await gesture(600, 'end')
   expect(shown(p.panel)).toBe(true)
+  expect(clicked).toHaveBeenCalledTimes(1)
   expect(selected).not.toHaveBeenCalled()
   await click(p.panel.querySelector<HTMLButtonElement>('button')!)
   expect(selected).toHaveBeenCalledTimes(1)
   expect(shown(p.panel)).toBe(false)
-  for (const ending of ['end', 'move', 'cancel'] as const) {
+  for (const ending of ['move', 'cancel'] as const) {
     await gesture(80, ending)
     await advance(550)
     expect(shown(p.panel)).toBe(false)
