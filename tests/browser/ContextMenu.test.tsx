@@ -1,6 +1,7 @@
 import { act, createRef, StrictMode } from 'react'
 import { expect, test, vi } from 'vitest'
-import { commands } from 'vitest/browser'
+import { cdp, commands } from 'vitest/browser'
+import { controlTimeouts } from './controlledTime.js'
 import {
   ContextMenu,
   ContextMenuTrigger,
@@ -207,15 +208,34 @@ test('real touch long-press opens without a synthetic click; movement, release a
       </ContextMenu>
     ),
     p = parts(host)
-  await act(async () => commands.contextTouch('[data-slot~="context-menu-trigger"]', 600, 'end'))
+  const advance = controlTimeouts()
+  const session = cdp()
+  const gesture = async (duration: number, ending: 'end' | 'move' | 'cancel') => {
+    const { x, y } = await commands.contextTouchPoint('[data-slot~="context-menu-trigger"]')
+    const send = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+      touchPoints: { x: number; y: number; id: number }[]
+    ) =>
+      act(async () => {
+        await session.send('Input.dispatchTouchEvent', { type, touchPoints })
+      })
+    await send('touchStart', [{ x, y, id: 1 }])
+    try {
+      await advance(duration)
+      if (ending === 'move') await send('touchMove', [{ x: x + 60, y: y + 60, id: 1 }])
+    } finally {
+      await send(ending === 'cancel' ? 'touchCancel' : 'touchEnd', [])
+    }
+  }
+  await gesture(600, 'end')
   expect(shown(p.panel)).toBe(true)
   expect(selected).not.toHaveBeenCalled()
   await click(p.panel.querySelector<HTMLButtonElement>('button')!)
   expect(selected).toHaveBeenCalledTimes(1)
   expect(shown(p.panel)).toBe(false)
   for (const ending of ['end', 'move', 'cancel'] as const) {
-    await act(async () => commands.contextTouch('[data-slot~="context-menu-trigger"]', 80, ending))
-    await pause(550)
+    await gesture(80, ending)
+    await advance(550)
     expect(shown(p.panel)).toBe(false)
   }
 })

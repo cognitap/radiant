@@ -74,7 +74,8 @@ test('real pointer/touch drag, cancel, keyboard, transform ownership and cleanup
   const drag = createSpringDrag(0, { min: 0, max: 160, snapPoints: [0, 80, 160] })
   const unbind = bindSpringDrag(node, drag)
   try {
-    await commands.dragHandle('#drag-native', 100, false, false)
+    // Cross the last midpoint even if the driver pauses and release velocity expires.
+    await commands.dragHandle('#drag-native', 145, false, false)
     await until(() => Math.abs(drag.get() - 160) < 0.01)
     expect(clicks).toBe(0)
     expect(node.style.transform).toBe('rotate(3deg)')
@@ -85,7 +86,7 @@ test('real pointer/touch drag, cancel, keyboard, transform ownership and cleanup
     await until(() => drag.get() < 0.01)
     await commands.dragHandle('#drag-native', 70, true, true)
     await until(() => drag.get() < 0.01)
-    await commands.dragHandle('#drag-native', 90, false, true)
+    await commands.dragHandle('#drag-native', 145, false, true, 0, 120)
     await until(() => drag.get() > 159.99)
     await userEvent.click(node)
     await userEvent.keyboard('{ArrowLeft}')

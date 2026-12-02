@@ -21,6 +21,7 @@ import {
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
 import { mount, click, key, pause } from './familyHarness.js'
+import { controlTimeouts } from './controlledTime.js'
 const viewportStyle = { position: 'relative', inset: 'auto' } as const
 function Message(props: ToastProps) {
   return (
@@ -243,6 +244,7 @@ test('timers begin only when promoted; default persistent feedback never expires
   expect(second.hidden).toBe(true)
 })
 test('hover and focus pause the remaining timeout rather than restarting it', async () => {
+  const advance = controlTimeouts()
   const { host } = await mount(
     <ToastProvider>
       <button>Outside</button>
@@ -259,19 +261,24 @@ test('hover and focus pause the remaining timeout rather than restarting it', as
   )
   const toast = roots(host)[0]
   const outside = host.querySelector('button')!
+  await act(async () => userEvent.hover(outside))
+  await advance(200)
   await act(async () => userEvent.hover(toast))
   expect(toast.dataset.paused).toBe('')
-  await pause(800)
+  await advance(800)
   expect(toast.hidden).toBe(false)
   await act(async () => toast.querySelector<HTMLElement>('[data-slot~=toast-action]')!.focus())
   await act(async () => userEvent.hover(outside))
-  await pause(800)
+  await advance(800)
   expect(toast.hidden).toBe(false)
   await click(outside)
-  await pause(800)
+  await advance(499)
+  expect(toast.hidden).toBe(false)
+  await advance(1)
   expect(toast.hidden).toBe(true)
 })
 test('a touch press pauses the remaining timeout and a touch hover does not', async () => {
+  const advance = controlTimeouts()
   const { host } = await mount(
     <ToastProvider>
       <button>Outside</button>
@@ -299,19 +306,20 @@ test('a touch press pauses the remaining timeout and a touch hover does not', as
         clientY: 1
       })
     )
+  await act(async () => userEvent.hover(outside))
   await act(async () => outside.focus())
   await act(async () => pointer('pointerenter'))
   expect(toast.dataset.paused).toBeUndefined()
   await act(async () => pointer('pointerdown'))
   expect(toast.dataset.paused).toBe('')
-  await pause(800)
+  await advance(800)
   expect(toast.hidden).toBe(false)
   await act(async () => {
     pointer('pointerup')
     outside.focus()
   })
   expect(toast.dataset.paused).toBeUndefined()
-  await pause(800)
+  await advance(800)
   expect(toast.hidden).toBe(true)
 })
 test('document visibility pauses timing and unmount cancels pending timeouts and announcements', async () => {
