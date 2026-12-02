@@ -2,7 +2,7 @@ import { act, createRef, StrictMode, useState, type ReactNode } from 'react'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
+import { commands, page, userEvent } from 'vitest/browser'
 import {
   Button,
   Input,
@@ -1016,6 +1016,167 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
   expect(getComputedStyle(list).maskImage).toBe('none')
   expect(getComputedStyle(list).cursor).not.toBe('grab')
   expect(getComputedStyle(tabs[0]!).cursor).toBe('pointer')
+})
+
+// Blue triggers fill a red track edge to edge; anything else on the page stays white.
+function Painted({
+  shape,
+  dir,
+  months = overflowMonths
+}: {
+  shape: string
+  dir?: 'ltr' | 'rtl'
+  months?: string[]
+}) {
+  return (
+    <div
+      data-painted
+      style={{ position: 'fixed', left: 0, top: 0, width: 400, padding: 24, background: 'white' }}
+    >
+      <Tabs
+        defaultValue={months[0]!}
+        dir={dir}
+      >
+        <TabsList
+          aria-label="Painted"
+          style={{
+            maxWidth: 352,
+            '--rad-tabs-corner-shape': shape,
+            '--rad-tabs-list-radius': '32px',
+            '--rad-tabs-list-padding': '0px',
+            '--rad-tabs-list-gap': '0px',
+            '--rad-control-track-border-width': '0px',
+            '--rad-control-track-shadow': 'none',
+            '--rad-tabs-list-background': 'rgb(255 0 0)',
+            '--rad-tabs-trigger-height': '72px',
+            '--rad-tabs-trigger-radius': '0px',
+            '--rad-tabs-trigger-background': 'rgb(0 0 255)',
+            '--rad-tabs-trigger-hover-background': 'rgb(0 0 255)',
+            '--rad-tabs-trigger-active-background': 'rgb(0 0 255)',
+            '--rad-tabs-trigger-active-border': 'rgb(0 0 255)',
+            '--rad-tabs-trigger-color': 'rgb(0 0 255)',
+            '--rad-tabs-trigger-active-color': 'rgb(0 0 255)'
+          }}
+        >
+          {months.map(month => (
+            <TabsTrigger
+              key={month}
+              value={month}
+            >
+              {month}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    </div>
+  )
+}
+const overflowMonths = ['January', 'February', 'March', 'April', 'May', 'June']
+// Reads the page's pixels: screenshots go through the compositor, so they include masks.
+async function capture(element: HTMLElement) {
+  const shot = (await page.screenshot({ element, base64: true, save: false })) as unknown
+  const base64 = typeof shot === 'string' ? shot : (shot as { base64: string }).base64
+  const image = await createImageBitmap(
+    await (await fetch(`data:image/png;base64,${base64}`)).blob()
+  )
+  const canvas = new OffscreenCanvas(image.width, image.height)
+  const context = canvas.getContext('2d')!
+  context.drawImage(image, 0, 0)
+  const scale = image.width / element.getBoundingClientRect().width
+  const origin = element.getBoundingClientRect()
+  return (x: number, y: number) => {
+    const [r = 0, g = 0, b = 0] = context.getImageData(
+      Math.floor((x - origin.left) * scale),
+      Math.floor((y - origin.top) * scale),
+      1,
+      1
+    ).data
+    return { r, g, b, ink: 1 - Math.min(r, g, b) / 255 }
+  }
+}
+// Pixels in a box: how many show the track between a trigger and the track's edge, and how many
+// differ in ink from the track painted alone, i.e. where a trigger leaves or overshoots its shape.
+async function compareWithTrack(host: HTMLElement, box: { x: number[]; y: number[] }) {
+  const wrapper = host.querySelector<HTMLElement>('[data-painted]')!
+  const track = host.querySelector<HTMLElement>('[data-slot~=tabs-list-track]')!
+  const triggers = await capture(wrapper)
+  track.style.setProperty('--rad-tabs-trigger-background', 'transparent')
+  track.style.setProperty('--rad-tabs-trigger-active-background', 'transparent')
+  track.style.setProperty('--rad-tabs-trigger-active-border', 'transparent')
+  track.style.setProperty('--rad-tabs-trigger-color', 'transparent')
+  track.style.setProperty('--rad-tabs-trigger-active-color', 'transparent')
+  const alone = await capture(wrapper)
+  let showing = 0
+  let differing = 0
+  for (let y = box.y[0]!; y < box.y[1]!; y += 0.5) {
+    for (let x = box.x[0]!; x < box.x[1]!; x += 0.5) {
+      const pixel = triggers(x, y)
+      if (pixel.r > 150 && pixel.r - pixel.b > 100) showing++
+      if (Math.abs(pixel.ink - alone(x, y).ink) > 0.5) differing++
+    }
+  }
+  return { showing, differing }
+}
+
+for (const dir of ['ltr', 'rtl'] as const) {
+  for (const shape of ['superellipse(1.5)', 'round', 'squircle', 'bevel', 'scoop', 'notch']) {
+    test(`${dir}, ${shape}: a tab cut at an overflowing end follows the track's corner`, async () => {
+      const { host } = await mount(
+        <Painted
+          shape={shape}
+          dir={dir}
+        />
+      )
+      const { list } = parts(host)
+      await expect.poll(() => overflow(list)).toMatchObject({ start: false, end: true })
+      const box = list.parentElement!.getBoundingClientRect()
+      // The overflowing end, its corners and the room past it, where nothing but the track paints.
+      const x = dir === 'ltr' ? [box.right - 40, box.right + 12] : [box.left - 12, box.left + 40]
+      const result = await compareWithTrack(host, { x, y: [box.top - 12, box.bottom + 12] })
+      expect(result).toEqual({ showing: 0, differing: 0 })
+    })
+  }
+}
+
+test('server-rendered lists cut both inline ends until measured, then only an overflowing end', async () => {
+  const crowded = <Painted shape="superellipse(1.5)" />
+  const roomy = (
+    <Painted
+      shape="superellipse(1.5)"
+      months={['May', 'June']}
+    />
+  )
+  for (const [tree, overflowing] of [
+    [crowded, true],
+    [roomy, false]
+  ] as const) {
+    const host = document.createElement('div')
+    document.body.append(host)
+    host.innerHTML = renderToString(tree)
+    const { list } = parts(host)
+    const track = list.parentElement!
+    expect(list.hasAttribute('data-overflow-pending')).toBe(true)
+    expect(getComputedStyle(list).maskImage).not.toBe('none')
+    // Before any script runs, a tab never paints into the room past either inline edge.
+    const box = track.getBoundingClientRect()
+    const rows = { y: [box.top + 36, box.top + 40] }
+    const pixels = await capture(host.querySelector<HTMLElement>('[data-painted]')!)
+    for (const x of [box.left - 6, box.right + 6]) {
+      for (const y of rows.y) expect(pixels(x, y).ink).toBeLessThan(0.1)
+    }
+    expect(pixels(box.left + 40, box.top + 36).b).toBeGreaterThan(200)
+
+    const errors: unknown[] = []
+    let root!: Root
+    await act(async () => {
+      root = hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
+    })
+    mounted.push({ host, root })
+    expect(errors).toEqual([])
+    expect(list.hasAttribute('data-overflow-pending')).toBe(false)
+    expect(overflow(list).overflowing).toBe(overflowing)
+    expect(getComputedStyle(list).maskImage === 'none').toBe(!overflowing)
+  }
 })
 
 for (const dir of ['ltr', 'rtl'] as const) {

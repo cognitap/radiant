@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- A tab cut at a scrolling end of a TabsList now follows the track's `corner-shape` (superellipse, squircle, bevel, scoop, notch) instead of a circle, and server-rendered lists cut both ends at the track until measured, so tabs never paint past the track before hydration.
+
 ## 0.14.3
 
 - Chart inspection points keep their focus, keyboard tab stop and tooltip when rows and series with hyphenated keys change order.
