@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.14.5
+
 - Tabs clipped at a scrolling edge follow the track’s corner shape. Before hydration, horizontal tab lists clip both ends to the track.
 
 ## 0.14.4
