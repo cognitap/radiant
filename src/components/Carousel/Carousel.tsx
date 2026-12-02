@@ -129,6 +129,7 @@ export function Carousel({
     throw new TypeError('Carousel items need unique nonempty values.')
   const controlled = useNativeOwner('Carousel value', value, defaultValue)
   const itemsKey = JSON.stringify(keys)
+  const firstKey = keys[0] ?? null
   const [selection, setSelection] = useState<{ itemsKey: string; value: string | null }>(() => ({
     itemsKey,
     value: defaultValue === undefined ? (items[0]?.value ?? null) : defaultValue
@@ -146,12 +147,13 @@ export function Carousel({
     [reduced, setReduced] = useState(false),
     [hidden, setHidden] = useState(false)
   const programmatic = useRef<string | null>(null)
+  const alignedItems = useRef(itemsKey)
   const current = useRef(active)
   const requestSlide = (next: string) => {
     if (next === current.current) return
     if (!controlled) {
       current.current = next
-      setSelection({ itemsKey, value: next })
+      setSelection(previous => ({ ...previous, value: next }))
     }
     onValueChange?.(next)
   }
@@ -186,10 +188,13 @@ export function Carousel({
     }
   }, [viewport])
   useLayoutEffect(() => {
-    if (viewport) {
-      programmatic.current = scrollTo(viewport, active, true) ? active : null
-    }
-  }, [viewport, active, itemsKey])
+    if (!viewport) return
+    const changed = alignedItems.current !== itemsKey
+    alignedItems.current = itemsKey
+    // Native snap can follow a formerly visible slide through a reorder even with no selection.
+    const target = active ?? (changed ? firstKey : null)
+    programmatic.current = scrollTo(viewport, target, !changed) ? target : null
+  }, [viewport, active, itemsKey, firstKey])
   useEffect(() => {
     if (!viewport) return
     const view = viewport.ownerDocument.defaultView!
@@ -250,7 +255,7 @@ export function Carousel({
   }, [viewport, playing, hovered, focused, reduced, hidden, items, index, interval])
   const setValue = (next: string) => {
     setPlaying(false)
-    requestSlide(next)
+    request.current(next)
   }
   return (
     <Context.Provider

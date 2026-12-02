@@ -330,10 +330,12 @@ test('uncontrolled selection follows the available slides without requesting a u
 
 test('explicit null selection survives a reorder for both ownership modes', async () => {
   for (const owner of [{ value: null }, { defaultValue: null }]) {
+    const change = vi.fn()
     const view = (slides: typeof items) => (
       <Carousel
         aria-label="Gallery"
         items={slides}
+        onValueChange={change}
         {...owner}
       >
         <CarouselViewport />
@@ -342,6 +344,42 @@ test('explicit null selection survives a reorder for both ownership modes', asyn
     const { host, render } = await mount(view(items))
     expect(selected(host)).toBeUndefined()
     await render(view([...items].reverse()))
+    await pause(250)
+    expect(change).not.toHaveBeenCalled()
     expect(selected(host)).toBeUndefined()
   }
+})
+
+test('a selection callback retained by a consumer uses the current collection', async () => {
+  const change = vi.fn()
+  const retained = createRef<((value: string) => void) | null>()
+  function Remember() {
+    const carousel = useCarousel()!
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          retained.current = carousel.setValue
+        }}
+      >
+        Remember
+      </button>
+    )
+  }
+  const view = (slides: typeof items) => (
+    <Carousel
+      aria-label="Gallery"
+      items={slides}
+      onValueChange={change}
+    >
+      <CarouselViewport />
+      <Remember />
+    </Carousel>
+  )
+  const { host, render } = await mount(view([]))
+  await click(host.querySelector('button')!)
+  await render(view(items))
+  await act(async () => retained.current!('orchard'))
+  expect(selected(host)).toBe('orchard')
+  expect(change.mock.calls).toEqual([['orchard']])
 })
