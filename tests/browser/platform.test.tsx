@@ -61,6 +61,284 @@ function ConsumerButton({ children, ...props }: ButtonRenderProps) {
 }
 const renderButton = (props: ButtonRenderProps) => <ConsumerButton {...props} />
 
+test('an icon-only Button rejects a decorative glyph as its only naming source', async () => {
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await expect(
+      mount(
+        <Button iconOnly>
+          <svg aria-hidden="true">
+            <title>Decorative glyph</title>
+          </svg>
+        </Button>
+      )
+    ).rejects.toThrow(/accessible name/)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
+test('icon-only Button names can come from the composed host, content, or a native label', async () => {
+  function NamedHost(props: ButtonRenderProps) {
+    return (
+      <button
+        {...props}
+        aria-label="Archive"
+      />
+    )
+  }
+  const glyph = <svg aria-hidden="true" />
+  const { node } = await mount(
+    <>
+      <Button
+        iconOnly
+        render={props => <NamedHost {...props} />}
+      >
+        {glyph}
+      </Button>
+      <Button iconOnly>
+        {glyph}
+        <span className="sr-only">Refresh</span>
+      </Button>
+      <label htmlFor="copy-note">Copy note</label>
+      <Button
+        id="copy-note"
+        iconOnly
+      >
+        {glyph}
+      </Button>
+      <Button
+        iconOnly
+        title="Back"
+      >
+        {glyph}
+      </Button>
+    </>
+  )
+  const names = ['Archive', 'Refresh', 'Copy note', 'Back']
+  for (const [index, button] of Array.from(node.querySelectorAll('button')).entries()) {
+    expect(button).toHaveAccessibleName(names[index])
+  }
+})
+
+test('an icon-only Button preserves shadow content and a tab-separated external label', async () => {
+  const name = 'radiant-test-button-label'
+  if (!customElements.get(name))
+    customElements.define(
+      name,
+      class extends HTMLElement {
+        connectedCallback() {
+          this.attachShadow({ mode: 'open' }).textContent = 'Shadow export'
+        }
+      }
+    )
+  const { node } = await mount(
+    <>
+      <Button iconOnly>{createElement(name)}</Button>
+      <span id="button-verb">Open</span>
+      <span id="button-subject">report</span>
+      <Button
+        iconOnly
+        aria-labelledby={'button-verb\tbutton-subject'}
+      >
+        <svg aria-hidden="true" />
+      </Button>
+    </>
+  )
+  expect(node.querySelectorAll('button')).toHaveLength(2)
+  expect(node.querySelector(name)?.shadowRoot?.textContent).toBe('Shadow export')
+  expect(
+    node.querySelectorAll('button')[1].ariaLabelledByElements?.map(label => label.textContent)
+  ).toEqual(['Open', 'report'])
+})
+
+test('empty ID references and a decorative open shadow tree both reject an unnamed button', async () => {
+  const name = 'radiant-test-decorative-glyph'
+  if (!customElements.get(name))
+    customElements.define(
+      name,
+      class extends HTMLElement {
+        connectedCallback() {
+          const glyph = this.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          glyph.setAttribute('aria-hidden', 'true')
+          this.attachShadow({ mode: 'open' }).append(glyph)
+        }
+      }
+    )
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await expect(
+      mount(<Button iconOnly>{createElement(name, null, 'Unassigned text')}</Button>)
+    ).rejects.toThrow(/accessible name/)
+    await expect(
+      mount(
+        <>
+          <span id="blank1" />
+          <span id="blank2" />
+          <Button
+            iconOnly
+            aria-labelledby={'blank1\tblank2'}
+          >
+            <svg aria-hidden="true" />
+          </Button>
+        </>
+      )
+    ).rejects.toThrow(/accessible name/)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
+test('a shadow icon can supply generated text while a display-contents button still needs a name', async () => {
+  const name = 'radiant-test-generated-button-label'
+  if (!customElements.get(name))
+    customElements.define(
+      name,
+      class extends HTMLElement {
+        connectedCallback() {
+          const shadow = this.attachShadow({ mode: 'open' })
+          const sheet = new CSSStyleSheet()
+          sheet.replaceSync('span::before { content: "Refresh"; }')
+          shadow.adoptedStyleSheets = [sheet]
+          shadow.append(this.ownerDocument.createElement('span'))
+        }
+      }
+    )
+  const { node } = await mount(<Button iconOnly>{createElement(name)}</Button>)
+  const label = node.querySelector(name)!.shadowRoot!.querySelector('span')!
+  expect(getComputedStyle(label, '::before').content).toBe('"Refresh"')
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await expect(
+      mount(
+        <Button
+          iconOnly
+          style={{ display: 'contents' }}
+        >
+          <svg aria-hidden="true" />
+        </Button>
+      )
+    ).rejects.toThrow(/accessible name/)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
+test('a direct label survives empty references, and blank generated alternatives remain decorative', async () => {
+  const view = await mount(
+    <>
+      <span id="empty-verb" />
+      <span id="empty-noun" />
+      <Button
+        iconOnly
+        aria-label="Archive"
+        aria-labelledby={'empty-verb\tempty-noun'}
+      >
+        <svg aria-hidden="true" />
+      </Button>
+    </>
+  )
+  expect(view.node.querySelector('button')?.getAttribute('aria-label')).toBe('Archive')
+  const name = 'radiant-test-generated-decoration'
+  if (!customElements.get(name))
+    customElements.define(
+      name,
+      class extends HTMLElement {
+        connectedCallback() {
+          const shadow = this.attachShadow({ mode: 'open' })
+          const sheet = new CSSStyleSheet()
+          sheet.replaceSync('span::before { content: ' + this.getAttribute('data-content') + '; }')
+          shadow.adoptedStyleSheets = [sheet]
+          shadow.append(this.ownerDocument.createElement('span'))
+        }
+      }
+    )
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    for (const content of [
+      '" "',
+      'url("data:image/svg+xml,%3Csvg/%3E")',
+      'url("data:image/svg+xml,%3Csvg/%3E") / ""'
+    ])
+      await expect(
+        mount(<Button iconOnly>{createElement(name, { 'data-content': content })}</Button>)
+      ).rejects.toThrow(/accessible name/)
+  } finally {
+    consoleError.mockRestore()
+  }
+})
+
+test.each(['inert', 'hidden', 'details', 'popover'])(
+  'checks an unnamed button when its %s ancestor exposes it',
+  async kind => {
+    const button = (
+      <Button iconOnly>
+        <svg aria-hidden="true" />
+      </Button>
+    )
+    const { node } = await mount(
+      kind === 'details' ? (
+        <details>
+          <summary>Options</summary>
+          {button}
+        </details>
+      ) : (
+        <div
+          popover={kind === 'popover' ? 'manual' : undefined}
+          inert={kind === 'inert'}
+          hidden={kind === 'hidden'}
+        >
+          {button}
+        </div>
+      )
+    )
+    expect(node.querySelector('button')).toBeTruthy()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await expect(
+        act(async () => {
+          if (kind === 'details') node.querySelector('details')!.open = true
+          else if (kind === 'popover') {
+            const popover = node.firstElementChild as HTMLElement
+            const toggled = new Promise(resolve =>
+              popover.addEventListener('toggle', resolve, { once: true })
+            )
+            popover.showPopover()
+            await toggled
+          } else node.firstElementChild!.removeAttribute(kind)
+          await Promise.resolve()
+        })
+      ).rejects.toThrow(/accessible name/)
+    } finally {
+      consoleError.mockRestore()
+    }
+  }
+)
+
+test('DialogContent honors external label references ahead of its generated title and direct label', async () => {
+  const view = (title: boolean) => (
+    <>
+      <h2 id="external-dialog-label">Confirm export</h2>
+      <Dialog
+        defaultOpen
+        modal={false}
+      >
+        <DialogContent
+          aria-labelledby="external-dialog-label"
+          aria-label={title ? 'Other label' : undefined}
+        >
+          {title && <DialogTitle>Local title</DialogTitle>}
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+  const { node, root } = await mount(view(false))
+  const dialog = node.querySelector('dialog')!
+  expect(dialog).toHaveAccessibleName('Confirm export')
+  await act(async () => root.render(view(true)))
+  expect(dialog).toHaveAccessibleName('Confirm export')
+})
+
 for (const mode of ['light', 'dark'] as const) {
   test(`${mode}: native control sizes and disabled Field inheritance`, async () => {
     const { node } = await mount(

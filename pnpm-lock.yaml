@@ -175,6 +175,9 @@ importers:
       cn:
         specifier: 0.4.0
         version: 0.4.0
+      dom-accessibility-api:
+        specifier: 0.7.1
+        version: 0.7.1
       motion:
         specifier: 14.7.1
         version: 14.7.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -1701,6 +1704,9 @@ packages:
   doctrine@3.0.0:
     resolution: {integrity: sha512-yS+Q5i3hBf7GBkd4KG8a7eBNNWNGLTaEwwYWUijIYM7zrlYDM0BFXHjjPWlWZ1Rg7UaddZeIDmi9jF3HmqiQ2w==}
     engines: {node: '>=6.0.0'}
+
+  dom-accessibility-api@0.7.1:
+    resolution: {integrity: sha512-vdnCeZD+3wZ+8h8xXL/ZtBlvvoobOFyPzSiIfO6sGOZDqjFx4aLMAjZhl4rawj5xYz3UwP6Tgvyh0iH4IOCVnQ==}
 
   electron-to-chromium@1.5.452:
     resolution: {integrity: sha512-cVvk1YBSj6571VmV6hdJTqj94Y79xSu8cj6Y9t6ae4Y4431z8/7EJFvu3rVp90xhfuv9BpPKUmaLfTo4+FOGBg==}
@@ -3761,6 +3767,8 @@ snapshots:
     dependencies:
       esutils: 2.0.3
     optional: true
+
+  dom-accessibility-api@0.7.1: {}
 
   electron-to-chromium@1.5.452:
     optional: true

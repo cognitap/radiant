@@ -1,7 +1,17 @@
 'use client'
 
 import type { ComponentProps, ReactElement } from 'react'
-import { Children, Fragment, isValidElement, type ReactNode } from 'react'
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  type ReactNode
+} from 'react'
+import { checkIconButtonName, watchHiddenIconButton } from './iconButtonName.js'
+import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { callerOwnsPress, springPressClass, offPressClass } from '../../motion/pressPolicy.js'
 import { usePressHost } from '../../motion/host.js'
 import { actionSelectionInkClass, actionVariants } from '../shared/actionStyles.js'
@@ -115,9 +125,25 @@ export function Button({
   const press = usePressHost(ref, motion === 'off' || callerOwnsScale)
   const motionOff = motion === 'off' || press.off
   const spatial = (press.active || motionOff) && !callerOwnsScale
+  const host = useRef<HTMLButtonElement>(null)
+  const forwardedRef = press.active ? press.ref : ref
+  const nameRef = useComposedRefs(host, forwardedRef)
+  const [, recheck] = useReducer(value => value + 1, 0)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- Recheck every commit; only a later DOM mutation dispatches.
+  useLayoutEffect(() => {
+    const button = host.current
+    if (!iconOnly || !button || checkIconButtonName(button) !== 'hidden') return
+    return watchHiddenIconButton(button, recheck)
+  })
   const buttonProps: ButtonRenderProps = {
     ...props,
-    ref: press.active ? press.ref : ref,
+    ref: iconOnly ? nameRef : forwardedRef,
+    onFocus: iconOnly
+      ? event => {
+          checkIconButtonName(event.currentTarget)
+          props.onFocus?.(event)
+        }
+      : props.onFocus,
     onPointerDown: event => {
       props.onPointerDown?.(event)
       if (!pending && !event.defaultPrevented) press.press(event.nativeEvent)
