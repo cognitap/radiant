@@ -132,19 +132,38 @@ export function DataTable<Row>({
       return { key, row }
     })
   }, [getRowId, rows])
-  const ordered = useMemo(() => {
-    const compare = sorted?.compare
-    return compare
-      ? [...indexed].sort((a, b) => compare(a.row, b.row) * (direction === 'descending' ? -1 : 1))
-      : indexed
-  }, [direction, indexed, sorted])
+  const compare = sorted?.compare
+  const ordered = useMemo(
+    () =>
+      compare
+        ? [...indexed].sort((a, b) => compare(a.row, b.row) * (direction === 'descending' ? -1 : 1))
+        : indexed,
+    [compare, direction, indexed]
+  )
+  const isVirtual = !!virtual
+  const rowPositions = useMemo(() => {
+    if (!isVirtual) return
+    const positions = new Map<string, number>()
+    ordered.forEach(({ key }, index) => positions.set(key, index))
+    return positions
+  }, [isVirtual, ordered])
 
-  const selected = new Set(picking.value)
-  const enabled = selection
-    ? indexed.filter(({ row }) => !selection.isRowDisabled?.(row)).map(({ key }) => key)
-    : []
-  const pickedCount = enabled.filter(key => selected.has(key)).length
-  const all = enabled.length > 0 && pickedCount === enabled.length
+  const selected = useMemo(() => new Set(picking.value), [picking.value])
+  const enabled = useMemo(() => {
+    const keys = new Set<string>()
+    if (selection) {
+      for (const { key, row } of indexed) {
+        if (!selection.isRowDisabled?.(row)) keys.add(key)
+      }
+    }
+    return keys
+  }, [indexed, selection])
+  const pickedCount = useMemo(() => {
+    let count = 0
+    for (const key of selected) if (enabled.has(key)) count++
+    return count
+  }, [enabled, selected])
+  const all = enabled.size > 0 && pickedCount === enabled.size
   const viewport = useRef<HTMLElement>(null)
   const viewportRef = useComposedRefs(ref, viewport)
   const head = useRef<HTMLTableSectionElement>(null)
@@ -183,9 +202,9 @@ export function DataTable<Row>({
   const windowed = ordered
     .slice(first, end)
     .map((entry, offset) => ({ ...entry, index: first + offset }))
-  if (virtual && focusedKey) {
-    const index = ordered.findIndex(entry => entry.key === focusedKey)
-    if (index >= 0 && index < first) windowed.unshift({ ...ordered[index], index })
+  const index = focusedKey === undefined ? undefined : rowPositions?.get(focusedKey)
+  if (index !== undefined) {
+    if (index < first) windowed.unshift({ ...ordered[index], index })
     if (index >= end) windowed.push({ ...ordered[index], index })
   }
 
@@ -267,7 +286,7 @@ export function DataTable<Row>({
                     aria-label={selection.allLabel}
                     checked={all}
                     indeterminate={pickedCount > 0 && !all}
-                    disabled={!enabled.length}
+                    disabled={!enabled.size}
                     onChange={event => {
                       const checked = event.currentTarget.checked
                       picking.request(previous => {
@@ -352,7 +371,7 @@ export function DataTable<Row>({
                           <Checkbox
                             aria-label={selection.labelForRow(row)}
                             checked={selected.has(key)}
-                            disabled={selection.isRowDisabled?.(row)}
+                            disabled={!enabled.has(key)}
                             onChange={event => {
                               const checked = event.currentTarget.checked
                               picking.request(previous =>
