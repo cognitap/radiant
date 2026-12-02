@@ -24,6 +24,7 @@ import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 import { nearestSegment } from '../shared/dragSelection.js'
+import { observeOverflowClip } from './tabsOverflowClip.js'
 import { positionTabIndicator } from './tabsIndicator.js'
 
 const rootClass =
@@ -39,6 +40,7 @@ const trackClass = [
   '[--_rad-tabs-list-room:0.75rem] forced-colors:[--_rad-tabs-list-room:0px]',
   listRadiusClass,
   cornerShapeClass,
+  'has-[>[data-overflow-pending]]:overflow-clip',
   '[--_rad-tabs-trigger-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-tabs-list-padding,0.25rem)-var(--rad-control-track-border-width,0px)))] inline-grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] rounded-[var(--_rad-tabs-list-radius)] bg-[var(--rad-tabs-list-background,var(--rad-control-track-background,var(--rad-color-neutral,oklch(0.955_0.004_286))))] [border:var(--rad-control-track-border-width,0px)_var(--rad-control-border-style,solid)_var(--rad-color-border,oklch(0.885_0.005_286))] [box-shadow:var(--rad-control-track-shadow,none)]'
 ].join(' ')
 // The scroller reaches a fixed room past the track on every side, so a trigger can paint outside
@@ -52,23 +54,15 @@ const listClass = [
   '[--_rad-tabs-indicator-background:initial] [--_rad-tabs-indicator-border:initial] [--_rad-tabs-indicator-shadow:initial]',
   'not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-background:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-border:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-shadow:none]'
 ].join(' ')
-// Tabs scrolled past an end stop at the track's inner edge and corners, as the scroll container's
-// own clip did before the room existed. Only an overflowing side is masked; the block room stays.
-const overflowMaskClass = [
-  '[--_rad-tabs-mask-radius:max(0px,calc(var(--_rad-tabs-list-radius)-var(--rad-control-track-border-width,0px)))]',
-  '[--_rad-tabs-mask-start:0px] [--_rad-tabs-mask-end:0px] [--_rad-tabs-mask-start-radius:0px] [--_rad-tabs-mask-end-radius:0px]',
-  'data-overflow-start:[--_rad-tabs-mask-start:var(--_rad-tabs-list-room)] data-overflow-start:[--_rad-tabs-mask-start-radius:var(--_rad-tabs-mask-radius)] data-overflow-end:[--_rad-tabs-mask-end:var(--_rad-tabs-list-room)] data-overflow-end:[--_rad-tabs-mask-end-radius:var(--_rad-tabs-mask-radius)]',
-  '[--_rad-tabs-mask-left:var(--_rad-tabs-mask-start)] [--_rad-tabs-mask-left-radius:var(--_rad-tabs-mask-start-radius)] [--_rad-tabs-mask-right:var(--_rad-tabs-mask-end)] [--_rad-tabs-mask-right-radius:var(--_rad-tabs-mask-end-radius)]',
-  'rtl:[--_rad-tabs-mask-left:var(--_rad-tabs-mask-end)] rtl:[--_rad-tabs-mask-left-radius:var(--_rad-tabs-mask-end-radius)] rtl:[--_rad-tabs-mask-right:var(--_rad-tabs-mask-start)] rtl:[--_rad-tabs-mask-right-radius:var(--_rad-tabs-mask-start-radius)]',
-  // Layers: the band between the corner columns, each corner column's straight edge and block room,
-  // and its two curved corners.
-  'data-overflowing:[mask-image:linear-gradient(#000,#000),linear-gradient(#000_var(--_rad-tabs-list-room),transparent_var(--_rad-tabs-list-room),transparent_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-left-radius))),#000_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-left-radius))),#000_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-left-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-left-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))),#000_calc(100%-(var(--_rad-tabs-list-room)))),radial-gradient(circle_at_100%_100%,#000_70.71%,transparent_70.71%),radial-gradient(circle_at_100%_0%,#000_70.71%,transparent_70.71%),linear-gradient(#000_var(--_rad-tabs-list-room),transparent_var(--_rad-tabs-list-room),transparent_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-right-radius))),#000_calc(var(--_rad-tabs-list-room)+(var(--_rad-tabs-mask-right-radius))),#000_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-right-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))-(var(--_rad-tabs-mask-right-radius))),transparent_calc(100%-(var(--_rad-tabs-list-room))),#000_calc(100%-(var(--_rad-tabs-list-room)))),radial-gradient(circle_at_0%_100%,#000_70.71%,transparent_70.71%),radial-gradient(circle_at_0%_0%,#000_70.71%,transparent_70.71%)]',
-  'data-overflowing:[mask-size:calc(100%-(var(--_rad-tabs-mask-left))-(var(--_rad-tabs-mask-left-radius))-(var(--_rad-tabs-mask-right))-(var(--_rad-tabs-mask-right-radius)))_100%,var(--_rad-tabs-mask-left-radius)_100%,var(--_rad-tabs-mask-left-radius)_var(--_rad-tabs-mask-left-radius),var(--_rad-tabs-mask-left-radius)_var(--_rad-tabs-mask-left-radius),var(--_rad-tabs-mask-right-radius)_100%,var(--_rad-tabs-mask-right-radius)_var(--_rad-tabs-mask-right-radius),var(--_rad-tabs-mask-right-radius)_var(--_rad-tabs-mask-right-radius)]',
-  'data-overflowing:[mask-position:left_calc(var(--_rad-tabs-mask-left)+(var(--_rad-tabs-mask-left-radius)))_top_0,left_var(--_rad-tabs-mask-left)_top_0,left_var(--_rad-tabs-mask-left)_top_var(--_rad-tabs-list-room),left_var(--_rad-tabs-mask-left)_bottom_var(--_rad-tabs-list-room),right_var(--_rad-tabs-mask-right)_top_0,right_var(--_rad-tabs-mask-right)_top_var(--_rad-tabs-list-room),right_var(--_rad-tabs-mask-right)_bottom_var(--_rad-tabs-list-room)]',
-  'data-overflowing:[mask-repeat:no-repeat]'
+// Use the browser's own track clipping before hydration. Once measured, the polygon leaves the
+// block-axis paint room open and clips only the inline sides that have scrolled out of view.
+const overflowClipClass = [
+  '[--_rad-tabs-cut-start:0] [--_rad-tabs-cut-end:0] data-overflow-start:[--_rad-tabs-cut-start:1] data-overflow-end:[--_rad-tabs-cut-end:1]',
+  '[--_rad-tabs-cut-left:var(--_rad-tabs-cut-start)] [--_rad-tabs-cut-right:var(--_rad-tabs-cut-end)] rtl:[--_rad-tabs-cut-left:var(--_rad-tabs-cut-end)] rtl:[--_rad-tabs-cut-right:var(--_rad-tabs-cut-start)]',
+  'data-overflowing:[clip-path:var(--_rad-tabs-clip)]'
 ].join(' ')
 const overflowClass =
-  'data-[orientation=horizontal]:[scroll-padding-inline:calc(var(--rad-tabs-list-padding,0.25rem)+(var(--_rad-tabs-list-room)))] not-forced-colors:data-overflowing:[scrollbar-width:none] not-forced-colors:data-overflowing:[&::-webkit-scrollbar]:hidden data-overflowing:not-data-dragging:cursor-grab data-dragging:cursor-grabbing data-dragging:[&_[role=tab]:enabled]:cursor-grabbing data-dragging:select-none'
+  'data-[orientation=horizontal]:[scroll-padding-inline:calc(var(--rad-tabs-list-padding,0.25rem)+(var(--_rad-tabs-list-room)))] not-forced-colors:[&:is([data-overflowing],[data-overflow-pending])]:[scrollbar-width:none] not-forced-colors:[&:is([data-overflowing],[data-overflow-pending])]:[&::-webkit-scrollbar]:hidden data-overflowing:not-data-dragging:cursor-grab data-dragging:cursor-grabbing data-dragging:[&_[role=tab]:enabled]:cursor-grabbing data-dragging:select-none'
 const indicatorClass = [
   'pointer-events-none absolute top-0 left-0 z-0 box-border forced-colors:hidden',
   '[translate:var(--_rad-indicator-x,var(--_rad-indicator-target-x,0px))_var(--_rad-indicator-y,var(--_rad-indicator-target-y,0px))] [width:var(--_rad-indicator-width,var(--_rad-indicator-target-width,0px))] [height:var(--_rad-indicator-height,var(--_rad-indicator-target-height,0px))]',
@@ -298,6 +292,7 @@ function reducedMotion(node: Element) {
 function markOverflow(list: HTMLDivElement, horizontal: boolean) {
   const hidden = horizontal ? list.scrollWidth - list.clientWidth : 0
   const offset = Math.abs(list.scrollLeft)
+  list.removeAttribute('data-overflow-pending')
   list.toggleAttribute('data-overflowing', hidden > 1)
   list.toggleAttribute('data-overflow-start', hidden > 1 && offset > 1)
   list.toggleAttribute('data-overflow-end', hidden > 1 && offset < hidden - 1)
@@ -458,11 +453,13 @@ export function TabsList({
       if (list.scrollLeft !== before) event.preventDefault()
     }
     track?.addEventListener('wheel', wheel, { passive: false })
+    const stopClip = horizontal ? observeOverflowClip(list) : undefined
     return () => {
       resize?.disconnect()
       mutation?.disconnect()
       list.removeEventListener('scroll', mark)
       track?.removeEventListener('wheel', wheel)
+      stopClip?.()
       finishDrag(list)
       list.removeAttribute('data-overflowing')
       list.removeAttribute('data-overflow-start')
@@ -609,12 +606,14 @@ export function TabsList({
           className={cn(
             listClass,
             overflowClass,
-            overflowMaskClass,
+            overflowClipClass,
             scrollbarClass,
             dragToSelect && 'relative isolate'
           )}
           data-slot={joinIds('tabs-list', props['data-slot'])}
           data-orientation={tabs.orientation}
+          // Masks both inline ends until markOverflow measures the list and removes it.
+          data-overflow-pending={horizontal ? '' : undefined}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
