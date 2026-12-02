@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.14.0
+
 - **Breaking:** A mounted, accessible `Button` with `iconOnly` and no name now throws. Change `<Button iconOnly><Glyph /></Button>` to `<Button iconOnly aria-label="Archive"><Glyph /></Button>`. `DialogContent` honors an explicit `aria-labelledby` over its generated title ID.
 
 ## 0.13.13
