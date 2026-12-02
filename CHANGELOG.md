@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.13.13
+
 - Enter now expands or collapses a Tree or TreeSelect branch, retries a failed load and selects a leaf. Space continues to select the active row.
 
 ## 0.13.12
