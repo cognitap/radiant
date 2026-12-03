@@ -20,7 +20,7 @@ import {
   type ToastProps
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
-import { mount, click, key, pause } from './familyHarness.js'
+import { mount, click, key, pause, frame } from './familyHarness.js'
 import { controlTimeouts } from './controlledTime.js'
 const viewportStyle = { position: 'relative', inset: 'auto' } as const
 function Message(props: ToastProps) {
@@ -71,7 +71,7 @@ test('SSR/hydration queue one visible toast without focus theft and announce onl
   expect(toasts[0].hasAttribute('data-queued')).toBe(false)
   expect(toasts[1].getAttribute('data-queued')).toBe('')
   expect(document.activeElement).not.toBe(toasts[0])
-  await pause(60)
+  await frame()
   expect(live(host).textContent).toBe(
     'Saved Your draft is safe. Undo is available from Notifications.'
   )
@@ -93,12 +93,12 @@ test('FIFO promotion supports distinct repeated messages and clears announcers o
     </ToastProvider>
   )
   const [first, second] = roots(host)
-  await pause(40)
+  await frame()
   const records: MutationRecord[] = []
   const observer = new MutationObserver(changes => records.push(...changes))
   observer.observe(live(host), { childList: true, characterData: true, subtree: true })
   await click(first.querySelector('[data-slot~=toast-close]')!)
-  await pause(60)
+  await frame()
   expect(first.hidden).toBe(true)
   expect(second.hidden).toBe(false)
   expect(live(host).textContent).toContain('Saved')
@@ -378,14 +378,14 @@ test('unchanged messages and action presentation do not replay announcements; ur
     </ToastProvider>
   )
   const { host, render } = await mount(tree(false))
-  await pause(50)
+  await frame()
   expect(live(host).textContent).toBe('')
   expect(live(host, 'alert').textContent).toContain('Connection lost')
   const records: MutationRecord[] = []
   const observer = new MutationObserver(changes => records.push(...changes))
   observer.observe(live(host, 'alert'), { childList: true, characterData: true, subtree: true })
   await render(tree(true))
-  await pause(50)
+  await frame()
   expect([...records, ...observer.takeRecords()]).toEqual([])
   observer.disconnect()
 })
