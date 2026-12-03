@@ -197,8 +197,7 @@ test('RTL, vertical navigation, Home/End, non-looping edges, cancellation and ch
   await act(async () => {
     entry()[0].disabled = true
   })
-  await expect.poll(() => entry().length).toBe(1)
-  expect(entry()[0].disabled).toBe(false)
+  await expect.poll(() => entry().map(button => button.disabled)).toEqual([false])
 })
 
 test('Toolbar hydrates its actual named host, merges caller utilities and honors ref cleanup and native focus cues', async () => {

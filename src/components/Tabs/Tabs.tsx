@@ -24,8 +24,9 @@ import type { ValueOwner } from '../../react/useNativeOwner.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 import { nearestSegment } from '../shared/dragSelection.js'
-import { observeOverflowClip } from './tabsOverflowClip.js'
-import { positionTabIndicator } from './tabsIndicator.js'
+import { watchLayout, type LayoutWatch } from '../../internal/layoutPass.js'
+import { trackClip, watchTrackShape } from './tabsOverflowClip.js'
+import { readTabIndicator, writeTabIndicator } from './tabsIndicator.js'
 
 const rootClass =
   'grid min-w-0 gap-[var(--rad-tabs-gap,var(--rad-spacing-group-gap,0.75rem))] data-[orientation=vertical]:grid-cols-[max-content_minmax(0,1fr)] data-[orientation=vertical]:items-start'
@@ -270,26 +271,42 @@ function enabledTriggers(list: HTMLDivElement, tabs = triggers(list)) {
       (!visible || tab.getClientRects().length > 0)
   )
 }
-function syncTabStops(list: HTMLDivElement, value: string, preferFocus = true) {
-  const all = triggers(list)
-  const enabled = enabledTriggers(list)
-  const entry =
+// The one tab in the list that Tab reaches.
+function tabStop(
+  list: HTMLDivElement,
+  value: string,
+  tabs: HTMLButtonElement[],
+  preferFocus = true
+) {
+  const enabled = enabledTriggers(list, tabs)
+  return (
     (preferFocus && enabled.find(tab => tab === list.ownerDocument.activeElement)) ||
     enabled.find(tab => tab.dataset.value === value) ||
     enabled[0] ||
-    all.find(tab => tab.dataset.value === value && !tab.disabled)
-  for (const tab of all) {
+    tabs.find(tab => tab.dataset.value === value && !tab.disabled)
+  )
+}
+function setTabStop(tabs: HTMLButtonElement[], entry: HTMLButtonElement | undefined) {
+  for (const tab of tabs) {
     const index = tab === entry ? 0 : -1
     if (tab.tabIndex !== index) tab.tabIndex = index
   }
+}
+function syncTabStops(list: HTMLDivElement, value: string, preferFocus = true) {
+  const tabs = triggers(list)
+  setTabStop(tabs, tabStop(list, value, tabs, preferFocus))
 }
 
 function reducedMotion(node: Element) {
   return node.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
-function markOverflow(list: HTMLDivElement, horizontal: boolean) {
-  const hidden = horizontal ? list.scrollWidth - list.clientWidth : 0
-  const offset = Math.abs(list.scrollLeft)
+type Overflow = { hidden: number; offset: number }
+function readOverflow(list: HTMLDivElement, horizontal: boolean): Overflow {
+  return horizontal
+    ? { hidden: list.scrollWidth - list.clientWidth, offset: Math.abs(list.scrollLeft) }
+    : { hidden: 0, offset: 0 }
+}
+function writeOverflow(list: HTMLDivElement, { hidden, offset }: Overflow) {
   list.removeAttribute('data-overflow-pending')
   list.toggleAttribute('data-overflowing', hidden > 1)
   list.toggleAttribute('data-overflow-start', hidden > 1 && offset > 1)
@@ -352,46 +369,71 @@ export function TabsList({
   const horizontal = tabs.orientation === 'horizontal'
   const gesture = useRef<Gesture | null>(null)
   const suppressClick = useRef(false)
-  const syncIndicator = useCallback(() => {
-    const list = listRef.current
-    const mark = indicator.current
-    if (!list || !mark) return
-    const items = triggers(list)
-    const selected = items.find(
-      tab => tab.hasAttribute('data-selected') && tab.getClientRects().length > 0
-    )
+  const layout = useRef<LayoutWatch | null>(null)
+  const measured = useRef(false)
+  const selection = useRef(tabs.value)
+  // How the next layout pass reveals the selected tab once the list has a box. The reveal that
+  // mounting asks for is instant.
+  const reveal = useRef<'instant' | 'smooth' | null>('instant')
+  const finishDrag = useCallback((list: HTMLDivElement, pointerId?: number) => {
     const active = gesture.current
-    const preview =
-      active?.kind === 'selection' && active.moved && active.tab === selected
-        ? { delta: active.delta, tabs: enabledTriggers(list, items) }
-        : undefined
-    positionTabIndicator(list, mark, selected, horizontal, preview)
-  }, [horizontal])
-  const finishDrag = useCallback(
-    (list: HTMLDivElement, pointerId?: number) => {
-      const active = gesture.current
-      if (!active || (pointerId !== undefined && active.id !== pointerId)) return
-      gesture.current = null
-      if (active.moved) {
-        list.removeAttribute('data-dragging')
-        if (list.hasPointerCapture(active.id)) list.releasePointerCapture(active.id)
-        if (active.kind === 'selection') syncIndicator()
-      }
-    },
-    [syncIndicator]
-  )
+    if (!active || (pointerId !== undefined && active.id !== pointerId)) return
+    gesture.current = null
+    if (active.moved) {
+      list.removeAttribute('data-dragging')
+      if (list.hasPointerCapture(active.id)) list.releasePointerCapture(active.id)
+      if (active.kind === 'selection') layout.current?.measure()
+    }
+  }, [])
   useLayoutEffect(() => {
     const list = listRef.current
-    if (!list) return
-    const sync = () => syncTabStops(list, tabs.value)
-    sync()
-    const Observer = list.ownerDocument.defaultView?.MutationObserver
-    const observer = Observer
-      ? new Observer(records => {
-          if (records.some(record => record.target !== indicator.current)) sync()
-        })
-      : undefined
-    observer?.observe(list, {
+    const track = list?.parentElement
+    if (!list || !track) return
+    const view = list.ownerDocument.defaultView!
+    const clip = horizontal ? trackClip(list) : undefined
+    const watch = watchLayout(list, () => {
+      const items = triggers(list)
+      if (reveal.current && list.getClientRects().length > 0) {
+        const tab = horizontal && items.find(item => item.dataset.value === selection.current)
+        // Scrolling leaves layout clean, so the reads after it force nothing.
+        if (tab) revealTab(list, tab, reveal.current === 'smooth')
+        reveal.current = null
+      }
+      const overflow = readOverflow(list, horizontal)
+      const mark = indicator.current
+      let target: number[] | null = null
+      if (mark) {
+        const selected = items.find(
+          tab => tab.hasAttribute('data-selected') && tab.getClientRects().length > 0
+        )
+        const active = gesture.current
+        target = readTabIndicator(
+          list,
+          selected,
+          horizontal,
+          active?.kind === 'selection' && active.moved && active.tab === selected
+            ? { delta: active.delta, tabs: enabledTriggers(list, items) }
+            : undefined
+        )
+      }
+      const entry = tabStop(list, selection.current, items)
+      const shape = overflow.hidden > 1 ? clip?.() : undefined
+      return () => {
+        writeOverflow(list, overflow)
+        if (mark) writeTabIndicator(list, mark, target)
+        setTabStop(items, entry)
+        shape?.()
+        measured.current = true
+      }
+    })
+    layout.current = watch
+    const observe = () => watch.observe([track, ...triggers(list)])
+    observe()
+    const mutation = new view.MutationObserver(records => {
+      if (records.some(record => record.type === 'childList')) observe()
+      if (records.some(record => record.target !== indicator.current)) watch.request()
+    })
+    mutation.observe(list, {
       subtree: true,
       childList: true,
       attributes: true,
@@ -401,47 +443,20 @@ export function TabsList({
         'hidden',
         'class',
         'style',
+        'dir',
         'tabindex',
         'data-value'
       ]
     })
-    return () => observer?.disconnect()
-  }, [tabs.value, tabs.disabled])
-  useLayoutEffect(() => {
-    const list = listRef.current
-    if (!list) return
-    const mark = () => markOverflow(list, horizontal)
-    mark()
-    const view = list.ownerDocument.defaultView
-    const measure = () => {
-      mark()
-      syncIndicator()
+    // Scroll events run before the frame's style and layout, so the fades update in its pass.
+    const scrolled = () => {
+      // A scroll before the first reveal came after mount, so it keeps the position it chose.
+      if (reveal.current === 'instant') reveal.current = null
+      watch.request()
     }
-    const resize = view?.ResizeObserver ? new view.ResizeObserver(measure) : undefined
-    const watch = () => {
-      resize?.disconnect()
-      resize?.observe(list)
-      for (const tab of triggers(list)) resize?.observe(tab)
-      measure()
-    }
-    watch()
-    const mutation = view?.MutationObserver
-      ? new view.MutationObserver(records => {
-          if (records.some(record => record.type === 'childList')) watch()
-          else if (records.some(record => record.target !== indicator.current)) syncIndicator()
-        })
-      : undefined
-    mutation?.observe(list, {
-      childList: true,
-      subtree: true,
-      ...(dragToSelect && {
-        attributeFilter: ['class', 'style', 'hidden', 'dir', 'disabled', 'aria-disabled']
-      })
-    })
-    list.addEventListener('scroll', mark, { passive: true })
+    list.addEventListener('scroll', scrolled, { passive: true })
     // The list ignores the pointer between triggers, so a sideways wheel there lands on the track.
     // Hand it to the list as if it had landed on the list itself.
-    const track = list.parentElement
     const wheel = (event: WheelEvent) => {
       if (!horizontal || event.target !== track || event.ctrlKey) return
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
@@ -450,33 +465,32 @@ export function TabsList({
       list.scrollLeft += event.deltaX * unit
       if (list.scrollLeft !== before) event.preventDefault()
     }
-    track?.addEventListener('wheel', wheel, { passive: false })
-    const stopClip = horizontal ? observeOverflowClip(list) : undefined
+    track.addEventListener('wheel', wheel, { passive: false })
+    const stopShape = horizontal ? watchTrackShape(list, watch.request) : undefined
     return () => {
-      resize?.disconnect()
-      mutation?.disconnect()
-      list.removeEventListener('scroll', mark)
-      track?.removeEventListener('wheel', wheel)
-      stopClip?.()
+      watch.disconnect()
+      layout.current = null
+      mutation.disconnect()
+      list.removeEventListener('scroll', scrolled)
+      track.removeEventListener('wheel', wheel)
+      stopShape?.()
       finishDrag(list)
       list.removeAttribute('data-overflowing')
       list.removeAttribute('data-overflow-start')
       list.removeAttribute('data-overflow-end')
       list.removeAttribute('data-selection-indicator')
     }
-  }, [horizontal, dragToSelect, finishDrag, syncIndicator])
-  const revealed = useRef(false)
+  }, [horizontal, dragToSelect, finishDrag])
   useLayoutEffect(() => {
+    selection.current = tabs.value
+    if (reveal.current !== 'instant') reveal.current = 'smooth'
     const list = listRef.current
-    const tab = list && triggers(list).find(item => item.dataset.value === tabs.value)
-    if (list && tab && horizontal) {
-      revealTab(list, tab, revealed.current)
-      markOverflow(list, horizontal)
-    }
     if (list && gesture.current?.kind === 'selection') finishDrag(list)
-    syncIndicator()
-    revealed.current = true
-  }, [tabs.value, tabs.disabled, horizontal, finishDrag, syncIndicator])
+    // Mounting waits for the first pass. A later selection answers in the frame it changes in, so
+    // the indicator starts moving with the tab's own styles.
+    if (measured.current) layout.current?.measure()
+    else layout.current?.request()
+  }, [tabs.value, tabs.disabled, horizontal, finishDrag])
   return (
     <TabsListContext.Provider value={dragToSelect}>
       <div
@@ -543,7 +557,7 @@ export function TabsList({
           if (active.kind === 'scroll') list.scrollLeft = active.left - delta
           else {
             active.delta = delta
-            syncIndicator()
+            layout.current?.measure()
           }
         }}
         onPointerUp={event => {
@@ -610,7 +624,7 @@ export function TabsList({
           )}
           data-slot={joinIds('tabs-list', props['data-slot'])}
           data-orientation={tabs.orientation}
-          // Masks both inline ends until markOverflow measures the list and removes it.
+          // Masks both inline ends until the first layout pass measures the list and removes it.
           data-overflow-pending={horizontal ? '' : undefined}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

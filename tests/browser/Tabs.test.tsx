@@ -22,6 +22,9 @@ import type {} from './scrollCommands.js'
 import '../../.storybook/styles.css'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+// Lists measure after layout and before paint, so the frame after the next shows the painted state.
+const painted = () =>
+  new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 const mounted: { host: HTMLDivElement; root: Root }[] = []
 async function mount(tree: ReactNode, hydrate = false, parent = document.body) {
   const host = document.createElement('div')
@@ -37,6 +40,7 @@ async function mount(tree: ReactNode, hydrate = false, parent = document.body) {
   })
   mounted.push({ host, root })
   expect(errors).toEqual([])
+  await painted()
   return { host, render: (tree: ReactNode) => act(async () => root.render(tree)) }
 }
 afterEach(async () => {
@@ -1451,6 +1455,7 @@ test('server-rendered lists cut both inline ends until measured, then only an ov
     })
     mounted.push({ host, root })
     expect(errors).toEqual([])
+    await painted()
     expect(list.hasAttribute('data-overflow-pending')).toBe(false)
     expect(overflow(list).overflowing).toBe(overflowing)
     expect(getComputedStyle(list).clipPath === 'none').toBe(!overflowing)
