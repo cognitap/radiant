@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.16.1
+
 - A dragged ToggleGroup segment lands under the pointer when an ancestor is scaled, and never on a segment that a surrounding `fieldset` disables.
 
 ## 0.16.0
