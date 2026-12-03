@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- A dragged ToggleGroup segment lands under the pointer when an ancestor is scaled, and never on a segment that a surrounding `fieldset` disables.
+
 ## 0.16.0
 
 - ScrollArea, TableContainer, Matrix and the horizontal Stepper fade each end that hides content. A fade grows as you scroll away from its end, follows the nearest `dir`, and leaves frames, scrollbars, a one-axis ScrollArea's bar and a DataTable's sticky header opaque. A two-axis ScrollArea keeps the plain cut, since its content runs under both bars. Keyboard focus scrolls content clear of the fade. A focused scroller drops its fade, so Safari, which clips a masked box at its border, keeps its focus ring; Safari still clips a fading scroller's outer shadow. `--rad-scroll-area-edge-fade`, `--rad-table-edge-fade`, `--rad-matrix-edge-fade` and `--rad-stepper-edge-fade` (default `2rem`) size it; `0` cuts content sharply. Forced colors keep the plain cut.
