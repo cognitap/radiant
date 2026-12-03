@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { ThemeStyle } from '../../src/themes/defineTheme.js'
 import { expect, test } from 'vitest'
-import { commands, page } from 'vitest/browser'
+import { commands, page, userEvent } from 'vitest/browser'
 import {
   Matrix,
   MatrixCell,
@@ -218,7 +218,7 @@ test('content that fits, a zero fade and forced colors keep the plain cut', asyn
   expect(getComputedStyle(scroller).animationName).toBe('none')
 })
 
-test('a frame and a shadow outside the faded area stay opaque', async () => {
+test('a frame and a shadow outside the faded area stay opaque, and keyboard focus drops the fade', async () => {
   const { host } = await mount(
     <Painted>
       <div style={{ padding: 8 }}>
@@ -246,6 +246,13 @@ test('a frame and a shadow outside the faded area stay opaque', async () => {
   const middle = box.top + box.height / 2
   expect(pixel(box.right - 2, middle)).toMatchObject({ r: 255, g: 0, b: 0 })
   expect(pixel(box.right + 2, middle)).toMatchObject({ r: 0, g: 255, b: 0 })
+
+  // Safari clips a masked box at its border, so keyboard focus drops the fade to keep the ring.
+  await userEvent.tab()
+  expect(document.activeElement).toBe(scroller)
+  expect(getComputedStyle(scroller).maskImage).toBe('none')
+  scroller.blur()
+  expect(getComputedStyle(scroller).maskImage).toMatch(/^linear-gradient\(/)
 })
 
 test('Stepper, Matrix and ScrollArea take their own fade sizes', async () => {

@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- ScrollArea, TableContainer, Matrix and the horizontal Stepper fade each end that hides content. A fade grows as you scroll away from its end, follows the nearest `dir` and leaves frames, scrollbars and a one-axis ScrollArea's bars opaque. `--rad-scroll-area-edge-fade`, `--rad-table-edge-fade`, `--rad-matrix-edge-fade` and `--rad-stepper-edge-fade` (default `2rem`) size it; `0` cuts content sharply. Forced colors keep the plain cut.
+- ScrollArea, TableContainer, Matrix and the horizontal Stepper fade each end that hides content. A fade grows as you scroll away from its end, follows the nearest `dir` and leaves frames, scrollbars and a one-axis ScrollArea's bars opaque. A scroller drops its fade while it has keyboard focus, so its focus ring stays whole in every browser. `--rad-scroll-area-edge-fade`, `--rad-table-edge-fade`, `--rad-matrix-edge-fade` and `--rad-stepper-edge-fade` (default `2rem`) size it; `0` cuts content sharply. Forced colors keep the plain cut.
 
 ## 0.15.0
 
