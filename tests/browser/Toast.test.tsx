@@ -21,7 +21,7 @@ import {
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
 import { mount, click, key, pause, frame } from './familyHarness.js'
-import { controlTimeouts } from './controlledTime.js'
+import { controlTimeouts, holdFrames } from './controlledTime.js'
 const viewportStyle = { position: 'relative', inset: 'auto' } as const
 function Message(props: ToastProps) {
   return (
@@ -325,31 +325,39 @@ test('a touch press pauses the remaining timeout and a touch hover does not', as
 test('document visibility pauses timing and unmount cancels pending timeouts and announcements', async () => {
   const change = vi.fn()
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  const nextFrame = holdFrames()
   try {
-    const { host, render } = await mount(
+    const tree = (open: boolean) => (
       <ToastProvider duration={300}>
         <ToastViewport
           aria-label="Notifications"
           style={viewportStyle}
         >
-          <Message
-            defaultOpen
-            onOpenChange={change}
-          />
+          {open ? (
+            <Message
+              defaultOpen
+              onOpenChange={change}
+            />
+          ) : null}
         </ToastViewport>
       </ToastProvider>
     )
+    const { host, render } = await mount(tree(true))
     const toast = roots(host)[0]
     await pause(400)
     expect(toast.hidden).toBe(false)
     expect(toast.dataset.paused).toBe('')
+    expect(live(host).textContent).toBe('')
     hidden.mockReturnValue(false)
     document.dispatchEvent(new Event('visibilitychange'))
     await pause(30)
-    await render(null)
+    await render(tree(false))
     change.mockClear()
     await pause(400)
+    await nextFrame()
     expect(change).not.toHaveBeenCalled()
+    expect(roots(host)).toEqual([])
+    expect(live(host).textContent).toBe('')
   } finally {
     hidden.mockRestore()
   }
