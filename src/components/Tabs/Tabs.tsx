@@ -46,11 +46,14 @@ const trackClass = [
 ].join(' ')
 // The scroller reaches a fixed room past the track on every side, so a trigger can paint outside
 // itself (a focus ring, a motion layer's stretch) before the scroll container clips it. The room
-// ignores the pointer, so it never covers neighbouring controls. A horizontal list clips the block
-// axis without scrolling it, so a trackpad never moves the row up or down when something inside
-// briefly reaches past the room.
+// ignores the pointer, so it never covers neighbouring controls. iOS WebKit, matched by its
+// touch-callout property, never touch-scrolls a container that ignores the pointer, so there a
+// list that scrolls, or has yet to be measured, keeps it. A horizontal list clips the block axis
+// without scrolling it, so a trackpad never moves the row up or down when something inside briefly
+// reaches past the room.
 const listClass = [
-  'not-forced-colors:not-data-dragging:pointer-events-none not-forced-colors:[&>:not([data-slot~=tabs-indicator])]:pointer-events-auto',
+  'not-forced-colors:not-data-dragging:not-supports-[-webkit-touch-callout:none]:pointer-events-none not-forced-colors:not-data-dragging:supports-[-webkit-touch-callout:none]:[&:not([data-overflowing],[data-overflow-pending])]:pointer-events-none',
+  'not-forced-colors:[&>:not([data-slot~=tabs-indicator])]:pointer-events-auto',
   'inline-flex min-w-0 gap-[var(--rad-tabs-list-gap,0.25rem)] m-[calc(-1*(var(--_rad-tabs-list-room)))] p-[calc(var(--rad-tabs-list-padding,0.25rem)+(var(--_rad-tabs-list-room)))] data-[orientation=horizontal]:flex-row data-[orientation=horizontal]:overflow-x-auto data-[orientation=horizontal]:overflow-y-hidden data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
   '[--_rad-tabs-indicator-background:initial] [--_rad-tabs-indicator-border:initial] [--_rad-tabs-indicator-shadow:initial]',
   'not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-background:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-border:transparent] not-forced-colors:data-[selection-indicator]:[--_rad-tabs-indicator-shadow:none]'
