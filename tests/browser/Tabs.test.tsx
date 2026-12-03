@@ -855,6 +855,27 @@ test('triggers paint past their edges without the scroller clipping them', async
   expect(getComputedStyle(scroller).clipPath).toBe('none')
 })
 
+test('a control beside the track takes the pointer where the paint room overlaps it', async () => {
+  const { host } = await mount(
+    <div style={{ width: 360, padding: 40 }}>
+      <button
+        type="button"
+        data-neighbour
+        style={{ display: 'block', width: 200, height: 32, marginBottom: 4 }}
+      >
+        Neighbour
+      </button>
+      <TabsOverflowExample />
+    </div>
+  )
+  const { list } = parts(host)
+  const neighbour = host.querySelector<HTMLElement>('[data-neighbour]')!
+  const room = list.getBoundingClientRect()
+  const button = neighbour.getBoundingClientRect()
+  expect(room.top).toBeLessThan(button.bottom - 4)
+  expect(document.elementFromPoint(button.left + 60, button.bottom - 2)).toBe(neighbour)
+})
+
 test('mounted panels retain form fields and reset leaves the selected tab unchanged', async () => {
   const submit = vi.fn()
   const { host } = await mount(

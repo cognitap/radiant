@@ -6,6 +6,14 @@
 
 - Tabs, ToggleGroup, Toolbar and Menubar measure their lists after the browser lays out a frame and before it paints, so mounting them no longer forces style or layout. AnnotatedText's tab stops settle the same way. Overflow fades, indicators, the selected tab's scroll position and tab stops still show from the first painted frame. A TabsList that mounts hidden scrolls its selected tab into view when it is shown.
 
+## 0.16.2
+
+- A scrolling TabsList scrolls by touch on iPhone and iPad again. There a list that scrolls takes the pointer in its 0.75rem of paint room around the track, as iOS WebKit never touch-scrolls a container that ignores the pointer.
+
+## 0.16.1
+
+- A dragged ToggleGroup segment lands under the pointer when an ancestor is scaled, and never on a segment that a surrounding `fieldset` disables.
+
 ## 0.16.0
 
 - ScrollArea, TableContainer, Matrix and the horizontal Stepper fade each end that hides content. A fade grows as you scroll away from its end, follows the nearest `dir`, and leaves frames, scrollbars, a one-axis ScrollArea's bar and a DataTable's sticky header opaque. A two-axis ScrollArea keeps the plain cut, since its content runs under both bars. Keyboard focus scrolls content clear of the fade. A focused scroller drops its fade, so Safari, which clips a masked box at its border, keeps its focus ring; Safari still clips a fading scroller's outer shadow. `--rad-scroll-area-edge-fade`, `--rad-table-edge-fade`, `--rad-matrix-edge-fade` and `--rad-stepper-edge-fade` (default `2rem`) size it; `0` cuts content sharply. Forced colors keep the plain cut.

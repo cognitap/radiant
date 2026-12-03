@@ -693,6 +693,81 @@ for (const orientation of ['horizontal', 'vertical'] as const) {
   })
 }
 
+test('drag selection lands under the pointer in a scaled group and never on a fieldset-disabled segment', async () => {
+  const { host } = await mount(
+    <div style={{ scale: '0.5', transformOrigin: '0 0' }}>
+      <DragFixture id="drag-scaled" />
+    </div>
+  )
+  const [a, , , d] = choices(host)
+  await act(async () =>
+    commands.dragHandle('#drag-scaled [data-value=a]', dragDistance(a!, d!), false, false)
+  )
+  expect(d).toHaveAttribute('aria-pressed', 'true')
+  const fenced = await mount(
+    <ToggleGroup
+      id="drag-fieldset"
+      aria-label="Plan"
+      variant="segmented"
+      dragToSelect
+      defaultValue="a"
+    >
+      <ToggleGroupItem value="a">Alpha</ToggleGroupItem>
+      <fieldset
+        disabled
+        style={{ display: 'contents' }}
+      >
+        <ToggleGroupItem value="b">Bravo</ToggleGroupItem>
+      </fieldset>
+      <ToggleGroupItem value="c">Charlie</ToggleGroupItem>
+    </ToggleGroup>
+  )
+  const [alpha, bravo] = choices(fenced.host)
+  expect(bravo).toBeDisabled()
+  await act(async () =>
+    commands.dragHandle('#drag-fieldset [data-value=a]', dragDistance(alpha!, bravo!), false, false)
+  )
+  expect(bravo).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('drag selection leaves keyboard focus and selection unchanged', async () => {
+  const run = async (dragToSelect: boolean) => {
+    const onValueChange = vi.fn()
+    const { host } = await mount(
+      <>
+        <button>Before</button>
+        <DragFixture
+          id={`drag-keys-${dragToSelect}`}
+          dragToSelect={dragToSelect}
+          onValueChange={onValueChange}
+        />
+      </>
+    )
+    const before = host.querySelector<HTMLButtonElement>(':scope > button')!,
+      root = group(host),
+      steps: string[] = []
+    const record = () => {
+      expect(root).not.toHaveAttribute('data-dragging')
+      expect(stops(host)).toHaveLength(1)
+      steps.push(
+        `${document.activeElement?.getAttribute('data-value')}:${root.querySelector('[aria-pressed=true]')?.getAttribute('data-value') ?? '-'}`
+      )
+    }
+    await act(async () => before.focus())
+    for (const key of ['{Tab}', '{ArrowRight}', '{End}', ' ', '{Home}', '{ArrowLeft}', '{Enter}']) {
+      await act(async () => userEvent.keyboard(key))
+      record()
+    }
+    return { steps, changes: onValueChange.mock.calls.map(([value]) => value) }
+  }
+  const plain = await run(false)
+  expect(plain).toEqual({
+    steps: ['a:a', 'c:a', 'd:a', 'd:d', 'a:d', 'd:d', 'd:-'],
+    changes: ['d', null]
+  })
+  expect(await run(true)).toEqual(plain)
+})
+
 test('drag selection requires a segmented single-selection group', () => {
   expect(() =>
     renderToString(
