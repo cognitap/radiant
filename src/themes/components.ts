@@ -369,6 +369,8 @@ export const componentRegistry = {
     focusOffset: 'css',
     focusStyle: 'css',
     disabledOpacity: 'opacity',
+    edgeFade: 'css',
+    edgeBlur: 'css',
     contentRadius: 'css',
     contentPadding: 'css',
     contentColor: 'css',

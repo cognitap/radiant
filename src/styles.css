@@ -23,6 +23,79 @@
   inherits: false;
 }
 
+/* Registered so a theme may write a fade of 0 without a unit. */
+@property --_rad-tabs-edge-fade {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* How far each side of a tab list fades, from 0 to 1. Registered so the fade eases in and out. */
+@property --_rad-tabs-fade-left {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_rad-tabs-fade-right {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes rad-tabs-cut {
+  entry 0% {
+    filter: blur(var(--rad-tabs-edge-blur, 4px));
+  }
+  entry 100% {
+    filter: none;
+  }
+  exit 0% {
+    filter: none;
+  }
+  exit 100% {
+    filter: blur(var(--rad-tabs-edge-blur, 4px));
+  }
+}
+
+/* A scrolling tab list fades each side that hides more tabs, starting at the track's edge. */
+@utility rad-tabs-edge {
+  @media (forced-colors: none) {
+    --_rad-tabs-fade-left: var(--_rad-tabs-cut-left);
+    --_rad-tabs-fade-right: var(--_rad-tabs-cut-right);
+    transition:
+      --_rad-tabs-fade-left var(--rad-motion-color-duration, 150ms) ease-out,
+      --_rad-tabs-fade-right var(--rad-motion-color-duration, 150ms) ease-out;
+
+    &[data-overflowing] {
+      mask-image: linear-gradient(
+        to right,
+        rgb(0 0 0 / calc(1 - var(--_rad-tabs-fade-left))) var(--_rad-tabs-list-room),
+        #000
+          calc(var(--_rad-tabs-list-room) + var(--_rad-tabs-edge-fade) * var(--_rad-tabs-fade-left)),
+        #000
+          calc(
+            100% - var(--_rad-tabs-list-room) - var(--_rad-tabs-edge-fade) *
+              var(--_rad-tabs-fade-right)
+          ),
+        rgb(0 0 0 / calc(1 - var(--_rad-tabs-fade-right))) calc(100% - var(--_rad-tabs-list-room))
+      );
+    }
+
+    /* A tab blurs by how much of it the track's edge cuts off, so whole tabs stay sharp. Each tab
+       blurs itself: Chromium drops the mask of a backdrop blur under a superellipse clip. The
+       selected tab only fades, since a dragged selection draws its pill on a separate element.
+       Without a fill, tabs wholly out of view stay unfiltered. The default range survives
+       minifiers, which rewrite an explicit entry-to-exit range into a different one. */
+    @supports (animation-timeline: view()) {
+      &[data-overflowing] > [role='tab']:not([data-selected]) {
+        animation: var(--_rad-tabs-cut-animation, rad-tabs-cut) linear;
+        animation-timeline: view(inline var(--_rad-tabs-list-room));
+      }
+    }
+  }
+}
+
 @utility rad-focus-edge {
   @media (forced-colors: none) {
     --_rad-focus-edge-color: var(
