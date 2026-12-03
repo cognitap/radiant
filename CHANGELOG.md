@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.16.2
+
+- A scrolling TabsList scrolls by touch on iPhone and iPad again. There the list takes the pointer in its 0.75rem of paint room around the track, as iOS WebKit never touch-scrolls a container that ignores the pointer.
+
 ## 0.16.1
 
 - A dragged ToggleGroup segment lands under the pointer when an ancestor is scaled, and never on a segment that a surrounding `fieldset` disables.
