@@ -6,7 +6,7 @@
 
 ## 0.16.2
 
-- A scrolling TabsList scrolls by touch on iPhone and iPad again. There the list takes the pointer in its 0.75rem of paint room around the track, as iOS WebKit never touch-scrolls a container that ignores the pointer.
+- A scrolling TabsList scrolls by touch on iPhone and iPad again. There a list that scrolls takes the pointer in its 0.75rem of paint room around the track, as iOS WebKit never touch-scrolls a container that ignores the pointer.
 
 ## 0.16.1
 
