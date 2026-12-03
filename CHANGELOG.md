@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.15.0
+
+- A scrolling TabsList fades each end that hides more tabs. In left-to-right lists it also blurs the tabs that end cuts, except the selected tab. Keyboard focus stops clear of the fade. `--rad-tabs-edge-fade` (default `2.75rem`) and `--rad-tabs-edge-blur` (default `4px`) size the effect; set both to `0` to cut tabs sharply.
+- A scrolling TabsList takes its direction from its nearest `dir`, so a left-to-right list on a right-to-left page clips its overflowing corners on the right side.
+
 ## 0.14.5
 
 - Tabs clipped at a scrolling edge follow the track’s corner shape. Before hydration, horizontal tab lists clip both ends to the track.

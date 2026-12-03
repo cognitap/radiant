@@ -949,13 +949,17 @@ function overflow(list: HTMLElement) {
     overflowing: list.hasAttribute('data-overflowing')
   }
 }
-// A tab is in view when it sits inside the track the list draws, not the scroller's paint room.
+// A tab is in view when it sits inside the track the list draws, not the scroller's paint room,
+// and clear of the 2.75rem fade at each end that still hides more tabs.
 function insideList(list: HTMLElement, tab: HTMLElement) {
   const track = list.parentElement!
   const box = track.getBoundingClientRect()
   const rect = tab.getBoundingClientRect()
-  const left = box.left + track.clientLeft
-  return rect.left >= left - 1 && rect.right <= left + track.clientWidth + 1
+  const rtl = getComputedStyle(list).direction === 'rtl'
+  const fade = (side: 'start' | 'end') => (list.hasAttribute(`data-overflow-${side}`) ? 44 : 0)
+  const left = box.left + track.clientLeft + fade(rtl ? 'end' : 'start')
+  const right = box.left + track.clientLeft + track.clientWidth - fade(rtl ? 'start' : 'end')
+  return rect.left >= left - 1 && rect.right <= right + 1
 }
 
 test('a crowded list keeps tabs clickable and hides the scrollbar outside forced colors', async () => {
@@ -971,6 +975,7 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
   expect(insideList(list, tabs[5])).toBe(false)
   expect(overflow(list)).toEqual({ start: false, end: true, overflowing: true })
   expect(getComputedStyle(list).clipPath).not.toBe('none')
+  expect(getComputedStyle(list).maskImage).toMatch(/^linear-gradient\(/)
   expect(getComputedStyle(list).scrollbarWidth).toBe('none')
   // Something reaching past the block room is clipped, never scrolled into by a trackpad.
   const tall = document.createElement('span')
@@ -1006,6 +1011,7 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
 
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'no-preference' })
   expect(getComputedStyle(list).scrollbarWidth).toBe('auto')
+  expect(getComputedStyle(list).maskImage).toBe('none')
 
   await render(
     <div style={{ width: 360 }}>
@@ -1018,17 +1024,20 @@ test('a crowded list keeps tabs clickable and hides the scrollbar outside forced
   expect(getComputedStyle(tabs[0]!).cursor).toBe('pointer')
 })
 
-// Blue triggers fill a red track edge to edge; anything else on the page stays white.
+// Blue triggers fill a red track edge to edge; anything else on the page stays white. Without
+// `edge`, the edge fade and blur are off, so tabs cut sharply along the clip.
 function Painted({
   shape,
   dir,
   radius = '32px',
-  months = overflowMonths
+  months = overflowMonths,
+  edge
 }: {
   shape: string
   dir?: 'ltr' | 'rtl'
   radius?: string
   months?: string[]
+  edge?: { '--rad-tabs-edge-fade'?: string; '--rad-tabs-edge-blur'?: string }
 }) {
   return (
     <div
@@ -1057,7 +1066,8 @@ function Painted({
             '--rad-tabs-trigger-active-background': 'rgb(0 0 255)',
             '--rad-tabs-trigger-active-border': 'rgb(0 0 255)',
             '--rad-tabs-trigger-color': 'rgb(0 0 255)',
-            '--rad-tabs-trigger-active-color': 'rgb(0 0 255)'
+            '--rad-tabs-trigger-active-color': 'rgb(0 0 255)',
+            ...(edge ?? { '--rad-tabs-edge-fade': '0', '--rad-tabs-edge-blur': '0' })
           }}
         >
           {months.map(month => (
@@ -1190,6 +1200,144 @@ for (const radius of ['50%', 'calc(30% + 2px)', '100px / 24px']) {
     ).toEqual({ showing: 0, differing: 0 })
   })
 }
+
+// How much of a blue tab covers the red track at an inset from one inline end of the track.
+async function tabShare(host: HTMLElement, end: 'left' | 'right', inset: number) {
+  const track = host.querySelector<HTMLElement>('[data-slot~=tabs-list-track]')!
+  const box = track.getBoundingClientRect()
+  const pixel = (await capture(host.querySelector<HTMLElement>('[data-painted]')!))(
+    end === 'left' ? box.left + inset : box.right - inset,
+    box.top + box.height / 2
+  )
+  return Math.round((pixel.b / 255) * 20) / 20
+}
+
+for (const [dir, page] of [['ltr'], ['rtl'], ['ltr', 'rtl']] as const) {
+  test(`${page ? `${dir} inside ${page}` : dir}: a scrolling list fades only the ends that hide more tabs, from the track's edge`, async () => {
+    const { host } = await mount(
+      <div dir={page}>
+        <Painted
+          shape="round"
+          dir={dir}
+          edge={{ '--rad-tabs-edge-blur': '0px' }}
+        />
+      </div>
+    )
+    const { list } = parts(host)
+    const [start, end] = dir === 'ltr' ? (['left', 'right'] as const) : (['right', 'left'] as const)
+    // Each screenshot is slow, and the fade eases in, so each reading waits for it to settle.
+    const settled = { timeout: 4_000 }
+    await expect.poll(() => overflow(list)).toMatchObject({ start: false, end: true })
+    await expect.poll(() => tabShare(host, end, 1), settled).toBeLessThan(0.1)
+    await expect.poll(() => tabShare(host, end, 22), settled).toBeGreaterThan(0.3)
+    await expect.poll(() => tabShare(host, end, 22), settled).toBeLessThan(0.7)
+    await expect.poll(() => tabShare(host, end, 48), settled).toBe(1)
+    await expect.poll(() => tabShare(host, start, 1), settled).toBe(1)
+
+    list.scrollLeft = (dir === 'ltr' ? 1 : -1) * list.scrollWidth
+    await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: false })
+    await expect.poll(() => tabShare(host, end, 1), settled).toBe(1)
+    await expect.poll(() => tabShare(host, start, 1), settled).toBeLessThan(0.1)
+    await expect.poll(() => tabShare(host, start, 48), settled).toBe(1)
+  })
+}
+
+test('a zero fade and blur cut tabs sharply at the track edge and keep the usual scroll padding', async () => {
+  const { host } = await mount(<Painted shape="round" />)
+  const { list, tabs } = parts(host)
+  await expect.poll(() => overflow(list)).toMatchObject({ start: false, end: true })
+  await expect.poll(() => tabShare(host, 'right', 1), { timeout: 4_000 }).toBe(1)
+  expect(getComputedStyle(list).scrollPaddingRight).toBe('12px')
+  expect(tabs.map(tab => getComputedStyle(tab).filter)).not.toContainEqual(
+    expect.stringMatching(/^blur\((?!0px)/)
+  )
+})
+
+test('a tab blurs while the track edge cuts it, unless it is selected or wholly out of view', async () => {
+  const { host, render } = await mount(
+    <div style={{ width: 360 }}>
+      <TabsOverflowExample />
+    </div>
+  )
+  const { list, tabs } = parts(host)
+  const track = list.parentElement!
+  const cutUnselected = () =>
+    tabs.some(tab => placement(tab) === 'cut' && !tab.hasAttribute('data-selected'))
+  const blur = (tab: HTMLElement) => {
+    const filter = getComputedStyle(tab).filter
+    return filter === 'none' ? 0 : Number(/^blur\(([\d.]+)px\)$/.exec(filter)?.[1])
+  }
+  const placement = (tab: HTMLElement) => {
+    const box = track.getBoundingClientRect()
+    const left = box.left + track.clientLeft
+    const right = left + track.clientWidth
+    const rect = tab.getBoundingClientRect()
+    if (rect.right <= left || rect.left >= right) return 'out'
+    return rect.left >= left && rect.right <= right ? 'in' : 'cut'
+  }
+  // Every cut tab blurs by less than the full 4px; every other tab keeps no filter at all.
+  const blurred = () =>
+    tabs.map(tab => {
+      const amount = blur(tab)
+      const where = placement(tab)
+      const cut = where === 'cut' && !tab.hasAttribute('data-selected')
+      return { where, ok: cut ? amount > 0 && amount < 4 : amount === 0 }
+    })
+  const cutAtEnd = (tab: HTMLElement) => {
+    const box = track.getBoundingClientRect()
+    const rect = tab.getBoundingClientRect()
+    list.scrollLeft +=
+      rect.left + rect.width / 2 - (box.left + track.clientLeft + track.clientWidth)
+  }
+
+  const may = tabs[4]!
+  cutAtEnd(may)
+  await expect.poll(() => placement(may)).toBe('cut')
+  await expect.poll(() => blurred().every(tab => tab.ok)).toBe(true)
+  expect(blur(may)).toBeGreaterThan(0)
+  expect(placement(tabs[5]!)).toBe('out')
+
+  await act(async () => may.click())
+  await expect.poll(() => placement(may)).toBe('in')
+  cutAtEnd(may)
+  await expect.poll(() => placement(may)).toBe('cut')
+  await expect.poll(() => blurred().every(tab => tab.ok)).toBe(true)
+  expect(blur(may)).toBe(0)
+
+  await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'no-preference' })
+  expect(getComputedStyle(list).maskImage).toBe('none')
+  expect(tabs.map(blur)).toEqual(tabs.map(() => 0))
+
+  // The nearest direction decides, so a left-to-right list on a right-to-left page still blurs.
+  await commands.emulatePreferences({ forcedColors: 'none', reducedMotion: 'no-preference' })
+  await render(
+    <div
+      dir="rtl"
+      style={{ width: 360 }}
+    >
+      <TabsOverflowExample dir="ltr" />
+    </div>
+  )
+  const june = tabs[5]!
+  cutAtEnd(june)
+  await expect.poll(() => placement(june)).toBe('cut')
+  await expect.poll(() => blurred().every(tab => tab.ok)).toBe(true)
+  expect(blur(june)).toBeGreaterThan(0)
+
+  // Chromium mirrors a right-to-left scroller's view timeline, so a cut tab there only fades.
+  await render(
+    <div
+      dir="ltr"
+      style={{ width: 360 }}
+    >
+      <TabsOverflowExample dir="rtl" />
+    </div>
+  )
+  list.scrollLeft = -list.scrollWidth / 3
+  await expect.poll(cutUnselected).toBe(true)
+  await expect.poll(() => getComputedStyle(list).maskImage).toMatch(/^linear-gradient\(/)
+  expect(tabs.map(blur)).toEqual(tabs.map(() => 0))
+})
 
 test('a change to the inherited track shape updates the clipped start without another gesture', async () => {
   const { host } = await mount(<Painted shape="var(--example-shape, round)" />)
