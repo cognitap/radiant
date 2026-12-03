@@ -180,20 +180,31 @@ test('content that fits, a zero fade and forced colors keep the plain cut', asyn
       </TableContainer>
     </Painted>
   )
+  // A scroller that fits takes no mask, even inside one that scrolls, so its text renders as before.
   const { host, render } = await mount(
     <Painted>
-      <TableContainer
-        aria-label="Narrow"
-        style={plainTable}
+      <ScrollArea
+        aria-label="Tall"
+        style={{ width: 220, height: 100 }}
       >
-        <div style={{ ...blue, width: 180, height: 40 }} />
-      </TableContainer>
+        <TableContainer
+          aria-label="Narrow"
+          style={plainTable}
+        >
+          <div style={{ ...blue, width: 180, height: 40 }} />
+        </TableContainer>
+        <div style={{ height: 400 }} />
+      </ScrollArea>
     </Painted>
   )
-  const scroller = host.querySelector<HTMLElement>('[data-slot~=table-container]')!
+  let scroller = host.querySelector<HTMLElement>('[data-slot~=table-container]')!
+  const outer = host.querySelector<HTMLElement>('[data-slot~=scroll-area]')!
+  await expect.poll(() => getComputedStyle(outer).maskImage).toMatch(/^linear-gradient\(/)
+  expect(getComputedStyle(scroller).maskImage).toBe('none')
   expect((await settle(scroller, { 'inline-start': 0, 'inline-end': 0 }))('left', 1)).toBe(1)
 
   await render(wide({ ...plainTable, '--rad-table-edge-fade': '0' }))
+  scroller = host.querySelector<HTMLElement>('[data-slot~=table-container]')!
   expect(getComputedStyle(scroller).getPropertyValue('--_rad-scroll-edge-fade')).toBe('0px')
   scroller.scrollLeft = 200
   await expect.poll(() => scroller.scrollLeft).toBe(200)
