@@ -263,7 +263,7 @@ test('multiple selection, controlled refusal, consumer cancellation and disabled
     choices(host)[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   )
   expect(changes).toHaveBeenCalledOnce()
-  expect(stops(host)).toHaveLength(0)
+  await expect.poll(() => stops(host)).toHaveLength(0)
 })
 
 test('orientation, native RTL, non-looping edges, dynamic fieldsets and consumer keyboard cancellation preserve one tab stop', async () => {
@@ -374,7 +374,7 @@ test('a surrounding composite owns nested ToggleGroup tab stops without changing
     ),
     toolbar = host.querySelector('[role="toolbar"]')!,
     buttons = Array.from(toolbar.querySelectorAll<HTMLButtonElement>('button'))
-  expect(buttons.filter(button => button.tabIndex === 0)).toEqual([buttons[0]])
+  await expect.poll(() => buttons.filter(button => button.tabIndex === 0)).toEqual([buttons[0]])
   await act(async () => buttons[0].focus())
   await act(async () => userEvent.keyboard('{ArrowRight}'))
   expect(buttons[1]).toHaveFocus()

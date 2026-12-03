@@ -26,6 +26,7 @@ import { useControllableState } from '../../react/useControllableState.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
 import { CompositeFocusContext, useRovingFocus } from '../../react/useRovingFocus.js'
 import { useTransitionHost } from '../../motion/host.js'
+import { watchLayout, type LayoutWatch } from '../../internal/layoutPass.js'
 import type { ControlSize, Orientation, PartStyle } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { dragSegmentBox, nearestSegment, type SegmentBox } from '../shared/dragSelection.js'
@@ -216,9 +217,9 @@ export function ToggleGroup(allProps: ToggleGroupProps) {
   const horizontal = orientation === 'horizontal'
   const gesture = useRef<Gesture | null>(null)
   const suppressClick = useRef(false)
-  const syncIndicator = useRef<(() => void) | null>(null)
-  const registerIndicator = useCallback((measure: (() => void) | null) => {
-    syncIndicator.current = measure
+  const indicatorLayout = useRef<LayoutWatch | null>(null)
+  const registerIndicator = useCallback((layout: LayoutWatch | null) => {
+    indicatorLayout.current = layout
   }, [])
   const finishDrag = useCallback((pointerId?: number) => {
     const active = gesture.current
@@ -228,7 +229,7 @@ export function ToggleGroup(allProps: ToggleGroupProps) {
     const node = host.current
     node?.removeAttribute('data-dragging')
     if (node?.hasPointerCapture(active.id)) node.releasePointerCapture(active.id)
-    syncIndicator.current?.()
+    indicatorLayout.current?.measure()
   }, [])
   useLayoutEffect(() => {
     if (gesture.current) finishDrag()
@@ -334,7 +335,7 @@ export function ToggleGroup(allProps: ToggleGroupProps) {
             }
             event.preventDefault()
             active.delta = delta / active.scale
-            syncIndicator.current?.()
+            indicatorLayout.current?.measure()
           }}
           onPointerUp={event => {
             onPointerUp?.(event)
@@ -457,9 +458,10 @@ function Indicator({
   part?: PartStyle
   horizontal: boolean
   gesture: RefObject<Gesture | null>
-  register: (measure: (() => void) | null) => void
+  register: (layout: LayoutWatch | null) => void
 }) {
   const node = useRef<HTMLSpanElement>(null),
+    measured = useRef(false),
     { ref: indicatorRef } = useTransitionHost('indicator', node, motion === 'off')
   useLayoutEffect(() => {
     const mark = node.current,
@@ -467,15 +469,16 @@ function Indicator({
     if (!root || !mark) return
     const view = root.ownerDocument.defaultView!
     const items = () => groupItems(root)
-    const measure = () => {
+    const layout = watchLayout(root, () => {
       const selected = items().find(
         item => item.getAttribute('aria-pressed') === 'true' && item.getClientRects().length > 0
       )
-      mark.hidden = !selected
-      if (!selected) {
-        mark.removeAttribute('data-rad-indicator-target')
-        return
-      }
+      if (!selected)
+        return () => {
+          measured.current = true
+          if (!mark.hidden) mark.hidden = true
+          mark.removeAttribute('data-rad-indicator-target')
+        }
       const active = gesture.current
       const source = offsetBox(selected)
       const box =
@@ -483,30 +486,21 @@ function Indicator({
           ? dragSegmentBox(enabledItems(root).map(offsetBox), source, active.delta, horizontal)
           : source
       const target = [box.left, box.top, box.width, box.height]
-      for (const [index, axis] of ['x', 'y', 'width', 'height'].entries())
-        mark.style.setProperty(`--_rad-indicator-target-${axis}`, `${target[index]}px`)
-      const serialized = JSON.stringify(target)
-      if (mark.getAttribute('data-rad-indicator-target') !== serialized)
+      return () => {
+        measured.current = true
+        if (mark.hidden) mark.hidden = false
+        const serialized = JSON.stringify(target)
+        if (mark.getAttribute('data-rad-indicator-target') === serialized) return
+        for (const [index, axis] of ['x', 'y', 'width', 'height'].entries())
+          mark.style.setProperty(`--_rad-indicator-target-${axis}`, `${target[index]}px`)
         mark.setAttribute('data-rad-indicator-target', serialized)
-    }
-    let frame = 0
-    const schedule = () => {
-      if (!frame)
-        frame = view.requestAnimationFrame(() => {
-          frame = 0
-          measure()
-        })
-    }
-    const resize = new view.ResizeObserver(schedule)
-    const observe = () => {
-      resize.disconnect()
-      resize.observe(root)
-      items().forEach(item => resize.observe(item))
-    }
+      }
+    })
+    const observe = () => layout.observe(items())
     const changes = new view.MutationObserver(records => {
       if (records.some(record => record.target !== mark && !mark.contains(record.target))) {
         observe()
-        schedule()
+        layout.request()
       }
     })
     changes.observe(root, {
@@ -519,17 +513,17 @@ function Indicator({
     for (let parent = root.parentElement; parent; parent = parent.parentElement)
       changes.observe(parent, { attributes: true, attributeFilter: ['dir', 'class', 'style'] })
     observe()
-    measure()
-    register(measure)
-    view.addEventListener('resize', schedule)
-    root.ownerDocument.fonts?.addEventListener('loadingdone', schedule)
+    // Mounting waits for the first pass; a new selection moves the indicator in its own frame.
+    if (measured.current) layout.measure()
+    register(layout)
+    view.addEventListener('resize', layout.request)
+    root.ownerDocument.fonts?.addEventListener('loadingdone', layout.request)
     return () => {
       register(null)
       changes.disconnect()
-      resize.disconnect()
-      view.cancelAnimationFrame(frame)
-      view.removeEventListener('resize', schedule)
-      root.ownerDocument.fonts?.removeEventListener('loadingdone', schedule)
+      layout.disconnect()
+      view.removeEventListener('resize', layout.request)
+      root.ownerDocument.fonts?.removeEventListener('loadingdone', layout.request)
     }
   }, [value, horizontal, gesture, register])
   return (

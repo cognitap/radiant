@@ -12,6 +12,7 @@ import { scrollViewport } from './tests/browser/scrollCommands.js'
 import { dragSwitch } from './tests/browser/switchCommands.js'
 import { resizeTextarea } from './tests/browser/textareaCommands.js'
 import { emulatePreferences } from './tests/browser/mediaCommands.js'
+import { startLayoutTrace, stopLayoutTrace } from './tests/browser/layoutCommands.js'
 import { themes } from './src/examples/index.js'
 
 export default defineConfig({
@@ -77,7 +78,9 @@ export default defineConfig({
               resizeTextarea,
               dragSwitch,
               dragSlider,
-              scrollViewport
+              scrollViewport,
+              startLayoutTrace,
+              stopLayoutTrace
             },
             enabled: true,
             provider: playwright(),

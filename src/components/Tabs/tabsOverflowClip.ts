@@ -49,15 +49,12 @@ function cornerPoints(shape: string, [rx, ry]: Radius, rightSide: boolean, botto
   return (rightSide !== bottomSide ? points.reverse() : points).join(',')
 }
 
-export function observeOverflowClip(list: HTMLElement) {
-  const track = list.parentElement
-  const view = list.ownerDocument.defaultView
-  if (!track || !view) return () => {}
-  let width = track.offsetWidth
-  let height = track.offsetHeight
+/** Reads the track's shape and returns a write when the scrolling list's clip must change. */
+export function trackClip(list: HTMLElement) {
+  const track = list.parentElement!
+  const view = list.ownerDocument.defaultView!
   let previous: string | undefined
-  const sync = () => {
-    if (!list.hasAttribute('data-overflowing')) return
+  return () => {
     const style = view.getComputedStyle(track)
     const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left']
     const shapes = corners.map(corner => style.getPropertyValue(`corner-${corner}-shape`).trim())
@@ -68,9 +65,25 @@ export function observeOverflowClip(list: HTMLElement) {
       style.borderBottomWidth,
       style.borderLeftWidth
     ].map(parseFloat)
+    // A laid-out box computes its used physical size, so a vertical writing mode needs no mapping.
+    // The size covers the content box unless box-sizing is border-box.
+    const [edgeX, edgeY] =
+      style.boxSizing === 'border-box'
+        ? [0, 0]
+        : [
+            parseFloat(style.paddingLeft) +
+              parseFloat(style.paddingRight) +
+              borders[1]! +
+              borders[3]!,
+            parseFloat(style.paddingTop) +
+              parseFloat(style.paddingBottom) +
+              borders[0]! +
+              borders[2]!
+          ]
+    const width = parseFloat(style.width) + edgeX
+    const height = parseFloat(style.height) + edgeY
     const key = [width, height, ...shapes, ...radii, ...borders].join()
     if (previous === key) return
-    previous = key
     const [tl, tr, br, bl] = radii.map(radius =>
       usedRadius(list.ownerDocument, radius, width, height)
     ) as [Radius, Radius, Radius, Radius]
@@ -87,44 +100,37 @@ export function observeOverflowClip(list: HTMLElement) {
       Math.max(0, x * scale - borders[side]!),
       Math.max(0, y * scale - borders[block]!)
     ]
-    list.style.setProperty(
-      '--_rad-tabs-clip',
-      `polygon(${[
-        cornerPoints(shapes[0]!, inner(tl, 3, 0), false, false),
-        `${left} ${room},${left} 0,${right} 0,${right} ${room}`,
-        cornerPoints(shapes[1]!, inner(tr, 1, 0), true, false),
-        cornerPoints(shapes[2]!, inner(br, 1, 2), true, true),
-        `${right} ${bottom},${right} 100%,${left} 100%,${left} ${bottom}`,
-        cornerPoints(shapes[3]!, inner(bl, 3, 2), false, true)
-      ].join(',')})`
-    )
+    const clip = `polygon(${[
+      cornerPoints(shapes[0]!, inner(tl, 3, 0), false, false),
+      `${left} ${room},${left} 0,${right} 0,${right} ${room}`,
+      cornerPoints(shapes[1]!, inner(tr, 1, 0), true, false),
+      cornerPoints(shapes[2]!, inner(br, 1, 2), true, true),
+      `${right} ${bottom},${right} 100%,${left} 100%,${left} ${bottom}`,
+      cornerPoints(shapes[3]!, inner(bl, 3, 2), false, true)
+    ].join(',')})`
+    return () => {
+      previous = key
+      list.style.setProperty('--_rad-tabs-clip', clip)
+    }
   }
-  const size = view.ResizeObserver
-    ? new view.ResizeObserver(([entry]) => {
-        const box = entry?.borderBoxSize[0]
-        if (!box) return
-        const vertical = !view.getComputedStyle(track).writingMode.startsWith('horizontal')
-        width = vertical ? box.blockSize : box.inlineSize
-        height = vertical ? box.inlineSize : box.blockSize
-        sync()
-      })
-    : undefined
-  size?.observe(track, { box: 'border-box' })
-  // Watch only the owners of the inherited theme and the overflow state, never their subtrees.
-  const changes = new view.MutationObserver(sync)
-  changes.observe(list, { attributeFilter: ['data-overflowing'] })
+}
+
+/** Requests a new clip when an inherited theme value may have changed the track's shape. */
+export function watchTrackShape(list: HTMLElement, request: () => void) {
+  const track = list.parentElement!
+  const view = list.ownerDocument.defaultView!
+  // Watch only the owners of the inherited theme, never their subtrees.
+  const changes = new view.MutationObserver(request)
   for (let ancestor: Element | null = track; ancestor; ancestor = composedParent(ancestor))
     changes.observe(ancestor, { attributes: true })
   const scheme = view.matchMedia('(prefers-color-scheme: dark)')
-  scheme.addEventListener('change', sync)
-  view.addEventListener('resize', sync)
-  track.addEventListener('pointerenter', sync)
-  sync()
+  scheme.addEventListener('change', request)
+  view.addEventListener('resize', request)
+  track.addEventListener('pointerenter', request)
   return () => {
     changes.disconnect()
-    size?.disconnect()
-    scheme.removeEventListener('change', sync)
-    view.removeEventListener('resize', sync)
-    track.removeEventListener('pointerenter', sync)
+    scheme.removeEventListener('change', request)
+    view.removeEventListener('resize', request)
+    track.removeEventListener('pointerenter', request)
   }
 }
