@@ -48,3 +48,8 @@ export const pause = (ms: number) =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, ms))
   })
+/** Frame callbacks run in request order, so work already queued for the next frame has run. */
+export const frame = () =>
+  act(async () => {
+    await new Promise(resolve => requestAnimationFrame(resolve))
+  })
