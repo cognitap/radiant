@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.16.3
+
 - Tabs, ToggleGroup, Toolbar and Menubar measure their lists after the browser lays out a frame and before it paints, so mounting them no longer forces style or layout. AnnotatedText's tab stops settle the same way. Overflow fades, indicators, the selected tab's scroll position and tab stops still show from the first painted frame. A TabsList that mounts hidden scrolls its selected tab into view when it is shown.
 
 ## 0.16.2
