@@ -122,6 +122,213 @@
   }
 }
 
+/* Registered so a theme may write a fade of 0 without a unit. */
+@property --_rad-scroll-edge-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Room a component keeps clear of the fade at the inline end, block start and block end, such as a
+   bar's lane or a sticky header. None of the scroll-edge values inherit, so nested scrollers start
+   clean. */
+@property --_rad-scroll-edge-room-inline-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_rad-scroll-edge-room-block-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_rad-scroll-edge-room-block-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_rad-scroll-edge-left {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_rad-scroll-edge-right {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_rad-scroll-edge-area {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --_rad-scroll-edge-place {
+  syntax: '*';
+  inherits: false;
+}
+
+/* How far each end of a scroller fades, from 0 to 1. Without a scroll range there is no timeline,
+   so every end stays at 0. */
+@property --_rad-scroll-fade-inline-start {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_rad-scroll-fade-inline-end {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_rad-scroll-fade-block-start {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_rad-scroll-fade-block-end {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* Holds the top mask layer only while a scroll timeline runs. Unset, it leaves the mask invalid, so
+   a scroller that fits has no mask and its text keeps the platform's subpixel smoothing. */
+@property --_rad-scroll-edge-on {
+  syntax: '*';
+  inherits: false;
+}
+
+@keyframes rad-scroll-edge-on {
+  from,
+  to {
+    --_rad-scroll-edge-on: linear-gradient(#000 0 0);
+  }
+}
+
+@keyframes rad-scroll-fade-inline-start {
+  from {
+    --_rad-scroll-fade-inline-start: 0;
+  }
+  to {
+    --_rad-scroll-fade-inline-start: 1;
+  }
+}
+
+@keyframes rad-scroll-fade-inline-end {
+  from {
+    --_rad-scroll-fade-inline-end: 1;
+  }
+  to {
+    --_rad-scroll-fade-inline-end: 0;
+  }
+}
+
+@keyframes rad-scroll-fade-block-start {
+  from {
+    --_rad-scroll-fade-block-start: 0;
+  }
+  to {
+    --_rad-scroll-fade-block-start: 1;
+  }
+}
+
+@keyframes rad-scroll-fade-block-end {
+  from {
+    --_rad-scroll-fade-block-end: 1;
+  }
+  to {
+    --_rad-scroll-fade-block-end: 0;
+  }
+}
+
+/* A scroller fades each end that hides content, by --_rad-scroll-edge-fade. An end's fade grows
+   over the first stretch of that length scrolled away from it, so it follows the scroll position
+   and needs no script. The fade covers the padding box less the room a component keeps; frames and
+   system scrollbars stay opaque. The two solid layers on top flip the faded area twice and leave
+   everything else opaque, though Safari still clips at the border, dropping outer focus rings and
+   drop shadows while the fade shows. Scroll padding keeps focused content clear of the fade. A
+   browser without scroll timelines keeps the plain cut. */
+@utility rad-scroll-edge {
+  @media (forced-colors: none) {
+    @supports (animation-timeline: scroll()) {
+      --_rad-scroll-edge-left: calc(
+        var(--_rad-scroll-fade-inline-start) * (1 - var(--_rad-rtl, 0)) +
+          var(--_rad-scroll-fade-inline-end) * var(--_rad-rtl, 0)
+      );
+      --_rad-scroll-edge-right: calc(
+        var(--_rad-scroll-fade-inline-end) * (1 - var(--_rad-rtl, 0)) +
+          var(--_rad-scroll-fade-inline-start) * var(--_rad-rtl, 0)
+      );
+      --_rad-scroll-edge-area: calc(100% - var(--_rad-scroll-edge-room-inline-end))
+        calc(
+          100% - var(--_rad-scroll-edge-room-block-start) - var(--_rad-scroll-edge-room-block-end)
+        );
+      --_rad-scroll-edge-place: calc(var(--_rad-rtl, 0) * 100%)
+        var(--_rad-scroll-edge-room-block-start);
+      mask-image:
+        var(--_rad-scroll-edge-on), linear-gradient(#000 0 0),
+        linear-gradient(
+          to bottom,
+          rgb(0 0 0 / calc(1 - var(--_rad-scroll-fade-block-start))),
+          #000 calc(var(--_rad-scroll-edge-fade) * var(--_rad-scroll-fade-block-start)),
+          #000 calc(100% - var(--_rad-scroll-edge-fade) * var(--_rad-scroll-fade-block-end)),
+          rgb(0 0 0 / calc(1 - var(--_rad-scroll-fade-block-end)))
+        ),
+        linear-gradient(
+          to right,
+          rgb(0 0 0 / calc(1 - var(--_rad-scroll-edge-left))),
+          #000 calc(var(--_rad-scroll-edge-fade) * var(--_rad-scroll-edge-left)),
+          #000 calc(100% - var(--_rad-scroll-edge-fade) * var(--_rad-scroll-edge-right)),
+          rgb(0 0 0 / calc(1 - var(--_rad-scroll-edge-right)))
+        );
+      mask-origin: border-box, padding-box, padding-box, padding-box;
+      mask-clip: no-clip;
+      mask-size:
+        auto, var(--_rad-scroll-edge-area), var(--_rad-scroll-edge-area),
+        var(--_rad-scroll-edge-area);
+      mask-position: var(--_rad-scroll-edge-place);
+      mask-repeat: repeat, no-repeat, no-repeat, no-repeat;
+      mask-composite: exclude, exclude, intersect, add;
+      animation:
+        rad-scroll-fade-inline-start linear both,
+        rad-scroll-fade-inline-end linear both,
+        rad-scroll-fade-block-start linear both,
+        rad-scroll-fade-block-end linear both,
+        rad-scroll-edge-on linear both,
+        rad-scroll-edge-on linear both;
+      animation-timeline:
+        scroll(self inline), scroll(self inline), scroll(self block), scroll(self block),
+        scroll(self inline), scroll(self block);
+      animation-range:
+        0 var(--_rad-scroll-edge-fade),
+        calc(100% - var(--_rad-scroll-edge-fade)) 100%,
+        0 var(--_rad-scroll-edge-fade),
+        calc(100% - var(--_rad-scroll-edge-fade)) 100%,
+        normal,
+        normal;
+      scroll-padding-block: calc(
+          var(--_rad-scroll-edge-room-block-start) + var(--_rad-scroll-edge-fade)
+        )
+        calc(var(--_rad-scroll-edge-room-block-end) + var(--_rad-scroll-edge-fade));
+      scroll-padding-inline: var(--_rad-scroll-edge-fade)
+        calc(var(--_rad-scroll-edge-room-inline-end) + var(--_rad-scroll-edge-fade));
+
+      /* Safari clips a masked box at its border, so a focused scroller drops the fade and keeps
+         its outer focus ring. */
+      &:focus-visible {
+        mask-image: none;
+      }
+    }
+  }
+}
+
 @utility rad-focus-edge {
   @media (forced-colors: none) {
     --_rad-focus-edge-color: var(

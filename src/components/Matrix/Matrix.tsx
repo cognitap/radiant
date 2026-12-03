@@ -172,7 +172,8 @@ const rootClass = cn(
   'has-[>[role=row]>[role=columnheader]]:[--_matrix-row-offset:1]',
   // Region labels sit across a region's lower edge, so the last row leaves room below.
   'has-[>[data-slot~=matrix-region]]:pb-3',
-  scrollbarClass
+  scrollbarClass,
+  'rad-scroll-edge [--_rad-scroll-edge-fade:var(--rad-matrix-edge-fade,2rem)]'
 )
 
 /** An interactive two-dimensional grid of cells with row and column headers. */

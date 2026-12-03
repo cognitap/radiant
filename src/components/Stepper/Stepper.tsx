@@ -130,7 +130,8 @@ export function Stepper({
         className={cn(
           'm-0 min-w-0 list-none p-0',
           horizontal ? 'flex items-stretch overflow-x-auto px-1 py-2' : 'grid px-1',
-          horizontal && scrollbarClass,
+          horizontal &&
+            `${scrollbarClass} rad-scroll-edge [--_rad-scroll-edge-fade:var(--rad-stepper-edge-fade,2rem)]`,
           parts?.list?.className
         )}
         style={parts?.list?.style}

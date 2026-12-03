@@ -42,6 +42,7 @@ export function TableContainer({ className, onKeyDown, ...props }: TableContaine
         'min-w-0 max-w-full overflow-auto rounded-[var(--rad-table-radius,var(--rad-surface-radius,0.75rem))] [corner-shape:var(--rad-surface-corner-shape,round)] border-[length:var(--rad-table-border-width,var(--rad-surface-border-width,1px))] [border-style:var(--rad-surface-border-style,solid)] border-[var(--rad-table-border-color,var(--rad-color-border))] [box-shadow:var(--rad-table-shadow,var(--rad-surface-shadow,none))] forced-colors:border-[CanvasText]',
         focusRingClass,
         scrollbarClass,
+        'rad-scroll-edge [--_rad-scroll-edge-fade:var(--rad-table-edge-fade,2rem)]',
         className
       )}
     />

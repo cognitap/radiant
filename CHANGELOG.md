@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.16.0
+
+- ScrollArea, TableContainer, Matrix and the horizontal Stepper fade each end that hides content. A fade grows as you scroll away from its end, follows the nearest `dir`, and leaves frames, scrollbars, a one-axis ScrollArea's bar and a DataTable's sticky header opaque. A two-axis ScrollArea keeps the plain cut, since its content runs under both bars. Keyboard focus scrolls content clear of the fade. A focused scroller drops its fade, so Safari, which clips a masked box at its border, keeps its focus ring; Safari still clips a fading scroller's outer shadow. `--rad-scroll-area-edge-fade`, `--rad-table-edge-fade`, `--rad-matrix-edge-fade` and `--rad-stepper-edge-fade` (default `2rem`) size it; `0` cuts content sharply. Forced colors keep the plain cut.
+
 ## 0.15.0
 
 - A scrolling TabsList fades each end that hides more tabs. In left-to-right lists it also blurs the tabs that end cuts, except the selected tab. Keyboard focus stops clear of the fade. `--rad-tabs-edge-fade` (default `2.75rem`) and `--rad-tabs-edge-blur` (default `4px`) size the effect; set both to `0` to cut tabs sharply.
