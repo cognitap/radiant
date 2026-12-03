@@ -324,11 +324,12 @@ test('a touch press pauses the remaining timeout and a touch hover does not', as
 })
 test('document visibility pauses timing and unmount cancels pending timeouts and announcements', async () => {
   const change = vi.fn()
-  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
   const nextFrame = holdFrames()
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
   try {
     const tree = (open: boolean) => (
       <ToastProvider duration={300}>
+        <button>Outside</button>
         <ToastViewport
           aria-label="Notifications"
           style={viewportStyle}
@@ -344,6 +345,7 @@ test('document visibility pauses timing and unmount cancels pending timeouts and
     )
     const { host, render } = await mount(tree(true))
     const toast = roots(host)[0]
+    await act(async () => userEvent.hover(host.querySelector('button')!))
     await pause(400)
     expect(toast.hidden).toBe(false)
     expect(toast.dataset.paused).toBe('')
@@ -351,8 +353,9 @@ test('document visibility pauses timing and unmount cancels pending timeouts and
     hidden.mockReturnValue(false)
     document.dispatchEvent(new Event('visibilitychange'))
     await pause(30)
+    expect(toast.dataset.paused).toBeUndefined()
+    expect(change).not.toHaveBeenCalled()
     await render(tree(false))
-    change.mockClear()
     await pause(400)
     await nextFrame()
     expect(change).not.toHaveBeenCalled()
