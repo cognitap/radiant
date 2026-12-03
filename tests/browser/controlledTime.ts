@@ -12,3 +12,15 @@ export function controlTimeouts() {
       await vi.advanceTimersByTimeAsync(milliseconds)
     })
 }
+
+/** Hold animation frames until the test releases the next one; real timeouts keep running. */
+export function holdFrames() {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  return () =>
+    act(async () => {
+      vi.advanceTimersToNextFrame()
+    })
+}
