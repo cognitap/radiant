@@ -57,12 +57,7 @@ const listClass = [
 ].join(' ')
 // Use the browser's own track clipping before hydration. Once measured, the polygon leaves the
 // block-axis paint room open and clips only the inline sides that have scrolled out of view.
-// Chromium mirrors a right-to-left scroller's view timeline, so there cut tabs fade without blurring.
-const overflowClipClass = [
-  '[--_rad-tabs-cut-start:0] [--_rad-tabs-cut-end:0] data-overflow-start:[--_rad-tabs-cut-start:1] data-overflow-end:[--_rad-tabs-cut-end:1]',
-  '[--_rad-tabs-cut-left:var(--_rad-tabs-cut-start)] [--_rad-tabs-cut-right:var(--_rad-tabs-cut-end)] rtl:[--_rad-tabs-cut-left:var(--_rad-tabs-cut-end)] rtl:[--_rad-tabs-cut-right:var(--_rad-tabs-cut-start)]',
-  'data-overflowing:[clip-path:var(--_rad-tabs-clip)] rad-tabs-edge rtl:[--_rad-tabs-cut-animation:none]'
-].join(' ')
+const overflowClipClass = 'data-overflowing:[clip-path:var(--_rad-tabs-clip)] rad-tabs-edge'
 // Keyboard focus brings a tab clear of the edge fade, not just to the track's edge.
 const overflowClass =
   'data-[orientation=horizontal]:[scroll-padding-inline:calc(var(--rad-tabs-list-padding,0.25rem)+(var(--_rad-tabs-list-room))+(var(--_rad-tabs-edge-fade)))] not-forced-colors:[&:is([data-overflowing],[data-overflow-pending])]:[scrollbar-width:none] not-forced-colors:[&:is([data-overflowing],[data-overflow-pending])]:[&::-webkit-scrollbar]:hidden data-overflowing:not-data-dragging:cursor-grab data-dragging:cursor-grabbing data-dragging:[&_[role=tab]:enabled]:cursor-grabbing data-dragging:select-none'

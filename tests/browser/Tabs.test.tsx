@@ -1212,30 +1212,33 @@ async function tabShare(host: HTMLElement, end: 'left' | 'right', inset: number)
   return Math.round((pixel.b / 255) * 20) / 20
 }
 
-for (const dir of ['ltr', 'rtl'] as const) {
-  test(`${dir}: a scrolling list fades only the ends that hide more tabs, from the track's edge`, async () => {
+for (const [dir, page] of [['ltr'], ['rtl'], ['ltr', 'rtl']] as const) {
+  test(`${page ? `${dir} inside ${page}` : dir}: a scrolling list fades only the ends that hide more tabs, from the track's edge`, async () => {
     const { host } = await mount(
-      <Painted
-        shape="round"
-        dir={dir}
-        edge={{ '--rad-tabs-edge-blur': '0px' }}
-      />
+      <div dir={page}>
+        <Painted
+          shape="round"
+          dir={dir}
+          edge={{ '--rad-tabs-edge-blur': '0px' }}
+        />
+      </div>
     )
     const { list } = parts(host)
     const [start, end] = dir === 'ltr' ? (['left', 'right'] as const) : (['right', 'left'] as const)
+    // Each screenshot is slow, and the fade eases in, so each reading waits for it to settle.
+    const settled = { timeout: 4_000 }
     await expect.poll(() => overflow(list)).toMatchObject({ start: false, end: true })
-    // The fade eases in, so each reading waits for it to settle.
-    await expect.poll(() => tabShare(host, end, 1)).toBeLessThan(0.1)
-    await expect.poll(() => tabShare(host, end, 22)).toBeGreaterThan(0.3)
-    await expect.poll(() => tabShare(host, end, 22)).toBeLessThan(0.7)
-    await expect.poll(() => tabShare(host, end, 48)).toBe(1)
-    await expect.poll(() => tabShare(host, start, 1)).toBe(1)
+    await expect.poll(() => tabShare(host, end, 1), settled).toBeLessThan(0.1)
+    await expect.poll(() => tabShare(host, end, 22), settled).toBeGreaterThan(0.3)
+    await expect.poll(() => tabShare(host, end, 22), settled).toBeLessThan(0.7)
+    await expect.poll(() => tabShare(host, end, 48), settled).toBe(1)
+    await expect.poll(() => tabShare(host, start, 1), settled).toBe(1)
 
     list.scrollLeft = (dir === 'ltr' ? 1 : -1) * list.scrollWidth
     await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: false })
-    await expect.poll(() => tabShare(host, end, 1)).toBe(1)
-    await expect.poll(() => tabShare(host, start, 1)).toBeLessThan(0.1)
-    await expect.poll(() => tabShare(host, start, 48)).toBe(1)
+    await expect.poll(() => tabShare(host, end, 1), settled).toBe(1)
+    await expect.poll(() => tabShare(host, start, 1), settled).toBeLessThan(0.1)
+    await expect.poll(() => tabShare(host, start, 48), settled).toBe(1)
   })
 }
 
@@ -1243,7 +1246,7 @@ test('a zero fade and blur cut tabs sharply at the track edge and keep the usual
   const { host } = await mount(<Painted shape="round" />)
   const { list, tabs } = parts(host)
   await expect.poll(() => overflow(list)).toMatchObject({ start: false, end: true })
-  await expect.poll(() => tabShare(host, 'right', 1)).toBe(1)
+  await expect.poll(() => tabShare(host, 'right', 1), { timeout: 4_000 }).toBe(1)
   expect(getComputedStyle(list).scrollPaddingRight).toBe('12px')
   expect(tabs.map(tab => getComputedStyle(tab).filter)).not.toContainEqual(
     expect.stringMatching(/^blur\((?!0px)/)
@@ -1258,6 +1261,8 @@ test('a tab blurs while the track edge cuts it, unless it is selected or wholly 
   )
   const { list, tabs } = parts(host)
   const track = list.parentElement!
+  const cutUnselected = () =>
+    tabs.some(tab => placement(tab) === 'cut' && !tab.hasAttribute('data-selected'))
   const blur = (tab: HTMLElement) => {
     const filter = getComputedStyle(tab).filter
     return filter === 'none' ? 0 : Number(/^blur\(([\d.]+)px\)$/.exec(filter)?.[1])
@@ -1303,15 +1308,33 @@ test('a tab blurs while the track edge cuts it, unless it is selected or wholly 
   expect(getComputedStyle(list).maskImage).toBe('none')
   expect(tabs.map(blur)).toEqual(tabs.map(() => 0))
 
-  // Chromium mirrors a right-to-left scroller's view timeline, so a cut tab there only fades.
+  // The nearest direction decides, so a left-to-right list on a right-to-left page still blurs.
   await commands.emulatePreferences({ forcedColors: 'none', reducedMotion: 'no-preference' })
   await render(
-    <div style={{ width: 360 }}>
+    <div
+      dir="rtl"
+      style={{ width: 360 }}
+    >
+      <TabsOverflowExample dir="ltr" />
+    </div>
+  )
+  const june = tabs[5]!
+  cutAtEnd(june)
+  await expect.poll(() => placement(june)).toBe('cut')
+  await expect.poll(() => blurred().every(tab => tab.ok)).toBe(true)
+  expect(blur(june)).toBeGreaterThan(0)
+
+  // Chromium mirrors a right-to-left scroller's view timeline, so a cut tab there only fades.
+  await render(
+    <div
+      dir="ltr"
+      style={{ width: 360 }}
+    >
       <TabsOverflowExample dir="rtl" />
     </div>
   )
   list.scrollLeft = -list.scrollWidth / 3
-  await expect.poll(() => tabs.some(tab => placement(tab) === 'cut')).toBe(true)
+  await expect.poll(cutUnselected).toBe(true)
   await expect.poll(() => getComputedStyle(list).maskImage).toMatch(/^linear-gradient\(/)
   expect(tabs.map(blur)).toEqual(tabs.map(() => 0))
 })

@@ -4,11 +4,17 @@
 @layer components {
   /* Inheritance keeps the nearest HTML direction even when a build rewrites :dir(). */
   :where([dir='ltr' i], [dir='auto' i]) {
+    --_rad-rtl: 0;
     --_rad-breadcrumb-separator-scale: none;
+    --_rad-tabs-cut-animation: rad-tabs-cut;
   }
 
+  /* Chromium mirrors a right-to-left scroller's view timeline, so cut tabs there fade without
+     blurring. */
   :where([dir='rtl' i], [dir='auto' i]:dir(rtl)) {
+    --_rad-rtl: 1;
     --_rad-breadcrumb-separator-scale: -1 1;
+    --_rad-tabs-cut-animation: none;
   }
 }
 
@@ -58,8 +64,28 @@
   }
 }
 
-/* A scrolling tab list fades each side that hides more tabs, starting at the track's edge. */
+/* A scrolling tab list clips and fades each side that hides more tabs, starting at the track's
+   edge. The cut flags are 1 for a side that hides tabs and 0 otherwise. */
 @utility rad-tabs-edge {
+  --_rad-tabs-cut-start: 0;
+  --_rad-tabs-cut-end: 0;
+  --_rad-tabs-cut-left: calc(
+    var(--_rad-tabs-cut-start) * (1 - var(--_rad-rtl, 0)) + var(--_rad-tabs-cut-end) *
+      var(--_rad-rtl, 0)
+  );
+  --_rad-tabs-cut-right: calc(
+    var(--_rad-tabs-cut-end) * (1 - var(--_rad-rtl, 0)) + var(--_rad-tabs-cut-start) *
+      var(--_rad-rtl, 0)
+  );
+
+  &[data-overflow-start] {
+    --_rad-tabs-cut-start: 1;
+  }
+
+  &[data-overflow-end] {
+    --_rad-tabs-cut-end: 1;
+  }
+
   @media (forced-colors: none) {
     --_rad-tabs-fade-left: var(--_rad-tabs-cut-left);
     --_rad-tabs-fade-right: var(--_rad-tabs-cut-right);
