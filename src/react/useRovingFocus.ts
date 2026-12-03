@@ -48,7 +48,7 @@ export function useRovingFocus<Node extends HTMLElement>({
     includeAriaDisabled
   })
   const appliedTo = useRef<Node | null>(null)
-  const settleRef = useRef<(node: Node) => ReturnType<LayoutRead>>(() => {})
+  const settleRef = useRef<(node: Node, measure?: boolean) => ReturnType<LayoutRead>>(() => {})
   const binding = useRef<{ node: Node; layout: LayoutWatch; cleanup: () => void } | null>(null)
   const ownsFocus = (node: Node) => {
     const { active, deferTo } = latest.current
@@ -65,7 +65,7 @@ export function useRovingFocus<Node extends HTMLElement>({
       return item.closest(scope) === node && (!surface || !node.contains(surface))
     })
   }
-  const enabled = (node: Node) => {
+  const enabled = (node: Node, measure = true) => {
     const { includeAriaDisabled } = latest.current
     const view = node.ownerDocument.defaultView!
     return items(node).filter(
@@ -73,13 +73,14 @@ export function useRovingFocus<Node extends HTMLElement>({
         !item.matches(':disabled') &&
         (includeAriaDisabled || item.getAttribute('aria-disabled') !== 'true') &&
         !item.closest('[inert], [hidden]') &&
-        item.getClientRects().length > 0 &&
-        !['hidden', 'collapse'].includes(view.getComputedStyle(item).visibility)
+        (!measure ||
+          (item.getClientRects().length > 0 &&
+            !['hidden', 'collapse'].includes(view.getComputedStyle(item).visibility)))
     )
   }
-  const entry = (node: Node, preferFocus: boolean) => {
+  const entry = (node: Node, preferFocus: boolean, measure = true) => {
     const { preferred } = latest.current
-    const available = enabled(node)
+    const available = enabled(node, measure)
     const focused = node.ownerDocument.activeElement
     const surface = focused?.closest('[popover], dialog')
     const nestedEntry =
@@ -112,21 +113,20 @@ export function useRovingFocus<Node extends HTMLElement>({
       deferTo,
       includeAriaDisabled
     }
-    settleRef.current = (node: Node) => {
+    settleRef.current = (node: Node, measure = true) => {
       if (!ownsFocus(node))
         return () => {
           if (appliedTo.current !== node) return
           for (const item of items(node)) if (item.tabIndex !== 0) item.tabIndex = 0
           appliedTo.current = null
         }
-      const stop = entry(node, true)
+      const stop = entry(node, true, measure)
       return () => {
         setTabStop(node, stop)
         appliedTo.current = node
       }
     }
   })
-  // Mounting settles in the first layout pass, which the binding below starts.
   useLayoutEffect(() => {
     binding.current?.layout.measure()
   }, [host, selector, scope, preferred, active, deferTo, includeAriaDisabled])
@@ -143,6 +143,10 @@ export function useRovingFocus<Node extends HTMLElement>({
     binding.current = null
     const view = node.ownerDocument.defaultView!
     const layout = watchLayout(node, () => settleRef.current(node))
+    // Attributes alone pick the first tab stop, so mounting forces no layout. The first layout pass
+    // refines it, and a subtree the browser never lays out, such as an offscreen
+    // content-visibility section, keeps it.
+    settleRef.current(node, false)?.()
     const observer = new view.MutationObserver(records => {
       const selector = latest.current.selector
       if (
@@ -194,7 +198,7 @@ export function useRovingFocus<Node extends HTMLElement>({
     []
   )
   return {
-    items: enabled,
+    items: (node: Node) => enabled(node),
     onFocus(event: FocusEvent<Node>) {
       if (
         ownsFocus(event.currentTarget) &&

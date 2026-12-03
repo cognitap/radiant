@@ -5,6 +5,12 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import {
+  Menubar,
+  MenubarContent,
+  MenubarItem,
+  MenubarMenu,
+  MenubarPortal,
+  MenubarTrigger,
   Tabs,
   TabsContent,
   TabsList,
@@ -289,6 +295,52 @@ test('a list that mounts hidden measures and reveals its selected tab in the fra
     revealed: true,
     stop: ['Accessories']
   })
+})
+
+test('a section the browser never lays out still gets its tab stops', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  let root!: Root
+  await act(async () => {
+    root = createRoot(host)
+    root.render(
+      <>
+        <div style={{ height: 4000 }} />
+        <section style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 200px' }}>
+          <Menubar aria-label="App">
+            {['File', 'Edit'].map(name => (
+              <MenubarMenu
+                key={name}
+                value={name}
+              >
+                <MenubarTrigger>{name}</MenubarTrigger>
+                <MenubarPortal>
+                  <MenubarContent>
+                    <MenubarItem>Open</MenubarItem>
+                  </MenubarContent>
+                </MenubarPortal>
+              </MenubarMenu>
+            ))}
+          </Menubar>
+          <ToggleGroup
+            aria-label="Range"
+            defaultValue="month"
+          >
+            <ToggleGroupItem value="day">Day</ToggleGroupItem>
+            <ToggleGroupItem value="month">Month</ToggleGroupItem>
+          </ToggleGroup>
+        </section>
+      </>
+    )
+  })
+  mounted.push({ host, root })
+  await painted()
+  const stops = (selector: string) =>
+    Array.from(host.querySelectorAll<HTMLElement>(selector))
+      .filter(item => item.tabIndex === 0)
+      .map(item => item.textContent)
+  expect(stops('[role=menubar] [role=menuitem]')).toEqual(['File'])
+  expect(stops('[role=group] button')).toEqual(['Month'])
 })
 
 test('mounting lists and groups forces no style or layout', async () => {
