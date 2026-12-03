@@ -3,6 +3,7 @@ import type { ThemeStyle } from '../../src/themes/defineTheme.js'
 import { expect, test } from 'vitest'
 import { commands, page, userEvent } from 'vitest/browser'
 import {
+  DataTable,
   Matrix,
   MatrixCell,
   MatrixRow,
@@ -79,10 +80,10 @@ async function settle(scroller: HTMLElement, fades: Fades = {}) {
   }
 }
 
-for (const [dir, page] of [['ltr'], ['rtl'], ['ltr', 'rtl']] as const) {
-  test(`${page ? `${dir} inside ${page}` : dir}: a scroller fades each end that hides content, by how far it has scrolled`, async () => {
+for (const [dir, outer] of [['ltr'], ['rtl'], ['ltr', 'rtl']] as const) {
+  test(`${outer ? `${dir} inside ${outer}` : dir}: a scroller fades each end that hides content, by how far it has scrolled`, async () => {
     const { host } = await mount(
-      <div dir={page}>
+      <div dir={outer}>
         <Painted dir={dir}>
           <TableContainer
             aria-label="Wide"
@@ -168,6 +169,112 @@ for (const dir of ['ltr', 'rtl'] as const) {
     expect(ink('top', 1)).toBeLessThan(0.1)
   })
 }
+
+test('a scroller inside a one-axis ScrollArea fades to its own edge, and a two-axis ScrollArea keeps the plain cut', async () => {
+  const box = { width: 220, height: 100 }
+  const { host, render } = await mount(
+    <Painted>
+      <ScrollArea
+        aria-label="Tall"
+        style={box}
+      >
+        <TableContainer
+          aria-label="Wide"
+          style={plainTable}
+        >
+          <div style={{ ...blue, width: 600, height: 40 }} />
+        </TableContainer>
+        <div style={{ height: 400 }} />
+      </ScrollArea>
+    </Painted>
+  )
+  const area = () => host.querySelector<HTMLElement>('[data-slot~=scroll-area]')!
+  const inner = () => host.querySelector<HTMLElement>('[data-slot~=table-container]')!
+  // The outer area keeps its bar lane clear, but that room is its own: the inner table still
+  // fades right up to its end.
+  await expect.poll(() => area().hasAttribute('data-enhanced')).toBe(true)
+  expect(getComputedStyle(area()).getPropertyValue('--_rad-scroll-edge-room-inline-end')).toBe(
+    '24px'
+  )
+  expect((await settle(inner(), { 'inline-end': 1 }))('right', 1)).toBeLessThan(0.1)
+
+  await render(
+    <Painted>
+      <ScrollArea
+        aria-label="Wide"
+        orientation="horizontal"
+        style={box}
+      >
+        <div style={{ width: 600 }}>
+          <TableContainer
+            aria-label="Tall"
+            style={{ ...plainTable, height: 60 }}
+          >
+            <div style={{ ...blue, height: 300 }} />
+          </TableContainer>
+        </div>
+      </ScrollArea>
+    </Painted>
+  )
+  await expect.poll(() => area().hasAttribute('data-enhanced')).toBe(true)
+  expect(getComputedStyle(area()).getPropertyValue('--_rad-scroll-edge-room-block-end')).toBe(
+    '24px'
+  )
+  expect((await settle(inner(), { 'block-end': 1 }))('bottom', 1)).toBeLessThan(0.1)
+
+  // With both axes content runs under the bars, so the area doesn't fade.
+  await render(
+    <Painted>
+      <ScrollArea
+        aria-label="Both"
+        orientation="both"
+        style={box}
+      >
+        <div style={{ ...blue, width: 600, height: 400 }} />
+      </ScrollArea>
+    </Painted>
+  )
+  await expect.poll(() => area().hasAttribute('data-enhanced')).toBe(true)
+  expect(getComputedStyle(area()).maskImage).toBe('none')
+  expect(getComputedStyle(area()).animationName).toBe('none')
+})
+
+test("a DataTable's sticky header stays clear of the fade, which starts at its foot", async () => {
+  const solid = { ...blue, color: 'rgb(0 0 255)' }
+  const { host } = await mount(
+    <Painted>
+      <DataTable
+        caption="Rows"
+        stickyHeader
+        columns={[
+          { id: 'id', header: 'Row', rowHeader: true, cell: (row: { id: string }) => row.id }
+        ]}
+        rows={Array.from({ length: 40 }, (_, index) => ({ id: String(index) }))}
+        getRowId={row => row.id}
+        parts={{ header: { style: solid }, row: { style: solid } }}
+        style={
+          {
+            ...plainTable,
+            height: 160,
+            '--rad-table-border-color': 'rgb(0 0 255)'
+          } satisfies ThemeStyle
+        }
+      />
+    </Painted>
+  )
+  const scroller = host.querySelector<HTMLElement>('[data-slot~=data-table]')!
+  const head = host.querySelector('thead')!.offsetHeight
+  expect(head).toBeGreaterThan(0)
+  await expect
+    .poll(() => getComputedStyle(scroller).getPropertyValue('--_rad-scroll-edge-room-block-start'))
+    .toBe(`${head}px`)
+
+  scroller.scrollTop = 200
+  const ink = await settle(scroller, { 'block-start': 1 })
+  expect(ink('top', 2)).toBe(1)
+  expect(ink('top', head - 2)).toBe(1)
+  expect(ink('top', head + 2)).toBeLessThan(0.15)
+})
 
 test('content that fits, a zero fade and forced colors keep the plain cut', async () => {
   const wide = (style: ThemeStyle) => (
@@ -299,7 +406,7 @@ test('Stepper, Matrix and ScrollArea take their own fade sizes', async () => {
     scrollers.map(node => getComputedStyle(node).getPropertyValue('--_rad-scroll-edge-fade'))
   for (const node of scrollers) {
     expect(node.scrollWidth).toBeGreaterThan(node.clientWidth)
-    expect(getComputedStyle(node).maskImage).toMatch(/^linear-gradient\(/)
+    await expect.poll(() => getComputedStyle(node).maskImage).toMatch(/^linear-gradient\(/)
     await expect
       .poll(() => getComputedStyle(node).getPropertyValue('--_rad-scroll-fade-inline-end'))
       .toBe('1')

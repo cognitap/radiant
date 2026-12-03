@@ -55,6 +55,12 @@ type Gesture = {
 }
 const hitSize = 24
 export { hitSize as scrollAreaHitSize }
+// Along one axis, content never reaches the bar's lane, so the edge fade leaves it opaque.
+const barRoom: Record<ScrollAreaOrientation, ThemeStyle> = {
+  vertical: { '--_rad-scroll-edge-room-inline-end': `${hitSize}px` },
+  horizontal: { '--_rad-scroll-edge-room-block-end': `${hitSize}px` },
+  both: {}
+}
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 function tracks(metrics: Metrics) {
   const vertical = metrics.orientation !== 'horizontal' && metrics.scrollHeight > metrics.height + 1
@@ -291,7 +297,7 @@ export function ScrollArea({
       role="group"
       ref={hostRef}
       tabIndex={tabIndex}
-      style={style}
+      style={metrics ? { ...barRoom[orientation], ...style } : style}
       data-slot={joinIds('scroll-area', props['data-slot'])}
       data-orientation={orientation}
       data-visibility={visibility}
@@ -299,10 +305,10 @@ export function ScrollArea({
       className={cn(
         'relative box-border min-h-0 min-w-0 [scrollbar-width:thin] [scrollbar-color:var(--rad-scroll-area-thumb-color,var(--rad-color-muted-foreground,oklch(0.45_0.01_286)))_var(--rad-scroll-area-track-color,var(--rad-control-track-background,var(--rad-color-surface,oklch(1_0_0))))]',
         'data-enhanced:[scrollbar-width:none] [&[data-enhanced]::-webkit-scrollbar]:hidden',
-        // Along one axis, content never reaches the bar's lane, one hit size wide, so the edge
-        // fade leaves the bar opaque. With both axes content runs under the bars, which then fade
-        // with it.
-        'rad-scroll-edge [--_rad-scroll-edge-fade:var(--rad-scroll-area-edge-fade,2rem)] data-enhanced:data-[orientation=vertical]:[--_rad-scroll-edge-room-inline:24px] data-enhanced:data-[orientation=horizontal]:[--_rad-scroll-edge-room-block:24px]',
+        // With both axes content runs under the bars, which a fade would dim, so only one-axis
+        // areas fade.
+        orientation !== 'both' &&
+          'rad-scroll-edge [--_rad-scroll-edge-fade:var(--rad-scroll-area-edge-fade,2rem)]',
         focusRingClass,
         orientation === 'vertical'
           ? 'overflow-x-hidden overflow-y-auto'

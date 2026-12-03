@@ -176,14 +176,14 @@ export function DataTable<Row>({
     const node = viewport.current
     const header = head.current
     const view = node?.ownerDocument.defaultView
-    if (!rowHeight || !node || !header || !view) return
+    if (!(rowHeight || stickyHeader) || !node || !header || !view) return
     const observer = new view.ResizeObserver(() => {
       setSize({ head: header.offsetHeight, viewport: node.clientHeight })
     })
     observer.observe(node)
     observer.observe(header)
     return () => observer.disconnect()
-  }, [rowHeight])
+  }, [rowHeight, stickyHeader])
 
   useLayoutEffect(() => {
     if (viewport.current && rowHeight) viewport.current.scrollTop = 0
@@ -242,7 +242,12 @@ export function DataTable<Row>({
       ref={viewportRef}
       aria-label={caption}
       data-slot={slot ? 'data-table ' + slot : 'data-table'}
-      style={{ ...(virtual && { height: virtual.height }), ...style }}
+      style={{
+        ...(virtual && { height: virtual.height }),
+        // A sticky header stays clear of the edge fade, which starts below it.
+        ...(stickyHeader && { '--_rad-scroll-edge-room-block-start': `${size.head}px` }),
+        ...style
+      }}
       onScroll={event => {
         onScroll?.(event)
         if (virtual) setTop(event.currentTarget.scrollTop)

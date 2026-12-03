@@ -129,6 +129,49 @@
   initial-value: 0px;
 }
 
+/* Room a component keeps clear of the fade at the inline end, block start and block end, such as a
+   bar's lane or a sticky header. None of the scroll-edge values inherit, so nested scrollers start
+   clean. */
+@property --_rad-scroll-edge-room-inline-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_rad-scroll-edge-room-block-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_rad-scroll-edge-room-block-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_rad-scroll-edge-left {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_rad-scroll-edge-right {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_rad-scroll-edge-area {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --_rad-scroll-edge-place {
+  syntax: '*';
+  inherits: false;
+}
+
 /* How far each end of a scroller fades, from 0 to 1. Without a scroll range there is no timeline,
    so every end stays at 0. */
 @property --_rad-scroll-fade-inline-start {
@@ -207,10 +250,10 @@
 
 /* A scroller fades each end that hides content, by --_rad-scroll-edge-fade. An end's fade grows
    over the first stretch of that length scrolled away from it, so it follows the scroll position
-   and needs no script. The fade covers the padding box less any bar room a component reserves at
-   the inline or block end; frames and system scrollbars stay opaque, and so do focus rings and drop
-   shadows where the browser honours an unclipped mask.
-   The two solid layers on top flip the faded area twice and leave everything else opaque. A
+   and needs no script. The fade covers the padding box less the room a component keeps; frames and
+   system scrollbars stay opaque. The two solid layers on top flip the faded area twice and leave
+   everything else opaque, though Safari still clips at the border, dropping outer focus rings and
+   drop shadows while the fade shows. Scroll padding keeps focused content clear of the fade. A
    browser without scroll timelines keeps the plain cut. */
 @utility rad-scroll-edge {
   @media (forced-colors: none) {
@@ -223,8 +266,12 @@
         var(--_rad-scroll-fade-inline-end) * (1 - var(--_rad-rtl, 0)) +
           var(--_rad-scroll-fade-inline-start) * var(--_rad-rtl, 0)
       );
-      --_rad-scroll-edge-size: calc(100% - var(--_rad-scroll-edge-room-inline, 0px))
-        calc(100% - var(--_rad-scroll-edge-room-block, 0px));
+      --_rad-scroll-edge-area: calc(100% - var(--_rad-scroll-edge-room-inline-end))
+        calc(
+          100% - var(--_rad-scroll-edge-room-block-start) - var(--_rad-scroll-edge-room-block-end)
+        );
+      --_rad-scroll-edge-place: calc(var(--_rad-rtl, 0) * 100%)
+        var(--_rad-scroll-edge-room-block-start);
       mask-image:
         var(--_rad-scroll-edge-on), linear-gradient(#000 0 0),
         linear-gradient(
@@ -244,9 +291,9 @@
       mask-origin: border-box, padding-box, padding-box, padding-box;
       mask-clip: no-clip;
       mask-size:
-        auto, var(--_rad-scroll-edge-size), var(--_rad-scroll-edge-size),
-        var(--_rad-scroll-edge-size);
-      mask-position: calc(var(--_rad-rtl, 0) * 100%) 0;
+        auto, var(--_rad-scroll-edge-area), var(--_rad-scroll-edge-area),
+        var(--_rad-scroll-edge-area);
+      mask-position: var(--_rad-scroll-edge-place);
       mask-repeat: repeat, no-repeat, no-repeat, no-repeat;
       mask-composite: exclude, exclude, intersect, add;
       animation:
@@ -266,6 +313,12 @@
         calc(100% - var(--_rad-scroll-edge-fade)) 100%,
         normal,
         normal;
+      scroll-padding-block: calc(
+          var(--_rad-scroll-edge-room-block-start) + var(--_rad-scroll-edge-fade)
+        )
+        calc(var(--_rad-scroll-edge-room-block-end) + var(--_rad-scroll-edge-fade));
+      scroll-padding-inline: var(--_rad-scroll-edge-fade)
+        calc(var(--_rad-scroll-edge-room-inline-end) + var(--_rad-scroll-edge-fade));
 
       /* Safari clips a masked box at its border, so a focused scroller drops the fade and keeps
          its outer focus ring. */
