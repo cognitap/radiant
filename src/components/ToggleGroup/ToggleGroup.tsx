@@ -109,6 +109,8 @@ type Gesture = {
   moved: boolean
   item: HTMLButtonElement
   delta: number
+  /** Screen pixels per layout pixel along the drag axis, for groups under a scaled ancestor. */
+  scale: number
 }
 
 function groupItems(root: HTMLElement) {
@@ -119,7 +121,7 @@ function groupItems(root: HTMLElement) {
 function enabledItems(root: HTMLElement) {
   return groupItems(root).filter(
     item =>
-      !item.disabled &&
+      !item.matches(':disabled') &&
       item.getAttribute('aria-disabled') !== 'true' &&
       item.getClientRects().length > 0
   )
@@ -297,13 +299,17 @@ export function ToggleGroup(allProps: ToggleGroupProps) {
               item.getAttribute('aria-disabled') === 'true'
             )
               return
+            const root = event.currentTarget,
+              rect = root.getBoundingClientRect(),
+              scale = horizontal ? rect.width / root.offsetWidth : rect.height / root.offsetHeight
             gesture.current = {
               id: event.pointerId,
               x: event.clientX,
               y: event.clientY,
               moved: false,
               item,
-              delta: 0
+              delta: 0,
+              scale: Number.isFinite(scale) && scale > 0 ? scale : 1
             }
           }}
           onPointerMove={event => {
@@ -327,7 +333,7 @@ export function ToggleGroup(allProps: ToggleGroupProps) {
               suppressClick.current = true
             }
             event.preventDefault()
-            active.delta = delta
+            active.delta = delta / active.scale
             syncIndicator.current?.()
           }}
           onPointerUp={event => {
@@ -341,7 +347,8 @@ export function ToggleGroup(allProps: ToggleGroupProps) {
                 !candidates.includes(active.item)
               )
                 return
-              const delta = horizontal ? event.clientX - active.x : event.clientY - active.y
+              const delta =
+                (horizontal ? event.clientX - active.x : event.clientY - active.y) / active.scale
               const target = nearestSegment(candidates, active.item, delta, horizontal, offsetBox)
               if (target !== active.item && target.dataset.value !== undefined) {
                 target.focus({ preventScroll: true })
