@@ -116,6 +116,7 @@ Shared geometry:
 - Buttons inside a field or chip (`NumberField` steppers, `PasswordInput` toggle, `Tag` remove) stay flat and inherit the field's typography.
 - Keyboard focus reads the family's `focus*` overrides, then `tokens.focus`. Menu, listbox, and `Command` items show focus with the item highlight.
 - Native scroll containers draw `ScrollArea`'s `thumbColor` at 45% opacity on a transparent track, and use system scrollbars under `forced-colors`.
+- `ScrollArea`, `TableContainer`, `Matrix`, and horizontal `Stepper` fade each end that hides content by their `edgeFade` (2rem); `0` turns it off.
 
 ## Spacing scale
 

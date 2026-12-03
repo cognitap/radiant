@@ -723,7 +723,8 @@ export const componentRegistry = {
     paddingBlockTight: 'css',
     paddingInlineAiry: 'css',
     paddingBlockAiry: 'css',
-    fontSize: 'css'
+    fontSize: 'css',
+    edgeFade: 'css'
   },
   fieldset: { gap: 'css' },
   checkboxGroup: { gap: 'css' },
@@ -737,7 +738,7 @@ export const componentRegistry = {
     indicatorRadius: 'css',
     indicatorShadow: 'css'
   },
-  scrollArea: { size: 'css', radius: 'css', thumbColor: 'css', trackColor: 'css' },
+  scrollArea: { size: 'css', radius: 'css', thumbColor: 'css', trackColor: 'css', edgeFade: 'css' },
   radioGroup: { gap: 'css' },
   annotatedText: {
     gap: 'css',
@@ -819,8 +820,10 @@ export const componentRegistry = {
     radius: 'css',
     cellTextSize: 'css',
     headerSize: 'css',
-    regionBorderWidth: 'css'
-  }
+    regionBorderWidth: 'css',
+    edgeFade: 'css'
+  },
+  stepper: { edgeFade: 'css' }
 } as const
 
 type ValueKind = 'css' | 'weight' | 'number' | 'opacity'
