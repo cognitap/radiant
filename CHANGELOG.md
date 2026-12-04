@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Slider gains opt-in `stops`, the only values it can take. Stops sit on the track by value, so uneven gaps keep their length. A drag snaps to the nearest stop, arrow keys move one stop, Page keys about a tenth of the track and Home and End to the first and last stop. With `snapOnRelease` the drag is free and lands on the nearest stop.
+
 ## 0.16.3
 
 - Tabs, ToggleGroup, Toolbar and Menubar measure their lists after the browser lays out a frame and before it paints, so mounting them no longer forces style or layout. AnnotatedText's tab stops settle the same way. Overflow fades, indicators, the selected tab's scroll position and tab stops still show from the first painted frame. A TabsList that mounts hidden scrolls its selected tab into view when it is shown.

@@ -650,3 +650,230 @@ test('thumb width, height and border style are themeable and fall back to thumb 
   expect(thumb(square).height).toBe('24px')
   expect(thumb(square).borderStyle).toBe('dotted')
 })
+
+const years = [1838, 1840, 1844, 1853, 1855, 1856, 1859, 1860, 1862, 1867, 1896, 1904]
+function expectStopReports(values: number[], onChangeValues: number[], last: number) {
+  expect(values.every(value => years.includes(value))).toBe(true)
+  expect(values.some((value, index) => value === values[index - 1])).toBe(false)
+  expect(values.at(-1)).toBe(last)
+  expect(onChangeValues).toEqual(values)
+}
+
+test.each([
+  { dir: 'ltr', orientation: 'horizontal', next: 'ArrowRight', previous: 'ArrowLeft' },
+  { dir: 'rtl', orientation: 'horizontal', next: 'ArrowLeft', previous: 'ArrowRight' },
+  { dir: 'ltr', orientation: 'vertical', next: 'ArrowRight', previous: 'ArrowLeft' }
+] as const)(
+  'stops: $dir $orientation keys move to adjacent stops, Page keys about a tenth of the track and Home or End to the ends',
+  async ({ dir, orientation, next, previous }) => {
+    const values = vi.fn<(value: number) => void>(),
+      native = vi.fn<(value: number) => void>()
+    const { host } = await mount(
+      <form dir={dir}>
+        <Slider
+          aria-label="Year"
+          name="year"
+          orientation={orientation}
+          stops={years}
+          defaultValue={1838}
+          onChange={event => native(event.currentTarget.valueAsNumber)}
+          onValueChange={values}
+        />
+      </form>
+    )
+    const input = host.querySelector('input')!
+    await act(async () => {
+      input.focus()
+      await userEvent.keyboard(
+        `{${next}}{ArrowUp}{${previous}}{ArrowDown}{ArrowDown}{End}{${next}}{PageDown}{PageDown}{Home}{PageUp}`
+      )
+    })
+    expect(values.mock.calls.flat()).toEqual([1840, 1844, 1840, 1838, 1904, 1896, 1867, 1838, 1844])
+    expect(native.mock.calls.flat()).toEqual(values.mock.calls.flat())
+    expect(new FormData(host.querySelector('form')!).get('year')).toBe('1844')
+  }
+)
+
+test.each([
+  { dir: 'ltr', touch: false, controlled: false, orientation: 'horizontal' },
+  { dir: 'rtl', touch: false, controlled: true, orientation: 'horizontal' },
+  { dir: 'ltr', touch: true, controlled: true, orientation: 'horizontal' },
+  { dir: 'ltr', touch: false, controlled: false, orientation: 'vertical' }
+] as const)(
+  'stops: a real $orientation $dir drag (touch: $touch, controlled: $controlled) snaps live to the nearest stop by value',
+  async ({ dir, touch, controlled, orientation }) => {
+    const values = vi.fn<(value: number) => void>(),
+      native = vi.fn<(value: number) => void>()
+    function Example() {
+      const [year, setYear] = useState(1838)
+      return (
+        <form
+          dir={dir}
+          style={{ width: 300 }}
+        >
+          <Slider
+            id="year-slider"
+            aria-label="Year"
+            name="year"
+            orientation={orientation}
+            stops={years}
+            {...(controlled ? { value: year } : { defaultValue: 1838 })}
+            onChange={event => native(event.currentTarget.valueAsNumber)}
+            onValueChange={next => {
+              values(next)
+              setYear(next)
+            }}
+          />
+        </form>
+      )
+    }
+    const { host } = await mount(<Example />)
+    const input = host.querySelector('input')!
+    expect(input.valueAsNumber).toBe(1838)
+    await act(async () => {
+      await commands.dragSlider('#year-slider', 0.85, touch, !touch)
+    })
+    // 85% of 1838 to 1904 is 1894.1, nearest 1896. Evenly spaced stops would give 1867.
+    expect(input.valueAsNumber).toBe(1896)
+    expect(new FormData(host.querySelector('form')!).get('year')).toBe('1896')
+    expectStopReports(values.mock.calls.flat(), native.mock.calls.flat(), 1896)
+  }
+)
+
+test.each([
+  { controlled: false, touch: false },
+  { controlled: true, touch: false },
+  { controlled: true, touch: true }
+])(
+  'stops with snapOnRelease drag freely and settle on the nearest stop (controlled: $controlled, touch: $touch)',
+  async ({ controlled, touch }) => {
+    const values = vi.fn<(value: number) => void>()
+    function Example() {
+      const [year, setYear] = useState(1838)
+      return (
+        <form style={{ width: 300 }}>
+          <Slider
+            id="free-year"
+            aria-label="Year"
+            name="year"
+            stops={years}
+            snapOnRelease
+            {...(controlled ? { value: year } : { defaultValue: 1838 })}
+            onValueChange={next => {
+              values(next)
+              setYear(next)
+            }}
+          />
+        </form>
+      )
+    }
+    const { host } = await mount(<Example />, true)
+    const input = host.querySelector('input')!
+    await act(async () => {
+      await commands.dragSlider('#free-year', 0.85, touch)
+    })
+    const reported = values.mock.calls.flat()
+    expect(reported.some(value => !years.includes(value))).toBe(true)
+    expect(reported.at(-1)).toBe(1896)
+    expect(input.valueAsNumber).toBe(1896)
+    expect(input.step).toBe('any')
+    expect(new FormData(host.querySelector('form')!).get('year')).toBe('1896')
+    await act(async () => {
+      input.focus()
+      await userEvent.keyboard('{ArrowRight}')
+    })
+    expect(input.valueAsNumber).toBe(1904)
+  }
+)
+
+test('stops: a controlled owner can refuse a stop, and accepted keys and drags report stops only', async () => {
+  const values = vi.fn<(value: number) => void>()
+  function Example({ accept }: { accept: boolean }) {
+    const [year, setYear] = useState(1867)
+    return (
+      <div style={{ width: 300 }}>
+        <Slider
+          id="owned-year"
+          aria-label="Year"
+          stops={years}
+          value={year}
+          aria-valuetext={`Year ${year}`}
+          onValueChange={next => {
+            values(next)
+            if (accept) setYear(next)
+          }}
+        />
+      </div>
+    )
+  }
+  const view = await mount(<Example accept={false} />)
+  const input = view.host.querySelector('input')!
+  await act(async () => {
+    input.focus()
+    await userEvent.keyboard('{ArrowRight}')
+  })
+  expect(values).toHaveBeenLastCalledWith(1896)
+  expect(input.valueAsNumber).toBe(1867)
+  await view.render(<Example accept />)
+  await act(async () => {
+    await userEvent.keyboard('{ArrowRight}')
+  })
+  expect(input.valueAsNumber).toBe(1896)
+  expect(input.getAttribute('aria-valuetext')).toBe('Year 1896')
+  await act(async () => {
+    await commands.dragSlider('#owned-year', 0.2, false, true)
+  })
+  // 20% of the track is 1851.2, nearest 1853.
+  expect(input.valueAsNumber).toBe(1853)
+  expect(values.mock.calls.flat().every(value => years.includes(value))).toBe(true)
+})
+
+test('stops: bounds default to the outer stops, defaults start on the nearest stop and form reset restores it', async () => {
+  const values = vi.fn<(value: number) => void>()
+  const { host } = await mount(
+    <form style={{ width: 300 }}>
+      <Slider
+        id="reset-year"
+        aria-label="Year"
+        name="year"
+        stops={[1904, 1867, 1838, 1867, 1896]}
+        defaultValue={1850}
+        onValueChange={values}
+      />
+      <Slider
+        aria-label="Era"
+        name="era"
+        stops={years}
+      />
+    </form>
+  )
+  const year = host.querySelector('input')!
+  const form = host.querySelector('form')!
+  expect([year.min, year.max, year.step]).toEqual(['1838', '1904', 'any'])
+  expect(Object.fromEntries(new FormData(form))).toEqual({ year: '1838', era: '1867' })
+  await act(async () => {
+    year.focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}')
+  })
+  expect(year.valueAsNumber).toBe(1896)
+  expect(values.mock.calls.flat()).toEqual([1867, 1896])
+  await act(async () => form.reset())
+  expect(year.valueAsNumber).toBe(1838)
+  await act(async () => {
+    await commands.dragSlider('#reset-year', 0.85, false, true)
+  })
+  // The drag starts from the reset value, so its first report is a different stop.
+  const dragged = [1838, ...values.mock.calls.flat().slice(2)]
+  expect(dragged.some((value, index) => value === dragged[index - 1])).toBe(false)
+  expect(dragged.at(-1)).toBe(1896)
+  for (const stops of [years, []])
+    expect(() =>
+      renderToString(
+        <Slider
+          aria-label="Year"
+          min={1840}
+          stops={stops}
+        />
+      )
+    ).toThrow(RangeError)
+})

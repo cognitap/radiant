@@ -6,7 +6,8 @@ export async function dragSlider(
   context: BrowserCommandContext,
   selector: string,
   fraction: number,
-  touch = false
+  touch = false,
+  wobble = false
 ) {
   const frame = await context.frame()
   const input = frame.locator(selector)
@@ -59,6 +60,12 @@ export async function dragSlider(
     await context.page.mouse.down()
     try {
       await context.page.mouse.move(end.x, end.y, { steps: 6 })
+      // Cross the track without moving along it, so the browser reports the same position again.
+      if (wobble)
+        await context.page.mouse.move(
+          end.x + (state.vertical ? 3 : 0),
+          end.y + (state.vertical ? 0 : 3)
+        )
     } finally {
       await context.page.mouse.up()
     }
@@ -68,6 +75,11 @@ export async function dragSlider(
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
-    dragSlider(selector: string, fraction: number, touch?: boolean): Promise<string>
+    dragSlider(
+      selector: string,
+      fraction: number,
+      touch?: boolean,
+      wobble?: boolean
+    ): Promise<string>
   }
 }

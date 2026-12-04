@@ -111,10 +111,27 @@ export type SliderProps = Omit<
   | 'children'
   | 'style'
 > &
-  ValueOwner<number> & {
+  ValueOwner<number> &
+  (
+    | { stops?: undefined }
+    | {
+        /**
+         * The only values the slider takes, placed along the min to max track by value. A drag
+         * snaps to the nearest stop. Arrow keys move to the adjacent stop, Page keys to the stop
+         * nearest a tenth of the track away (at least one stop), and Home and End to the first
+         * and last stop. min and max default to the first and last stop, and a stop outside
+         * them throws. A defaultValue between stops starts at the nearest one; a controlled
+         * value shows as given. onChange and onValueChange fire only when the value moves to
+         * another stop, and the input already holds that stop. With snapOnRelease, a drag
+         * reports values between stops, then the nearest stop on release.
+         */
+        stops: readonly number[]
+        step?: undefined
+      }
+  ) & {
     /** Receives the new number on each change. Native onChange still fires first. */
     onValueChange?: (value: number) => void
-    /** Drag continuously and apply the configured step when the pointer is released. */
+    /** Drag continuously and apply the configured step or stops when the pointer is released. */
     snapOnRelease?: boolean
     orientation?: Orientation
     controlSize?: ControlSize
@@ -141,11 +158,57 @@ function writeRangeAttribute(
   else input.setAttribute(name, value)
 }
 
+/** Sorted stops and the track they sit on, with min and max parsed as the input parses them. */
+function stopTrack(stops: readonly number[], min: SliderProps['min'], max: SliderProps['max']) {
+  const sorted = [...new Set(stops)].sort((a, b) => a - b)
+  const low = rangeBound(String(min ?? sorted[0]), 0)
+  const high = Math.max(low, rangeBound(String(max ?? sorted.at(-1)), 100))
+  if (!sorted.length || sorted.some(stop => !Number.isFinite(stop) || stop < low || stop > high))
+    throw new RangeError('Slider stops must be one or more finite numbers within min and max.')
+  return { stops: sorted, min: low, max: high }
+}
+
+/** The stop closest to a point; the lower stop wins a tie. */
+function nearestStop(stops: readonly number[], point: number) {
+  return stops.reduce((best, stop) =>
+    Math.abs(stop - point) < Math.abs(best - point) ? stop : best
+  )
+}
+
+function adjacentStop(stops: readonly number[], current: number, direction: 1 | -1) {
+  return (
+    (direction > 0
+      ? stops.find(stop => stop > current)
+      : stops.filter(stop => stop < current).at(-1)) ?? current
+  )
+}
+
+/** Like a native Page key, move a tenth of the track, but always at least one stop. */
+function pageStop(stops: readonly number[], current: number, direction: 1 | -1, span: number) {
+  const adjacent = adjacentStop(stops, current, direction)
+  const far = nearestStop(stops, current + (direction * span) / 10)
+  return direction * (far - adjacent) > 0 ? far : adjacent
+}
+
+type StopKey = (stops: readonly number[], current: number, span: number) => number
+const stopKeys = new Map<string, StopKey>([
+  ['ArrowUp', (stops, current) => adjacentStop(stops, current, 1)],
+  ['ArrowRight', (stops, current) => adjacentStop(stops, current, 1)],
+  ['ArrowDown', (stops, current) => adjacentStop(stops, current, -1)],
+  ['ArrowLeft', (stops, current) => adjacentStop(stops, current, -1)],
+  ['PageUp', (stops, current, span) => pageStop(stops, current, 1, span)],
+  ['PageDown', (stops, current, span) => pageStop(stops, current, -1, span)],
+  ['Home', stops => stops[0]!],
+  ['End', stops => stops.at(-1)!]
+])
+const mirroredKeys: Record<string, string> = { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }
+
 function useSliderDrag(
   snap: boolean,
   step: SliderProps['step'],
   controlled: boolean,
-  disabled?: boolean
+  disabled?: boolean,
+  stops?: readonly number[]
 ) {
   const drag = useRef<{
     step: string | null
@@ -160,7 +223,7 @@ function useSliderDrag(
   }, [snap, stepAttribute, disabled])
   useLayoutEffect(() => () => drag.current?.cancel(), [])
 
-  return (event: PointerEvent<HTMLInputElement>) => {
+  const start = (event: PointerEvent<HTMLInputElement>) => {
     const input = event.currentTarget
     if (
       !snap ||
@@ -168,7 +231,7 @@ function useSliderDrag(
       !event.isPrimary ||
       event.button !== 0 ||
       input.matches(':disabled') ||
-      input.step.toLowerCase() === 'any'
+      (!stops && input.step.toLowerCase() === 'any')
     )
       return
     const view = input.ownerDocument.defaultView!
@@ -191,7 +254,7 @@ function useSliderDrag(
         !Number.isFinite(rangeBound(input.min, NaN))
       if (restoreStepBase) writeRangeAttribute(input, 'value', stepBase)
       writeRangeAttribute(input, 'step', nextStep)
-      input.valueAsNumber = draft
+      input.valueAsNumber = stops ? nearestStop(stops, draft) : draft
       if (input.valueAsNumber === draft) {
         if (restoreStepBase) writeRangeAttribute(input, 'value', input.value)
         return
@@ -216,6 +279,7 @@ function useSliderDrag(
     view.addEventListener('pointercancel', end, options)
     view.addEventListener('blur', () => finish(startStep), { signal: controller.signal })
   }
+  return [start, drag] as const
 }
 
 /** Horizontal RTL keys move the thumb in the pressed direction across browsers. */
@@ -255,6 +319,35 @@ function stepRtl(event: KeyboardEvent<HTMLInputElement>) {
   }
 }
 
+/** Keys move between stops. Horizontal RTL arrows follow the thumb, as in stepRtl. */
+function stepStops(
+  stops: readonly number[],
+  vertical: boolean,
+  event: KeyboardEvent<HTMLInputElement>
+) {
+  const input = event.currentTarget
+  if (
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.nativeEvent.isComposing ||
+    input.matches(':disabled')
+  )
+    return
+  const view = input.ownerDocument.defaultView!
+  const rtl = !vertical && view.getComputedStyle(input).direction === 'rtl'
+  const move = stopKeys.get(rtl ? (mirroredKeys[event.key] ?? event.key) : event.key)
+  if (!move) return
+  event.preventDefault()
+  const min = rangeBound(input.min, 0)
+  const current = input.valueAsNumber
+  const next = move(stops, current, Math.max(min, rangeBound(input.max, 100)) - min)
+  if (next === current) return
+  input.valueAsNumber = next
+  input.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }))
+  input.dispatchEvent(new view.Event('change', { bubbles: true }))
+}
+
 /** One native range input owns numeric selection, pointer input and forms. */
 export function Slider(props: SliderProps) {
   return (
@@ -276,7 +369,8 @@ export function SliderControl({
   onPointerDown,
   onValueChange,
   snapOnRelease = false,
-  step = snapOnRelease ? 'any' : undefined,
+  stops,
+  step = stops || snapOnRelease ? 'any' : undefined,
   id,
   disabled,
   'aria-describedby': ariaDescribedBy,
@@ -303,19 +397,56 @@ export function SliderControl({
     'aria-describedby': ariaDescribedBy,
     'aria-invalid': ariaInvalid
   })
-  const startDrag = useSliderDrag(showTrack && snapOnRelease, step, controlled, control.disabled)
+  const track = stops && stopTrack(stops, props.min, props.max)
+  // The stop the input showed before a drag, so a drag reports each stop it reaches once.
+  const shown = useRef(NaN)
+  const [startDrag, drag] = useSliderDrag(
+    showTrack && snapOnRelease,
+    step,
+    controlled,
+    control.disabled,
+    track?.stops
+  )
+  const pointerDown =
+    showTrack && snapOnRelease ? composeAction(onPointerDown, startDrag) : onPointerDown
+  const keyDown = track
+    ? (event: KeyboardEvent<HTMLInputElement>) =>
+        stepStops(track.stops, orientation === 'vertical', event)
+    : orientation === 'horizontal'
+      ? stepRtl
+      : undefined
   return (
     <input
       {...nativeProps}
       {...control}
+      {...(track && {
+        min: track.min,
+        max: track.max,
+        defaultValue: controlled
+          ? undefined
+          : nearestStop(track.stops, props.defaultValue ?? (track.min + track.max) / 2)
+      })}
       step={step}
-      onKeyDown={orientation === 'horizontal' ? composeAction(onKeyDown, stepRtl) : onKeyDown}
-      onPointerDown={
-        showTrack && snapOnRelease ? composeAction(onPointerDown, startDrag) : onPointerDown
-      }
+      onKeyDown={composeAction(onKeyDown, keyDown)}
+      onPointerDown={event => {
+        shown.current = event.currentTarget.valueAsNumber
+        pointerDown?.(event)
+      }}
       onChange={event => {
+        const input = event.currentTarget
+        if (track && !drag.current) {
+          const stop = nearestStop(track.stops, input.valueAsNumber)
+          // A key already lands on a new stop; a snapped drag can round back to the stop it
+          // left. The value setter keeps React's change tracking on the stop, so a native event
+          // at the same raw position still arrives here.
+          if (stop !== input.valueAsNumber) {
+            input.value = String(stop)
+            if (stop === (controlled ? props.value : shown.current)) return
+          }
+        }
+        shown.current = input.valueAsNumber
         onChange?.(event)
-        onValueChange?.(event.currentTarget.valueAsNumber)
+        onValueChange?.(input.valueAsNumber)
       }}
       className={cn(
         sliderClass,
