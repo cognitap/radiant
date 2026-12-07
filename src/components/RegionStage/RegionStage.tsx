@@ -435,7 +435,6 @@ export function RegionStage(allProps: RegionStageProps) {
       if (left) map.set(key, left)
       else map.delete(key)
       if (shape && shapes.current.get(key) === shape) shapes.current.delete(key)
-      setHovered(current => (current === key ? null : current))
       setRegistry(({ items, count }) => ({ items: items + 1, count: count - 1 }))
     }
   }, [])
@@ -1013,6 +1012,11 @@ export function RegionStageRegion({
     () => register(value, outlineShape ? { id: outlineShape, series } : undefined),
     [register, value, outlineShape, series]
   )
+  // Re-registering a new series keeps the hover; the region leaving or changing value drops it.
+  useLayoutEffect(
+    () => () => setHovered(current => (current === value ? null : current)),
+    [setHovered, value]
+  )
   const selected = isItemOpen(stage.value, value)
   return (
     <g
@@ -1058,7 +1062,7 @@ export function RegionStageRegion({
       }}
       onPointerLeave={event => {
         onPointerLeave?.(event)
-        setHovered(current => (current === value ? null : current))
+        if (outlineShape) setHovered(current => (current === value ? null : current))
       }}
     >
       {rect ? (

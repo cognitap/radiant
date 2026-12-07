@@ -1,4 +1,4 @@
-import { act } from 'react'
+import { act, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import { commands, page, userEvent } from 'vitest/browser'
@@ -733,6 +733,53 @@ test('a hovered region outlines above later neighbors and below the selection, b
   await hover(region('Kitchen'))
   expect(hovers()).toHaveLength(0)
   expect(parts(host, 'region-stage-selected-outline')).toHaveLength(1)
+  await hover(away)
+})
+
+test('a hovered region keeps its outline when its series changes under the pointer', async () => {
+  function Marked() {
+    const [series, setSeries] = useState<1 | 2>(1)
+    return (
+      <RegionStage aria-label="Floor plan">
+        <RegionStageControls
+          zoomInLabel="Zoom in"
+          zoomOutLabel="Zoom out"
+          zoomResetLabel="Reset view"
+        />
+        <RegionStageViewport viewBox="0 0 400 200">
+          <RegionStageRegion
+            value="a"
+            aria-label="Lobby"
+            series={series}
+            d="M0 0h200v100H0z"
+            onPointerEnter={() => setSeries(2)}
+          />
+          <RegionStageRegion
+            value="b"
+            aria-label="Kitchen"
+            d="M200 0h200v100H200z"
+          />
+        </RegionStageViewport>
+      </RegionStage>
+    )
+  }
+  const { host } = await mount(<Marked />)
+  const hover = (node: Element) => act(async () => userEvent.hover(node))
+  const away = page.getByRole('button', { name: 'Zoom in' }).element()
+  await hover(away)
+  await hover(region('Lobby'))
+  const outlines = parts(host, 'region-stage-hover-outline')
+  expect(outlines).toHaveLength(1)
+  const probe = document.createElement('div')
+  probe.style.color = 'var(--rad-series-2-solid)'
+  document.body.append(probe)
+  try {
+    expect(getComputedStyle(outlines[0]!).stroke).toBe(getComputedStyle(probe).color)
+  } finally {
+    probe.remove()
+  }
+  await hover(away)
+  expect(parts(host, 'region-stage-hover-outline')).toHaveLength(0)
 })
 
 test('a controlled owner may refuse a selection', async () => {
