@@ -37,6 +37,37 @@ function SliderExample(args: SliderExampleProps) {
   )
 }
 
+const years = [1838, 1840, 1844, 1853, 1855, 1856, 1859, 1860, 1862, 1867, 1896, 1904]
+
+function StopsExample(args: SliderExampleProps) {
+  const [year, setYear] = useState(1867)
+  return (
+    <Field
+      style={{ width: '100%', maxWidth: '24rem' }}
+      label={
+        <span style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+          Year
+          <span
+            aria-hidden="true"
+            style={{ fontVariantNumeric: 'tabular-nums' }}
+          >
+            {year}
+          </span>
+        </span>
+      }
+    >
+      <Slider
+        orientation={args.orientation}
+        controlSize={args.controlSize}
+        snapOnRelease={args.snapOnRelease}
+        stops={years}
+        value={year}
+        onValueChange={setYear}
+      />
+    </Field>
+  )
+}
+
 const meta = {
   title: 'Components/Slider',
   component: SliderExample,
@@ -54,3 +85,4 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 export const Vertical: Story = { args: { orientation: 'vertical' } }
 export const Continuous: Story = { args: { step: 'any' } }
+export const Stops: Story = { args: { snapOnRelease: false }, render: StopsExample }
