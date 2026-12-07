@@ -412,6 +412,9 @@ export type { SpinnerProps } from './components/Spinner/Spinner.js'
 export { Skeleton } from './components/Skeleton/Skeleton.js'
 export type { SkeletonProps } from './components/Skeleton/Skeleton.js'
 
+export { SelectionIndicator } from './components/SelectionIndicator/SelectionIndicator.js'
+export type { SelectionIndicatorProps } from './components/SelectionIndicator/SelectionIndicator.js'
+
 export { Separator } from './components/Separator/Separator.js'
 export type { SeparatorProps } from './components/Separator/Separator.js'
 

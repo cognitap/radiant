@@ -30,7 +30,7 @@ const theme = defineTheme({
 
 ## Component motion
 
-Wrap a subtree in `MotionProvider`. It adds no DOM.
+Wrap a subtree in `MotionProvider`. It adds no DOM. Its `mode` replaces the theme's motion mode for the subtree and keeps the theme's springs, so `<MotionProvider mode="system">` springs under a theme with `mode: 'off'`. Put it inside any `ThemeScope`, which sets its own theme's profile. A theme's explicit `skeleton` still wins.
 
 ```tsx
 import { Button } from '@cognitap/radiant'
@@ -54,15 +54,19 @@ export function AccountActions() {
 
 Examples:
 
-| Component                                | Motion                                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| `Button`, `DialogTrigger`, `DialogClose` | Compress on press to `--rad-button-press-scale` (default `0.97`, range `0.5`–`1`)     |
-| `MotionLink`                             | Press scale on button-styled links. `Link` stays server-renderable                    |
-| `Collapsible`, `Accordion`               | Animate height. Closed content is inert immediately                                   |
-| `Dialog`                                 | Springs open. The `<dialog>` closes immediately. An inert clone finishes the exit     |
-| `Select`                                 | Fade the popup in. Close immediately                                                  |
-| `SortableList`, `DragAndDrop`            | Move items to their new places. A dropped item glides from the pointer                |
-| `RingProgress`                           | Follow changes to circular arc endpoints while the native reading updates immediately |
+| Component                                | Motion                                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`, `DialogTrigger`, `DialogClose` | Compress on press to `--rad-button-press-scale` (default `0.97`, range `0.5`–`1`)                                                      |
+| `MotionLink`                             | Press scale on button-styled links. `Link` stays server-renderable                                                                     |
+| `Collapsible`, `Accordion`               | Animate height. Closed content is inert immediately                                                                                    |
+| `Dialog`                                 | Springs open. The `<dialog>` closes immediately. An inert clone finishes the exit                                                      |
+| `Select`                                 | Fade the popup in. Close immediately                                                                                                   |
+| `SortableList`, `DragAndDrop`            | Move items to their new places. A dropped item glides from the pointer                                                                 |
+| `RingProgress`                           | Follow changes to circular arc endpoints while the native reading updates immediately                                                  |
+| `SelectionIndicator`                     | Follow the selection. With `stretch` the edges ahead pull harder than those behind                                                     |
+| `TabsList` with `dragToSelect`           | Moves the indicator. A scrolling list scrolls on the same spring, so the indicator moves on screen only as far as the scroll leaves it |
+
+With `stretch`, `SelectionIndicator` springs each edge on its own: edges ahead at 1.6 times the `follow` stiffness, edges behind at 0.6 times, both at the profile's damping ratio.
 
 The exit clone is skipped when the dialog has more than 500 descendants, or when it contains a nested dialog, media, a canvas, an embed, or a custom element. The clone stops after 2 seconds.
 

@@ -1542,6 +1542,127 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   }
 }
 
+function Row({
+  value,
+  motion = false,
+  count = 12
+}: {
+  value: string
+  motion?: boolean
+  count?: number
+}) {
+  const many = Array.from({ length: count }, (_, index) => `tab-${index}`)
+  const tabs = (
+    <Tabs value={value}>
+      <TabsList
+        aria-label="Many"
+        dragToSelect
+        reveal="center"
+      >
+        {many.map(name => (
+          <TabsTrigger
+            key={name}
+            value={name}
+            style={{ width: 80 }}
+          >
+            {name}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  )
+  return <div style={{ width: 360 }}>{motion ? <MotionProvider>{tabs}</MotionProvider> : tabs}</div>
+}
+const centre = (element: Element) => {
+  const box = element.getBoundingClientRect()
+  return box.left + box.width / 2
+}
+async function frames(count: number, read: () => number) {
+  const seen: number[] = []
+  for (let i = 0; i < count; i++) {
+    await new Promise(resolve => requestAnimationFrame(resolve))
+    seen.push(read())
+  }
+  return seen
+}
+
+test('reveal="center" centres the selected tab, short of the list ends', async () => {
+  const { host, render } = await mount(<Row value="tab-0" />)
+  const { list, tabs } = parts(host)
+  await render(<Row value="tab-6" />)
+  await expect.poll(() => Math.abs(centre(tabs[6]!) - centre(list))).toBeLessThan(1)
+  await render(<Row value="tab-11" />)
+  await expect.poll(() => list.scrollLeft).toBeCloseTo(list.scrollWidth - list.clientWidth, 0)
+})
+
+test('under motion the list scrolls on the indicator spring, so a centred indicator holds still', async () => {
+  const { host, render } = await mount(
+    <Row
+      value="tab-5"
+      motion
+    />
+  )
+  const { list } = parts(host)
+  const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
+  await expect.poll(() => Math.abs(centre(indicator) - centre(list))).toBeLessThan(1)
+  const before = list.scrollLeft
+  await render(
+    <Row
+      value="tab-7"
+      motion
+    />
+  )
+  const held = await frames(20, () => centre(indicator) - centre(list))
+  expect(list.scrollLeft - before).toBeGreaterThan(150)
+  for (const offset of held) expect(Math.abs(offset)).toBeLessThan(1.5)
+
+  // At the end the list cannot scroll, so the indicator travels instead.
+  await render(
+    <Row
+      value="tab-10"
+      motion
+    />
+  )
+  await expect.poll(() => list.scrollLeft).toBeCloseTo(list.scrollWidth - list.clientWidth, 0)
+  const end = list.scrollLeft
+  await render(
+    <Row
+      value="tab-11"
+      motion
+    />
+  )
+  const travel = await frames(20, () => centre(indicator))
+  expect(new Set(travel.map(Math.round)).size).toBeGreaterThan(5)
+  expect(list.scrollLeft).toBeCloseTo(end, 0)
+})
+
+test('a long scroll to the end leaves the indicator only the bounce of its travel on screen', async () => {
+  const { host, render } = await mount(
+    <Row
+      value="tab-0"
+      count={30}
+      motion
+    />
+  )
+  const { list } = parts(host)
+  const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
+  const from = centre(indicator)
+  await render(
+    <Row
+      value="tab-29"
+      count={30}
+      motion
+    />
+  )
+  const path = await frames(60, () => centre(indicator))
+  const to = path.at(-1)!
+  expect(list.scrollLeft).toBeGreaterThan(1500)
+  // The list scrolls over 2000px, yet the indicator crosses under 300px of the screen, and its
+  // overshoot is a spring's on that distance.
+  expect(to - from).toBeLessThan(300)
+  expect(Math.max(...path) - to).toBeLessThan(4)
+})
+
 test('tabbing to a clipped tab scrolls it into view', async () => {
   const { host } = await mount(
     <div style={{ width: 360 }}>

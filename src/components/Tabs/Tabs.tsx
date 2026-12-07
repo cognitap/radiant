@@ -128,6 +128,8 @@ export type TabsListProps = Omit<
 > & {
   /** Drag the selected tab along the list to choose another tab. */
   dragToSelect?: boolean
+  /** Where a scrolling list brings the selected or focused tab: just inside the nearest edge, or centred. */
+  reveal?: 'nearest' | 'center'
   /** Styles and sizes the track that wraps the `role="tablist"` element. */
   className?: string
   /** Styles the track; theme variables set here reach the triggers. */
@@ -318,26 +320,44 @@ function writeOverflow(list: HTMLDivElement, { hidden, offset }: Overflow) {
 // Lists whose arrow-key handler reveals the tab it focuses.
 const keyboardMoves = new WeakSet<HTMLElement>()
 const dragFocusTargets = new WeakSet<HTMLButtonElement>()
-// Scrolls only the list, so a selected tab off the list's edge never moves the page.
-function revealTab(list: HTMLDivElement, tab: HTMLElement, smooth: boolean) {
+// The list's scroll position that shows the tab, or null when it already shows as asked.
+function revealLeft(list: HTMLDivElement, tab: HTMLElement, align: 'nearest' | 'center') {
   const style = list.ownerDocument.defaultView?.getComputedStyle(list)
   const box = list.getBoundingClientRect()
   const rect = tab.getBoundingClientRect()
-  const before =
-    rect.left - (box.left + list.clientLeft + (parseFloat(style?.scrollPaddingLeft ?? '') || 0))
-  const after =
-    rect.right -
-    (box.left +
-      list.clientLeft +
-      list.clientWidth -
-      (parseFloat(style?.scrollPaddingRight ?? '') || 0))
-  const left = before < 0 ? before : after > 0 ? Math.min(after, before) : 0
+  const start = box.left + list.clientLeft + (parseFloat(style?.scrollPaddingLeft ?? '') || 0)
+  const end =
+    box.left +
+    list.clientLeft +
+    list.clientWidth -
+    (parseFloat(style?.scrollPaddingRight ?? '') || 0)
+  const before = rect.left - start,
+    after = rect.right - end
+  const shift =
+    align === 'center'
+      ? (before + after) / 2
+      : before < 0
+        ? before
+        : after > 0
+          ? Math.min(after, before)
+          : 0
+  // A right-to-left list scrolls from 0 toward negative offsets.
+  const range = list.scrollWidth - list.clientWidth,
+    rtl = style?.direction === 'rtl'
+  const left = Math.min(rtl ? 0 : range, Math.max(rtl ? -range : 0, list.scrollLeft + shift))
+  return Math.abs(left - list.scrollLeft) < 0.5 ? null : left
+}
+// Scrolls only the list, so a selected tab off the list's edge never moves the page.
+function revealTab(
+  list: HTMLDivElement,
+  tab: HTMLElement,
+  smooth: boolean,
+  align: 'nearest' | 'center'
+) {
+  const left = revealLeft(list, tab, align)
   // A target offset, not a delta, lets a keyboard reveal and the selection reveal that follows agree.
-  if (left)
-    list.scrollTo({
-      left: list.scrollLeft + left,
-      behavior: smooth && !reducedMotion(list) ? 'smooth' : 'instant'
-    })
+  if (left !== null)
+    list.scrollTo({ left, behavior: smooth && !reducedMotion(list) ? 'smooth' : 'instant' })
 }
 
 type Gesture = { id: number; x: number; y: number; moved: boolean } & (
@@ -351,6 +371,7 @@ export function TabsList({
   style,
   children,
   dragToSelect: drag = false,
+  reveal: align = 'nearest',
   onFocus,
   onBlur,
   onKeyDown,
@@ -368,7 +389,14 @@ export function TabsList({
   const listRef = useRef<HTMLDivElement>(null)
   const hostRef = useComposedRefs(listRef, ref)
   const indicator = useRef<HTMLSpanElement>(null)
-  const { ref: indicatorRef } = useTransitionHost('indicator', indicator, !dragToSelect)
+  const { ref: indicatorRef, ready, off } = useTransitionHost('indicator', indicator, !dragToSelect)
+  // While the indicator springs, the list scrolls on its spring so the two move as one.
+  const steer = useRef(false)
+  const alignment = useRef(align)
+  useLayoutEffect(() => {
+    steer.current = ready && !off
+    alignment.current = align
+  })
   const horizontal = tabs.orientation === 'horizontal'
   const gesture = useRef<Gesture | null>(null)
   const suppressClick = useRef(false)
@@ -396,10 +424,13 @@ export function TabsList({
     const clip = horizontal ? trackClip(list) : undefined
     const watch = watchLayout(list, () => {
       const items = triggers(list)
+      let scrollLeft: number | null = null
       if (reveal.current && list.getClientRects().length > 0) {
         const tab = horizontal && items.find(item => item.dataset.value === selection.current)
         // Scrolling leaves layout clean, so the reads after it force nothing.
-        if (tab) revealTab(list, tab, reveal.current === 'smooth')
+        if (tab && reveal.current === 'smooth' && steer.current && indicator.current)
+          scrollLeft = revealLeft(list, tab, alignment.current)
+        else if (tab) revealTab(list, tab, reveal.current === 'smooth', alignment.current)
         reveal.current = null
       }
       const overflow = readOverflow(list, horizontal)
@@ -424,6 +455,8 @@ export function TabsList({
       return () => {
         writeOverflow(list, overflow)
         if (mark) writeTabIndicator(list, mark, target)
+        if (mark && scrollLeft !== null)
+          mark.setAttribute('data-rad-indicator-scroll-left', String(scrollLeft))
         setTabStop(items, entry)
         shape?.()
         measured.current = true
@@ -647,7 +680,7 @@ export function TabsList({
               !keyboardMoves.has(list) &&
               tab?.closest('[role=tablist]') === list
             )
-              revealTab(list, tab, false)
+              revealTab(list, tab, false, align)
           }}
           onBlur={event => {
             onBlur?.(event)
@@ -691,7 +724,7 @@ export function TabsList({
               } finally {
                 keyboardMoves.delete(list)
               }
-              revealTab(list, target, true)
+              revealTab(list, target, true, align)
             },
             () => tabs.disabled
           )}

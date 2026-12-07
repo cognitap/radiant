@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -18,7 +19,7 @@ import { bindRingMotion } from './ring.js'
 import { bindLayoutMotion } from './layoutHost.js'
 import { bindDrawerMotion } from './drawer.js'
 import { MotionProfileContext } from './context.js'
-import { resolveMotion, type MotionInteraction } from './config.js'
+import { resolveMotion, type MotionInteraction, type MotionProfile } from './config.js'
 import { createSpringDrag, type SpringDragController, type SpringDragOptions } from './drag.js'
 import { bindSpringDrag } from './dragBrowser.js'
 import { createSpring, type SpringController } from './runtime.js'
@@ -146,9 +147,30 @@ const hostRuntime = {
   ring: bindRingMotion,
   layout: bindLayoutMotion
 }
-/** Opt into native Radiant spring interactions without adding a DOM wrapper. */
-export function MotionProvider({ children }: { children?: ReactNode }) {
-  return createElement(MotionHostContext.Provider, { value: hostRuntime }, children)
+/**
+ * Opt into native Radiant spring interactions without adding a DOM wrapper. `mode` replaces the
+ * theme's motion mode for this subtree and keeps its springs.
+ */
+export function MotionProvider({
+  children,
+  mode
+}: {
+  children?: ReactNode
+  mode?: MotionProfile['mode']
+}) {
+  const inherited = useContext(MotionProfileContext)
+  const profile = useMemo(
+    () =>
+      mode === undefined || mode === inherited.mode
+        ? inherited
+        : Object.freeze({ ...inherited, mode }),
+    [inherited, mode]
+  )
+  return createElement(
+    MotionProfileContext.Provider,
+    { value: profile },
+    createElement(MotionHostContext.Provider, { value: hostRuntime }, children)
+  )
 }
 export { MotionLink } from './MotionLink.js'
 export type { MotionLinkProps } from './MotionLink.js'

@@ -738,6 +738,7 @@ export const componentRegistry = {
     indicatorRadius: 'css',
     indicatorShadow: 'css'
   },
+  selectionIndicator: { color: 'css', radius: 'css', outsetInline: 'css', outsetBlock: 'css' },
   scrollArea: { size: 'css', radius: 'css', thumbColor: 'css', trackColor: 'css', edgeFade: 'css' },
   radioGroup: { gap: 'css' },
   annotatedText: {
