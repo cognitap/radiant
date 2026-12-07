@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- Slider gains opt-in `stops`, the only values it can take. Stops sit on the track by value, so uneven gaps keep their length. A drag snaps to the nearest stop, arrow keys move one stop, Page keys about a tenth of the track and Home and End to the first and last stop. With `snapOnRelease` the drag is free and lands on the nearest stop.
+- Slider gains opt-in `stops`, the values it settles on. Stops sit on the track by value, so uneven gaps keep their length, and `min` and `max` default to the first and last stop. A drag snaps to the nearest stop, arrow keys move one stop, Page keys about a tenth of the track and Home and End to the first and last stop. A small step from an assistive technology moves one stop that way. `onChange` and `onValueChange` fire only when the value moves to another stop. With `snapOnRelease` the drag is free and lands on the nearest stop.
 
 ## 0.16.3
 

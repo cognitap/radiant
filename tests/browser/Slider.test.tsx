@@ -877,3 +877,41 @@ test('stops: bounds default to the outer stops, defaults start on the nearest st
       )
     ).toThrow(RangeError)
 })
+
+test.each([false, true])(
+  'stops: a small change without a pointer, as an assistive technology makes, moves one stop that way (controlled: %s)',
+  async controlled => {
+    const values = vi.fn<(value: number) => void>()
+    function Example() {
+      const [year, setYear] = useState(1867)
+      return (
+        <div style={{ width: 300 }}>
+          <Slider
+            aria-label="Year"
+            stops={years}
+            {...(controlled ? { value: year } : { defaultValue: 1867 })}
+            onValueChange={next => {
+              values(next)
+              setYear(next)
+            }}
+          />
+        </div>
+      )
+    }
+    const { host } = await mount(<Example />)
+    const input = host.querySelector('input')!
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    const nudge = (value: number) =>
+      act(async () => {
+        setValue.call(input, String(value))
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    await nudge(1868)
+    expect(input.valueAsNumber).toBe(1896)
+    await nudge(1895)
+    expect(input.valueAsNumber).toBe(1867)
+    await nudge(1866.5)
+    expect(input.valueAsNumber).toBe(1862)
+    expect(values.mock.calls.flat()).toEqual([1896, 1867, 1862])
+  }
+)

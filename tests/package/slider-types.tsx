@@ -25,6 +25,8 @@ const props: SliderProps = {
 createElement(Field, { label: 'Volume' }, createElement(Slider, props))
 createElement(Slider, { defaultValue: 0.5, min: 0, max: 1, step: 0.05 })
 createElement(Slider, { value: 1867, stops: [1838, 1867, 1904] as const, snapOnRelease: true })
+declare const maybeStops: number[] | undefined
+createElement(Slider, { 'aria-label': 'Year', stops: maybeStops })
 defineTheme({
   id: 'slider',
   name: 'Slider',

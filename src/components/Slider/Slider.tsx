@@ -125,7 +125,7 @@ export type SliderProps = Omit<
          * another stop, and the input already holds that stop. With snapOnRelease, a drag
          * reports values between stops, then the nearest stop on release.
          */
-        stops: readonly number[]
+        stops?: readonly number[]
         step?: undefined
       }
   ) & {
@@ -400,6 +400,9 @@ export function SliderControl({
   const track = stops && stopTrack(stops, props.min, props.max)
   // The stop the input showed before a drag, so a drag reports each stop it reaches once.
   const shown = useRef(NaN)
+  // While a pointer is down, a change lands on the stop nearest the pointer.
+  const pressed = useRef<AbortController | null>(null)
+  useLayoutEffect(() => () => pressed.current?.abort(), [])
   const [startDrag, drag] = useSliderDrag(
     showTrack && snapOnRelease,
     step,
@@ -429,19 +432,44 @@ export function SliderControl({
       step={step}
       onKeyDown={composeAction(onKeyDown, keyDown)}
       onPointerDown={event => {
-        shown.current = event.currentTarget.valueAsNumber
+        const input = event.currentTarget
+        shown.current = input.valueAsNumber
+        if (track && !pressed.current) {
+          const view = input.ownerDocument.defaultView!
+          const release = new view.AbortController()
+          const end = (up: globalThis.PointerEvent) => {
+            if (up.pointerId !== event.pointerId) return
+            release.abort()
+            pressed.current = null
+          }
+          for (const type of ['pointerup', 'pointercancel'] as const)
+            view.addEventListener(type, end, { capture: true, signal: release.signal })
+          pressed.current = release
+        }
         pointerDown?.(event)
       }}
       onChange={event => {
         const input = event.currentTarget
         if (track && !drag.current) {
-          const stop = nearestStop(track.stops, input.valueAsNumber)
+          const raw = input.valueAsNumber
+          const previous = controlled
+            ? props.value!
+            : Number.isFinite(shown.current)
+              ? shown.current
+              : Number(input.defaultValue)
+          // An assistive technology steps by a small amount and would round back to the stop it
+          // left, so without a pointer the value moves on to the next stop that way.
+          const stop = track.stops.includes(raw)
+            ? raw
+            : pressed.current
+              ? nearestStop(track.stops, raw)
+              : adjacentStop(track.stops, previous, raw > previous ? 1 : -1)
           // A key already lands on a new stop; a snapped drag can round back to the stop it
           // left. The value setter keeps React's change tracking on the stop, so a native event
           // at the same raw position still arrives here.
-          if (stop !== input.valueAsNumber) {
+          if (stop !== raw) {
             input.value = String(stop)
-            if (stop === (controlled ? props.value : shown.current)) return
+            if (stop === previous || stop === shown.current) return
           }
         }
         shown.current = input.valueAsNumber
