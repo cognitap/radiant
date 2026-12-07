@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- New `SelectionIndicator` draws a decorative tile behind the selected descendant of its parent. By default that is the element with `aria-pressed="true"`, `aria-selected="true"` or `aria-current`; `selector` picks another. It measures layout px, so it lines up inside scaled ancestors and on wrapped lines of text, follows when the selection changes or an `itemSelector` match resizes, and hides when nothing is selected. Give the parent `position: relative` and `isolation: isolate`. `--rad-selection-indicator-color` and `--rad-selection-indicator-radius` style it, and `--rad-selection-indicator-outset-inline` and `--rad-selection-indicator-outset-block` reach past the selection, or tuck in when negative. Under `MotionProvider` it springs with the `follow` profile; with `stretch` the edges ahead pull harder than the edges behind, so it stretches on its way and gathers itself when it arrives.
+
 ## 0.17.0
 
 - Slider gains opt-in `stops`, the values it settles on. Stops sit on the track by value, so uneven gaps keep their length, and `min` and `max` default to the first and last stop. A drag snaps to the nearest stop, arrow keys move one stop, Page keys about a tenth of the track and Home and End to the first and last stop. A small step from an assistive technology moves one stop that way. `onChange` and `onValueChange` fire only when the value moves to another stop. With `snapOnRelease` the drag is free and lands on the nearest stop.
