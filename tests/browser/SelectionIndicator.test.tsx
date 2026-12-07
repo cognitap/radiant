@@ -182,6 +182,35 @@ test('measures layout px inside a scaled ancestor and through bordered offset pa
   expect(target(mark(host))[2] % 1).not.toBe(0)
 })
 
+test('measures from the content origin of a scrolled container', async () => {
+  const List = ({ chosen }: { chosen: number }) => (
+    <div style={{ ...container, overflow: 'auto', width: '200px', height: '100px', margin: 0 }}>
+      <SelectionIndicator />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 200px)' }}>
+        {Array.from({ length: 30 }, (_, index) => (
+          <button
+            key={index}
+            type="button"
+            aria-pressed={chosen === index}
+            style={{ height: '40px' }}
+          >
+            {index}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+  const { host, render } = await mount(<List chosen={0} />)
+  await until(() => aligns(host))
+  const scroller = host.firstElementChild as HTMLElement
+  scroller.scrollTo(250, 280)
+  await render(<List chosen={22} />)
+  await until(() => aligns(host))
+  scroller.scrollTo(0, 0)
+  for (let i = 0; i < 3; i++) await frame()
+  expect(aligns(host)).toBe(true)
+})
+
 test('hides when nothing is selected or the selection is hidden', async () => {
   const { host, render } = await mount(
     <Row

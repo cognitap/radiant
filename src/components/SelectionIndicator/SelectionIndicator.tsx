@@ -20,7 +20,10 @@ export type SelectionIndicatorProps = Omit<
   | 'aria-label'
   | 'aria-labelledby'
 > & {
-  /** Finds the selected element among the parent's descendants. */
+  /**
+   * Finds the selected element among the parent's descendants. The indicator re-measures on
+   * attribute changes, so a match must start or stop through an attribute, not a property.
+   */
   selector?: string
   /** Elements whose size changes can move the selected one. */
   itemSelector?: string
@@ -53,8 +56,9 @@ function layoutWidth(container: HTMLElement) {
 }
 
 /**
- * The element's box in layout pixels from the container's padding box. Screen rects keep the
- * fractions that offsets round away; dividing by the container's scale undoes a scaled ancestor.
+ * The element's box in layout pixels from the origin of the container's scrolled content. Screen
+ * rects keep the fractions that offsets round away; dividing by the container's scale undoes a
+ * scaled ancestor.
  */
 function boxWithin(element: HTMLElement, container: HTMLElement) {
   const outer = container.getBoundingClientRect(),
@@ -62,8 +66,8 @@ function boxWithin(element: HTMLElement, container: HTMLElement) {
     width = layoutWidth(container),
     scale = width > 0 && outer.width > 0 ? outer.width / width : 1
   return [
-    (inner.left - outer.left) / scale - container.clientLeft,
-    (inner.top - outer.top) / scale - container.clientTop,
+    (inner.left - outer.left) / scale - container.clientLeft + container.scrollLeft,
+    (inner.top - outer.top) / scale - container.clientTop + container.scrollTop,
     inner.width / scale,
     inner.height / scale
   ]

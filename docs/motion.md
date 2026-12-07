@@ -30,7 +30,7 @@ const theme = defineTheme({
 
 ## Component motion
 
-Wrap a subtree in `MotionProvider`. It adds no DOM. Its `mode` replaces the theme's motion mode for the subtree and keeps the theme's springs, so `<MotionProvider mode="system">` springs under a theme with `mode: 'off'`.
+Wrap a subtree in `MotionProvider`. It adds no DOM. Its `mode` replaces the theme's motion mode for the subtree and keeps the theme's springs, so `<MotionProvider mode="system">` springs under a theme with `mode: 'off'`. Put it inside any `ThemeScope`, which sets its own theme's profile. A theme's explicit `skeleton` still wins.
 
 ```tsx
 import { Button } from '@cognitap/radiant'
