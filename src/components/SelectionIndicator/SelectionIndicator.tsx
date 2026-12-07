@@ -42,21 +42,31 @@ const indicatorClass = [
   'forced-colors:bg-[Canvas] forced-colors:[outline:1px_solid_Highlight]'
 ].join(' ')
 
-/** Layout offset from the container's padding box, so a scaled or transformed ancestor never skews it. */
-function offsetWithin(element: HTMLElement, container: HTMLElement) {
-  let x = 0,
-    y = 0
-  for (let node: HTMLElement | null = element; node && node !== container;) {
-    x += node.offsetLeft
-    y += node.offsetTop
-    const parent = node.offsetParent as HTMLElement | null
-    if (parent && parent !== container) {
-      x += parent.clientLeft
-      y += parent.clientTop
-    }
-    node = parent
-  }
-  return [x, y, element.offsetWidth, element.offsetHeight]
+/** The container's laid-out border box width, unrounded, as transforms leave it. */
+function layoutWidth(container: HTMLElement) {
+  const style = container.ownerDocument.defaultView!.getComputedStyle(container)
+  const width = parseFloat(style.width)
+  if (!Number.isFinite(width)) return container.offsetWidth
+  if (style.boxSizing === 'border-box') return width
+  const sides = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const
+  return sides.reduce((total, side) => total + (parseFloat(style[side]) || 0), width)
+}
+
+/**
+ * The element's box in layout pixels from the container's padding box. Screen rects keep the
+ * fractions that offsets round away; dividing by the container's scale undoes a scaled ancestor.
+ */
+function boxWithin(element: HTMLElement, container: HTMLElement) {
+  const outer = container.getBoundingClientRect(),
+    inner = element.getBoundingClientRect(),
+    width = layoutWidth(container),
+    scale = width > 0 && outer.width > 0 ? outer.width / width : 1
+  return [
+    (inner.left - outer.left) / scale - container.clientLeft,
+    (inner.top - outer.top) / scale - container.clientTop,
+    inner.width / scale,
+    inner.height / scale
+  ]
 }
 
 /** A decorative tile behind its positioned parent's selected descendant. */
@@ -89,7 +99,7 @@ export function SelectionIndicator({
       Array.from(container.querySelectorAll<HTMLElement>(query)).filter(item => item !== mark)
     const layout = watchLayout(container, () => {
       const selected = matches(selector).find(item => item.getClientRects().length > 0)
-      const target = selected ? offsetWithin(selected, container) : null
+      const target = selected ? boxWithin(selected, container) : null
       return () => {
         if (mark.hidden !== !target) mark.hidden = !target
         if (!target) return mark.removeAttribute('data-rad-indicator-target')

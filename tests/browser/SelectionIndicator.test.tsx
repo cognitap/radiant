@@ -3,7 +3,12 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { SelectionIndicator, type SelectionIndicatorProps } from '../../src/index.js'
+import {
+  SelectionIndicator,
+  ThemeScope,
+  defineTheme,
+  type SelectionIndicatorProps
+} from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
 import type {} from './mediaCommands.js'
 import '../../.storybook/styles.css'
@@ -53,10 +58,10 @@ function aligns(host: HTMLElement, target = pressed(host)) {
     b = target.getBoundingClientRect()
   return (
     !mark(host).hidden &&
-    Math.abs(a.left - b.left) < 1 &&
-    Math.abs(a.top - b.top) < 1 &&
-    Math.abs(a.width - b.width) < 1 &&
-    Math.abs(a.height - b.height) < 1
+    Math.abs(a.left - b.left) < 0.1 &&
+    Math.abs(a.top - b.top) < 0.1 &&
+    Math.abs(a.width - b.width) < 0.1 &&
+    Math.abs(a.height - b.height) < 0.1
   )
 }
 /** Records each written spring box: x, y, width and height in layout px. */
@@ -172,7 +177,9 @@ test('measures layout px inside a scaled ancestor and through bordered offset pa
     </div>
   )
   await until(() => aligns(host))
-  expect(target(mark(host))[2]).toBe(pressed(host).offsetWidth)
+  // Unrounded: an offset width would round away the fraction the tile must cover.
+  expect(target(mark(host))[2]).toBeCloseTo(pressed(host).getBoundingClientRect().width / 0.5, 3)
+  expect(target(mark(host))[2] % 1).not.toBe(0)
 })
 
 test('hides when nothing is selected or the selection is hidden', async () => {
@@ -234,10 +241,10 @@ test('a custom selector chooses which descendant it follows', async () => {
   expect(target(mark(host))[2]).toBe(50)
 })
 
-function Track(props: SelectionIndicatorProps & { chosen: number }) {
-  const { chosen, ...rest } = props
+function Track(props: SelectionIndicatorProps & { chosen: number; mode?: 'system' | 'off' }) {
+  const { chosen, mode, ...rest } = props
   return (
-    <MotionProvider>
+    <MotionProvider mode={mode}>
       <div
         style={{ ...container, display: 'flex', justifyContent: 'space-between', width: '900px' }}
       >
@@ -325,4 +332,32 @@ test('motion: shows without animating, stretches a long move only with stretch, 
   for (let i = 0; i < 3; i++) await frame()
   written.stop()
   expect(written.boxes.every(box => box.every(Number.isNaN))).toBe(true)
+})
+
+const still = defineTheme({ id: 'still', name: 'Still', motion: { mode: 'off' } })
+test('a theme with motion off snaps it unless MotionProvider turns motion back on', async () => {
+  const { host, render } = await mount(
+    <ThemeScope theme={still}>
+      <Track chosen={0} />
+    </ThemeScope>
+  )
+  const tile = mark(host)
+  await until(() => aligns(host))
+  const move = async (mode: 'system' | undefined, chosen: number) => {
+    const flight = record(tile)
+    await render(
+      <ThemeScope theme={still}>
+        <Track
+          mode={mode}
+          chosen={chosen}
+        />
+      </ThemeScope>
+    )
+    await until(() => aligns(host))
+    for (let i = 0; i < 3; i++) await frame()
+    flight.stop()
+    return flight.boxes
+  }
+  for (const box of await move(undefined, 1)) expect(box).toEqual(target(tile))
+  expect((await move('system', 0)).length).toBeGreaterThan(10)
 })
