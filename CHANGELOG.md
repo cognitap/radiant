@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- A hovered RegionStage region draws its outline above every shape, so it keeps its full width along borders shared with regions drawn after it, and a tap leaves no outline behind.
+
 ## 0.18.0
 
 - New `SelectionIndicator` draws a decorative tile behind the selected descendant of its parent. By default that is the element with `aria-pressed="true"`, `aria-selected="true"` or `aria-current`; `selector` picks another. It measures layout px, so it lines up inside scaled ancestors and scrolled containers and around inline-block items on wrapped lines of text, follows when the selection changes or an `itemSelector` match resizes, and hides when nothing is selected. It re-measures on attribute changes, so a custom `selector` must stop and start matching through an attribute. Give the parent `position: relative` and `isolation: isolate`. `--rad-selection-indicator-color` and `--rad-selection-indicator-radius` style it, and `--rad-selection-indicator-outset-inline` and `--rad-selection-indicator-outset-block` reach past the selection, or tuck in when negative. Under `MotionProvider` it springs with the `follow` profile; with `stretch` the edges ahead pull harder than the edges behind, so it stretches on its way and gathers itself when it arrives.

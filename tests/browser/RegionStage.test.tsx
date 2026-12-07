@@ -690,6 +690,51 @@ test('focus and selection outlines draw above every shape', async () => {
   expect(parts(host, 'region-stage-focus-outline')).toHaveLength(0)
 })
 
+test('a hovered region outlines above later neighbors and below the selection, but not by touch', async () => {
+  const { host } = await mount(<Plan defaultValue="b" />)
+  const hover = (node: Element) => act(async () => userEvent.hover(node))
+  const hovers = () => parts(host, 'region-stage-hover-outline')
+  const away = page.getByRole('button', { name: 'Zoom in' }).element()
+  const lobby = region('Lobby')
+  // The pointer may rest where the drawing mounted.
+  await hover(away)
+  expect(hovers()).toHaveLength(0)
+  const box = lobby.getBoundingClientRect()
+  await act(async () =>
+    pointer(lobby.querySelector('path')!, 'pointerover', 1, box.left + 9, box.top + 9, 'touch')
+  )
+  expect(hovers()).toHaveLength(0)
+  await hover(lobby)
+  const overlay = parts(host, 'region-stage-outlines')[0]!
+  expect(content(host).lastElementChild).toBe(overlay)
+  expect(Array.from(overlay.children, child => child.getAttribute('data-slot'))).toEqual([
+    'region-stage-hover-outline',
+    'region-stage-selected-outline'
+  ])
+  const outline = hovers()[0]!
+  expect(outline.getAttribute('href')).toBe(`#${lobby.firstElementChild!.id}`)
+  const probe = document.createElement('div')
+  probe.style.color = 'var(--rad-series-1-solid)'
+  probe.style.backgroundColor = 'CanvasText'
+  document.body.append(probe)
+  expect(getComputedStyle(outline).stroke).toBe(getComputedStyle(probe).color)
+  const unit = svgOf(host).getScreenCTM()!.a
+  expect(parseFloat(getComputedStyle(outline).strokeWidth) * unit).toBeCloseTo(2)
+  await prefer({ forcedColors: 'active' })
+  try {
+    expect(getComputedStyle(outline).stroke).toBe(getComputedStyle(probe).backgroundColor)
+  } finally {
+    await prefer({ forcedColors: 'none' })
+    probe.remove()
+  }
+  await hover(away)
+  expect(hovers()).toHaveLength(0)
+  // A selected region keeps its one selection outline.
+  await hover(region('Kitchen'))
+  expect(hovers()).toHaveLength(0)
+  expect(parts(host, 'region-stage-selected-outline')).toHaveLength(1)
+})
+
 test('a controlled owner may refuse a selection', async () => {
   const onValueChange = vi.fn()
   await mount(
