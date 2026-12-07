@@ -20,8 +20,8 @@ function pull({ stiffness, damping, mass }: SpringParameters, factor: number): S
  * edges behind, so the indicator stretches on its way and gathers itself when it arrives.
  *
  * A host that scrolls its list to the selection sets `data-rad-indicator-scroll-left` beside the
- * new target. The list then scrolls on a spring like the indicator's, started in the same frame,
- * so the indicator moves on screen only as far as the scroll does not carry it.
+ * new target. The list then scrolls on a spring like the indicator's, and while it does the
+ * indicator springs by its travel on screen, so it moves only as far as the scroll leaves it.
  */
 export function bindIndicatorMotion(node: HTMLElement, initial: MotionProfile): MotionHostBinding {
   const view = node.ownerDocument.defaultView!,
@@ -45,10 +45,28 @@ export function bindIndicatorMotion(node: HTMLElement, initial: MotionProfile): 
   const springs = (stretch ? edges(start) : start).map(value =>
     createSpring(value, { ...resolveMotion(profile, 'follow', query.matches), reducedValue: value })
   )
+  // The inline springs hold positions less `shift`, the list scroll they measure from. It follows
+  // the list only while the engine scrolls it, so the indicator springs on screen meanwhile.
+  let shift = 0,
+    goals = springs.map(spring => spring.get())
+  const carries = (index: number) => index === 0 || (stretch && index === 2)
+  const at = (index: number) => springs[index].get() + (carries(index) ? shift : 0)
   const write = (axis: number) => {
-    const value = springs[axis].get() - (stretch && axis > 1 ? springs[axis - 2].get() : 0)
+    const value = at(axis) - (stretch && axis > 1 ? at(axis - 2) : 0)
     owned[axis] = `${axis > 1 ? Math.max(0, value) : value}px`
     node.style.setProperty(`--_rad-indicator-${axes[axis]}`, owned[axis])
+  }
+  const rebase = (next: number) => {
+    const delta = shift - next
+    shift = next
+    springs.forEach((spring, index) => {
+      if (!delta || !carries(index)) return
+      const velocity = spring.getVelocity(),
+        moving = spring.isAnimating()
+      goals[index] += delta
+      spring.jump(spring.get() + delta)
+      if (moving) spring.to(goals[index], velocity)
+    })
   }
   const offs = springs.map((spring, index) =>
     spring.subscribe(() => {
@@ -61,16 +79,22 @@ export function bindIndicatorMotion(node: HTMLElement, initial: MotionProfile): 
     scroll = createSpring(list.scrollLeft)
   let steering = false,
     listening = false,
+    landing = 0,
     wrote = list.scrollLeft
+  // The list stops short of where it was headed, so the indicator heads for the tab instead.
   const release = () => {
+    if (!steering) return
     steering = false
     scroll.stop()
+    sync()
   }
   const offScroll = scroll.subscribe(left => {
     if (!steering) return
     if (Math.abs(list.scrollLeft - wrote) > 1) return release()
     list.scrollLeft = left
-    wrote = list.scrollLeft
+    wrote = shift = list.scrollLeft
+    write(0)
+    if (stretch) write(2)
   })
   const steer = () => {
     const raw = node.getAttribute('data-rad-indicator-scroll-left'),
@@ -87,10 +111,11 @@ export function bindIndicatorMotion(node: HTMLElement, initial: MotionProfile): 
       listening = true
       for (const type of userScroll) list.addEventListener(type, release, { passive: true })
     }
-    // Keeping a moving scroll's momentum keeps it in step with the indicator it travels with.
     if (!moving) scroll.jump(list.scrollLeft)
     scroll.configure({ parameters: resolved.parameters })
+    rebase(list.scrollLeft)
     wrote = list.scrollLeft
+    landing = left
     steering = true
     scroll.to(left)
   }
@@ -108,7 +133,10 @@ export function bindIndicatorMotion(node: HTMLElement, initial: MotionProfile): 
       springs.forEach((spring, index) => spring.jump(converted[index]))
     }
     const resolved = resolveMotion(profile, 'follow', query.matches),
-      goal = stretch ? edges(target) : target
+      goal = (stretch ? edges(target) : target).map((value, index) =>
+        carries(index) ? value - (steering ? landing : shift) : value
+      )
+    goals = goal
     // Per axis: +1 toward the end edge, -1 toward the start edge, 0 when the centre stays.
     const travel = [0, 1].map(axis =>
       Math.sign(goal[axis] + goal[axis + 2] - springs[axis].get() - springs[axis + 2].get())
@@ -130,8 +158,8 @@ export function bindIndicatorMotion(node: HTMLElement, initial: MotionProfile): 
     visible = true
   }
   const observer = new view.MutationObserver(records => {
-    sync()
     if (records.some(record => record.attributeName === 'data-rad-indicator-scroll-left')) steer()
+    sync()
   })
   observer.observe(node, {
     attributes: true,

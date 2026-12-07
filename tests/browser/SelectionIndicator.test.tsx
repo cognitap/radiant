@@ -64,15 +64,16 @@ function aligns(host: HTMLElement, target = pressed(host)) {
     Math.abs(a.height - b.height) < 0.1
   )
 }
-/** Records each written spring box: x, y, width and height in layout px. */
+/** The spring box last written: x, y, width and height in layout px. */
+const lastBox = (node: HTMLElement) =>
+  ['x', 'y', 'width', 'height'].map(axis =>
+    parseFloat(node.style.getPropertyValue(`--_rad-indicator-${axis}`))
+  )
+/** Records each written spring box. */
 function record(node: HTMLElement) {
   const boxes: number[][] = []
-  const read = () =>
-    ['x', 'y', 'width', 'height'].map(axis =>
-      parseFloat(node.style.getPropertyValue(`--_rad-indicator-${axis}`))
-    )
   const observer = new MutationObserver(() => {
-    if (!node.hidden) boxes.push(read())
+    if (!node.hidden) boxes.push(lastBox(node))
   })
   observer.observe(node, { attributes: true, attributeFilter: ['style', 'hidden'] })
   return { boxes, stop: () => observer.disconnect() }
@@ -304,8 +305,8 @@ test('motion: shows without animating, stretches a long move only with stretch, 
   await until(() => aligns(first.host))
   for (let i = 0; i < 3; i++) await frame()
   shown.stop()
-  expect(shown.boxes.length).toBeGreaterThan(0)
-  for (const box of shown.boxes) expect(box).toEqual(target(tile))
+  // A busy page can show the tile before recording starts, so the last write counts too.
+  for (const box of [...shown.boxes, lastBox(tile)]) expect(box).toEqual(target(tile))
 
   const move = async (props: SelectionIndicatorProps, chosen: number) => {
     const from = target(tile),

@@ -1542,8 +1542,16 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   }
 }
 
-const many = Array.from({ length: 12 }, (_, index) => `tab-${index}`)
-function Row({ value, motion = false }: { value: string; motion?: boolean }) {
+function Row({
+  value,
+  motion = false,
+  count = 12
+}: {
+  value: string
+  motion?: boolean
+  count?: number
+}) {
+  const many = Array.from({ length: count }, (_, index) => `tab-${index}`)
   const tabs = (
     <Tabs value={value}>
       <TabsList
@@ -1626,6 +1634,33 @@ test('under motion the list scrolls on the indicator spring, so a centred indica
   const travel = await frames(20, () => centre(indicator))
   expect(new Set(travel.map(Math.round)).size).toBeGreaterThan(5)
   expect(list.scrollLeft).toBeCloseTo(end, 0)
+})
+
+test('a long scroll to the end leaves the indicator only the bounce of its travel on screen', async () => {
+  const { host, render } = await mount(
+    <Row
+      value="tab-0"
+      count={30}
+      motion
+    />
+  )
+  const { list } = parts(host)
+  const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
+  const from = centre(indicator)
+  await render(
+    <Row
+      value="tab-29"
+      count={30}
+      motion
+    />
+  )
+  const path = await frames(60, () => centre(indicator))
+  const to = path.at(-1)!
+  expect(list.scrollLeft).toBeGreaterThan(1500)
+  // The list scrolls over 2000px, yet the indicator crosses under 300px of the screen, and its
+  // overshoot is a spring's on that distance.
+  expect(to - from).toBeLessThan(300)
+  expect(Math.max(...path) - to).toBeLessThan(4)
 })
 
 test('tabbing to a clipped tab scrolls it into view', async () => {
