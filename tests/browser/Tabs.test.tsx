@@ -1713,6 +1713,46 @@ test('tapping the next tab scrolls the list on the indicator spring, not in one 
   expect(Math.max(...offsets)).toBeLessThan(1.5)
 })
 
+test('a mouse drag after keyboard focus scrolls the list on the indicator spring', async () => {
+  function Live() {
+    const [value, setValue] = useState('tab-5')
+    return (
+      <div id="focus-drag">
+        <button type="button">Before</button>
+        <Row
+          value={value}
+          onValueChange={setValue}
+          motion
+        />
+      </div>
+    )
+  }
+  const { host } = await mount(<Live />)
+  const { list, tabs } = parts(host)
+  await act(async () => host.querySelector('button')!.focus())
+  await act(async () => userEvent.tab())
+  expect(document.activeElement).toBe(tabs[5])
+  const before = list.scrollLeft
+  const steps: number[] = []
+  let last = list.scrollLeft
+  let recording = true
+  const record = () => {
+    steps.push(Math.abs(list.scrollLeft - last))
+    last = list.scrollLeft
+    if (recording) requestAnimationFrame(record)
+  }
+  requestAnimationFrame(record)
+  await act(async () =>
+    commands.dragHandle('#focus-drag [data-value=tab-5][role=tab]', 160, false, false)
+  )
+  await frames(40, () => 0)
+  recording = false
+  expect(tabs[7]).toHaveAttribute('aria-selected', 'true')
+  const travel = list.scrollLeft - before
+  expect(travel).toBeGreaterThan(60)
+  expect(Math.max(...steps)).toBeLessThan(travel / 2)
+})
+
 test('a long scroll to the end leaves the indicator only the bounce of its travel on screen', async () => {
   const { host, render } = await mount(
     <Row

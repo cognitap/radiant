@@ -682,6 +682,7 @@ export function TabsList({
             // focus reveals it here.
             if (
               horizontal &&
+              !gesture.current &&
               !keyboardMoves.has(list) &&
               tab?.closest('[role=tablist]') === list &&
               tab.matches(':focus-visible')
