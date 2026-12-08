@@ -1,4 +1,4 @@
-import { act } from 'react'
+import { act, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import { commands, page, userEvent } from 'vitest/browser'
@@ -688,6 +688,98 @@ test('focus and selection outlines draw above every shape', async () => {
   }
   await key('{Tab}')
   expect(parts(host, 'region-stage-focus-outline')).toHaveLength(0)
+})
+
+test('a hovered region outlines above later neighbors and below the selection, but not by touch', async () => {
+  const { host } = await mount(<Plan defaultValue="b" />)
+  const hover = (node: Element) => act(async () => userEvent.hover(node))
+  const hovers = () => parts(host, 'region-stage-hover-outline')
+  const away = page.getByRole('button', { name: 'Zoom in' }).element()
+  const lobby = region('Lobby')
+  // The pointer may rest where the drawing mounted.
+  await hover(away)
+  expect(hovers()).toHaveLength(0)
+  const box = lobby.getBoundingClientRect()
+  await act(async () =>
+    pointer(lobby.querySelector('path')!, 'pointerover', 1, box.left + 9, box.top + 9, 'touch')
+  )
+  expect(hovers()).toHaveLength(0)
+  await hover(lobby)
+  const overlay = parts(host, 'region-stage-outlines')[0]!
+  expect(content(host).lastElementChild).toBe(overlay)
+  expect(Array.from(overlay.children, child => child.getAttribute('data-slot'))).toEqual([
+    'region-stage-hover-outline',
+    'region-stage-selected-outline'
+  ])
+  const outline = hovers()[0]!
+  expect(outline.getAttribute('href')).toBe(`#${lobby.firstElementChild!.id}`)
+  const probe = document.createElement('div')
+  probe.style.color = 'var(--rad-series-1-solid)'
+  probe.style.backgroundColor = 'CanvasText'
+  document.body.append(probe)
+  expect(getComputedStyle(outline).stroke).toBe(getComputedStyle(probe).color)
+  const unit = svgOf(host).getScreenCTM()!.a
+  expect(parseFloat(getComputedStyle(outline).strokeWidth) * unit).toBeCloseTo(2)
+  await prefer({ forcedColors: 'active' })
+  try {
+    expect(getComputedStyle(outline).stroke).toBe(getComputedStyle(probe).backgroundColor)
+  } finally {
+    await prefer({ forcedColors: 'none' })
+    probe.remove()
+  }
+  await hover(away)
+  expect(hovers()).toHaveLength(0)
+  // A selected region keeps its one selection outline.
+  await hover(region('Kitchen'))
+  expect(hovers()).toHaveLength(0)
+  expect(parts(host, 'region-stage-selected-outline')).toHaveLength(1)
+  await hover(away)
+})
+
+test('a hovered region keeps its outline when its series changes under the pointer', async () => {
+  function Marked() {
+    const [series, setSeries] = useState<1 | 2>(1)
+    return (
+      <RegionStage aria-label="Floor plan">
+        <RegionStageControls
+          zoomInLabel="Zoom in"
+          zoomOutLabel="Zoom out"
+          zoomResetLabel="Reset view"
+        />
+        <RegionStageViewport viewBox="0 0 400 200">
+          <RegionStageRegion
+            value="a"
+            aria-label="Lobby"
+            series={series}
+            d="M0 0h200v100H0z"
+            onPointerEnter={() => setSeries(2)}
+          />
+          <RegionStageRegion
+            value="b"
+            aria-label="Kitchen"
+            d="M200 0h200v100H200z"
+          />
+        </RegionStageViewport>
+      </RegionStage>
+    )
+  }
+  const { host } = await mount(<Marked />)
+  const hover = (node: Element) => act(async () => userEvent.hover(node))
+  const away = page.getByRole('button', { name: 'Zoom in' }).element()
+  await hover(away)
+  await hover(region('Lobby'))
+  const outlines = parts(host, 'region-stage-hover-outline')
+  expect(outlines).toHaveLength(1)
+  const probe = document.createElement('div')
+  probe.style.color = 'var(--rad-series-2-solid)'
+  document.body.append(probe)
+  try {
+    expect(getComputedStyle(outlines[0]!).stroke).toBe(getComputedStyle(probe).color)
+  } finally {
+    probe.remove()
+  }
+  await hover(away)
+  expect(parts(host, 'region-stage-hover-outline')).toHaveLength(0)
 })
 
 test('a controlled owner may refuse a selection', async () => {

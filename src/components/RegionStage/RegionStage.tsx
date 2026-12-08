@@ -11,9 +11,11 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type Dispatch,
   type KeyboardEvent,
   type ReactNode,
-  type RefObject
+  type RefObject,
+  type SetStateAction
 } from 'react'
 import { cn } from 'cn'
 import { Button } from '../Button/Button.js'
@@ -147,6 +149,9 @@ export type RegionStagePinProps = Omit<
     'data-slot'?: string
   }
 
+/** The id of a region's shape group, which its outlines reuse, and its series. */
+type Shape = { id: string; series?: SeriesNumber }
+
 /** Selection, refs and actions; stable while the view moves. */
 type StageContext = {
   type: 'single' | 'multiple'
@@ -162,14 +167,15 @@ type StageContext = {
   zoomBy: (factor: number) => void
   reset: () => void
   /** Registers an item; returns the unregister function. */
-  register: (key: string, shape?: string) => () => void
-  /** Region value to the id of its shape group, for the outline overlay. */
-  shapes: RefObject<Map<string, string>>
+  register: (key: string, shape?: Shape) => () => void
+  /** Region value to its shape, for the outline overlay. */
+  shapes: RefObject<Map<string, Shape>>
   /** Bumped when the set of items changes. */
   items: number
   empty: boolean
   name: { 'aria-label'?: string; 'aria-labelledby'?: string }
   setFocused: (shape: string | null) => void
+  setHovered: Dispatch<SetStateAction<string | null>>
 }
 
 /** The moving view, read by the viewport, the controls and pins. */
@@ -179,6 +185,8 @@ type ViewContext = {
   unit: number
   setUnit: (unit: number) => void
   focused: string | null
+  /** Value of the region under a mouse or pen. */
+  hovered: string | null
 }
 
 const StageContext = createContext<StageContext | null>(null)
@@ -186,7 +194,8 @@ const ViewContext = createContext<ViewContext>({
   view: initialView,
   unit: 0,
   setUnit: () => {},
-  focused: null
+  focused: null,
+  hovered: null
 })
 
 function useRegionStage(part: string) {
@@ -231,26 +240,38 @@ const viewportClass = [
   'forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:focus-visible:outline-[CanvasText]'
 ].join(' ')
 
-// Shapes keep a one-pixel stroke at any zoom. Selection and focus outlines sit in an overlay
-// drawn after every shape, so a neighbor never covers them.
+// Shapes keep a one-pixel stroke at any zoom. Hover, selection and focus outlines sit in an
+// overlay drawn after every shape, so a neighbor never covers them.
 const regionClass = [
   'cursor-pointer outline-none [&_*]:[vector-effect:non-scaling-stroke]',
   '[fill:var(--_rs-soft,var(--rad-region-stage-region-fill,var(--rad-color-neutral,oklch(0.955_0.004_286))))]',
   '[stroke:var(--_rs-border,var(--rad-region-stage-region-stroke,var(--rad-color-border,oklch(0.885_0.005_286))))] [stroke-width:1]',
   'transition-[fill,stroke] duration-[var(--rad-motion-color-duration,150ms)] motion-reduce:transition-none',
-  'hover:[stroke:var(--_rs-solid,var(--rad-color-foreground,oklch(0.21_0.006_286)))] hover:[stroke-width:2]',
   'aria-pressed:[fill:var(--_rs-solid,var(--rad-region-stage-selected-fill,var(--rad-color-accent,oklch(0.55_0.13_255))))]',
-  'forced-colors:[fill:Canvas] forced-colors:[stroke:CanvasText] forced-colors:hover:[stroke:CanvasText] forced-colors:aria-pressed:[fill:Highlight]'
+  'forced-colors:[fill:Canvas] forced-colors:[stroke:CanvasText] forced-colors:aria-pressed:[fill:Highlight]'
 ].join(' ')
 
 const overlayClass = [
   'pointer-events-none [fill:none]',
   '[--_rs-ring:var(--rad-focus-width,2px)] forced-colors:[--_rs-ring:calc(var(--rad-focus-width,2px)*2)]'
 ].join(' ')
-const selectedOutlineClass =
-  '[stroke:var(--rad-color-foreground,oklch(0.21_0.006_286))] forced-colors:[stroke:CanvasText]'
-const focusOutlineClass =
-  '[stroke:var(--rad-color-focus,oklch(0.55_0.13_255))] forced-colors:[stroke:CanvasText]'
+const outlines = {
+  hover: {
+    className:
+      '[stroke:var(--_rs-solid,var(--rad-color-foreground,oklch(0.21_0.006_286)))] forced-colors:[stroke:CanvasText]',
+    width: '2px'
+  },
+  selected: {
+    className:
+      '[stroke:var(--rad-color-foreground,oklch(0.21_0.006_286))] forced-colors:[stroke:CanvasText]',
+    width: 'var(--_rs-ring) * 1.5'
+  },
+  focus: {
+    className:
+      '[stroke:var(--rad-color-focus,oklch(0.55_0.13_255))] forced-colors:[stroke:CanvasText]',
+    width: 'var(--_rs-ring) * 2'
+  }
+}
 
 const surfaceFocusClass =
   'group-focus-visible/region-stage-item:outline-[length:var(--rad-focus-width,2px)] group-focus-visible/region-stage-item:outline-offset-0 group-focus-visible/region-stage-item:outline-solid group-focus-visible/region-stage-item:rad-focus-edge forced-colors:group-focus-visible/region-stage-item:outline-[Highlight]'
@@ -338,6 +359,7 @@ export function RegionStage(allProps: RegionStageProps) {
   const [view, setView] = useState(initialView)
   const [unit, setUnit] = useState(0)
   const [focused, setFocused] = useState<string | null>(null)
+  const [hovered, setHovered] = useState<string | null>(null)
   const target = useRef(initialView)
   const shown = useRef(view)
   const frame = useRef(0)
@@ -394,14 +416,14 @@ export function RegionStage(allProps: RegionStageProps) {
   }, [maxZoom, go])
 
   const keys = useRef(new Map<string, number>())
-  const shapes = useRef(new Map<string, string>())
+  const shapes = useRef(new Map<string, Shape>())
   // `items` changes whenever an item mounts or unmounts; `count` is how many there are.
   const [registry, setRegistry] = useState({ items: 0, count: 0 })
   const [mounted, setMounted] = useState(false)
   // The empty state waits for the first client layout, so server markup matches hydration.
   // oxlint-disable-next-line react/set-state-in-effect
   useLayoutEffect(() => setMounted(true), [])
-  const register = useCallback((key: string, shape?: string) => {
+  const register = useCallback((key: string, shape?: Shape) => {
     const map = keys.current
     if (shape && map.has(key))
       throw new TypeError(`RegionStage region values must be unique; "${key}" repeats.`)
@@ -448,13 +470,14 @@ export function RegionStage(allProps: RegionStageProps) {
       items,
       empty,
       name: { 'aria-label': label, 'aria-labelledby': labelledBy },
-      setFocused
+      setFocused,
+      setHovered
     }),
     [type, current, toggle, maxZoom, go, zoomBy, reset, register, items, empty, label, labelledBy]
   )
   const viewState = useMemo<ViewContext>(
-    () => ({ view, unit, setUnit, focused }),
-    [view, unit, focused]
+    () => ({ view, unit, setUnit, focused, hovered }),
+    [view, unit, focused, hovered]
   )
 
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -653,7 +676,7 @@ export function RegionStageViewport({
   ...props
 }: RegionStageViewportProps) {
   const stage = useRegionStage('RegionStageViewport')
-  const { view, unit, setUnit, focused } = useContext(ViewContext)
+  const { view, unit, setUnit, focused, hovered } = useContext(ViewContext)
   const area = parseViewBox(viewBox)
   const svg = useRef<SVGSVGElement>(null),
     svgRef = useComposedRefs(svg, ref)
@@ -849,15 +872,14 @@ export function RegionStageViewport({
 
   const scale = unit ? 1 / (unit * view.zoom) : 1
   const selected = Array.isArray(stage.value) ? stage.value : stage.value ? [stage.value] : []
-  const outline = (shape: string, kind: 'selected' | 'focus') => (
+  const hover = hovered && !selected.includes(hovered) && stage.shapes.current.get(hovered)
+  const outline = (shape: string, kind: keyof typeof outlines, series?: SeriesNumber) => (
     <use
       key={`${kind}-${shape}`}
       href={`#${shape}`}
       data-slot={`region-stage-${kind}-outline`}
-      className={kind === 'focus' ? focusOutlineClass : selectedOutlineClass}
-      style={{
-        strokeWidth: `calc(var(--_rs-ring) * ${round(scale * (kind === 'focus' ? 2 : 1.5))})`
-      }}
+      className={cn(outlines[kind].className, series && seriesClass[series])}
+      style={{ strokeWidth: `calc(${outlines[kind].width} * ${round(scale)})` }}
     />
   )
   return (
@@ -898,8 +920,9 @@ export function RegionStageViewport({
             data-slot="region-stage-outlines"
             className={overlayClass}
           >
+            {hover && hover.id !== focused ? outline(hover.id, 'hover', hover.series) : null}
             {selected.flatMap(item => {
-              const shape = stage.shapes.current.get(item)
+              const shape = stage.shapes.current.get(item)?.id
               return shape && shape !== focused ? [outline(shape, 'selected')] : []
             })}
             {focused ? outline(focused, 'focus') : null}
@@ -962,6 +985,8 @@ export function RegionStageRegion({
   onKeyDown,
   onFocus,
   onBlur,
+  onPointerEnter,
+  onPointerLeave,
   ...props
 }: RegionStageRegionProps) {
   const stage = useRegionStage('RegionStageRegion')
@@ -981,9 +1006,17 @@ export function RegionStageRegion({
     throw new TypeError('RegionStageRegion rect requires finite bounds and positive dimensions.')
   validateSeries(series)
   const shape = `${useId()}-shape`
-  const { register, setFocused } = stage
+  const { register, setFocused, setHovered } = stage
   const outlineShape = rect ? undefined : shape
-  useLayoutEffect(() => register(value, outlineShape), [register, value, outlineShape])
+  useLayoutEffect(
+    () => register(value, outlineShape ? { id: outlineShape, series } : undefined),
+    [register, value, outlineShape, series]
+  )
+  // Re-registering a new series keeps the hover; the region leaving or changing value drops it.
+  useLayoutEffect(
+    () => () => setHovered(current => (current === value ? null : current)),
+    [setHovered, value]
+  )
   const selected = isItemOpen(stage.value, value)
   return (
     <g
@@ -1022,6 +1055,14 @@ export function RegionStageRegion({
       onBlur={event => {
         onBlur?.(event)
         setFocused(null)
+      }}
+      onPointerEnter={event => {
+        onPointerEnter?.(event)
+        if (outlineShape && event.pointerType !== 'touch') setHovered(value)
+      }}
+      onPointerLeave={event => {
+        onPointerLeave?.(event)
+        if (outlineShape) setHovered(current => (current === value ? null : current))
       }}
     >
       {rect ? (
