@@ -32,21 +32,25 @@ const single: RegionStageProps = {
     zoomOutLabel="Out"
     zoomResetLabel="Reset"
   />
-  <RegionStageViewport viewBox="0 0 10 10">
+  <RegionStageViewport
+    viewBox="0 0 10 10"
+    overlay={
+      <RegionStagePin
+        x={1}
+        y={2}
+        aria-label="Pin"
+        defaultOpen
+      >
+        Callout
+      </RegionStagePin>
+    }
+  >
     <RegionStageRegion
       value="a"
       aria-label="A"
       series={series}
       d="M0 0h5v5H0z"
     />
-    <RegionStagePin
-      x={1}
-      y={2}
-      aria-label="Pin"
-      defaultOpen
-    >
-      Callout
-    </RegionStagePin>
   </RegionStageViewport>
 </RegionStage>
 // @ts-expect-error Multiple selection takes a list.

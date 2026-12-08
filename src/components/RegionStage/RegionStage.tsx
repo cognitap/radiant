@@ -108,7 +108,8 @@ export type RegionStageViewportProps = Omit<
   viewBox: string
   /**
    * SVG drawn above the hover, selection and focus outlines in the same coordinates, such as
-   * names and pins that no outline should cross.
+   * names and pins that no outline should cross. Pointer events pass through to the regions
+   * underneath, except on pins, which come after the viewport's children in the arrow-key order.
    */
   overlay?: ReactNode
   style?: ThemeStyle
@@ -173,7 +174,7 @@ type StageContext = {
   reset: () => void
   /** Registers an item; returns the unregister function. */
   register: (key: string, shape?: Shape) => () => void
-  /** Region value to its shape, for the outline overlay. */
+  /** Region value to its shape, for the outline layer. */
   shapes: RefObject<Map<string, Shape>>
   /** Bumped when the set of items changes. */
   items: number
@@ -245,8 +246,8 @@ const viewportClass = [
   'forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:focus-visible:outline-[CanvasText]'
 ].join(' ')
 
-// Shapes keep a one-pixel stroke at any zoom. Hover, selection and focus outlines sit in an
-// overlay drawn after every shape, so a neighbor never covers them.
+// Shapes keep a one-pixel stroke at any zoom. Hover, selection and focus outlines sit in a
+// layer drawn after every shape, so a neighbor never covers them.
 const regionClass = [
   'cursor-pointer outline-none [&_*]:[vector-effect:non-scaling-stroke]',
   '[fill:var(--_rs-soft,var(--rad-region-stage-region-fill,var(--rad-color-neutral,oklch(0.955_0.004_286))))]',
@@ -256,10 +257,12 @@ const regionClass = [
   'forced-colors:[fill:Canvas] forced-colors:[stroke:CanvasText] forced-colors:aria-pressed:[fill:Highlight]'
 ].join(' ')
 
-const overlayClass = [
+const outlinesClass = [
   'pointer-events-none [fill:none]',
   '[--_rs-ring:var(--rad-focus-width,2px)] forced-colors:[--_rs-ring:calc(var(--rad-focus-width,2px)*2)]'
 ].join(' ')
+// The overlay's names let the pointer through to the regions under them; its pins take it.
+const overlayClass = 'pointer-events-none [&_[data-slot~=region-stage-pin]]:pointer-events-auto'
 const outlines = {
   hover: {
     className:
@@ -925,7 +928,7 @@ export function RegionStageViewport({
             <g
               aria-hidden
               data-slot="region-stage-outlines"
-              className={overlayClass}
+              className={outlinesClass}
             >
               {hover && hover.id !== focused ? outline(hover.id, 'hover', hover.series) : null}
               {selected.flatMap(item => {
@@ -934,7 +937,14 @@ export function RegionStageViewport({
               })}
               {focused ? outline(focused, 'focus') : null}
             </g>
-            {overlay}
+            {overlay == null ? null : (
+              <g
+                data-slot="region-stage-overlay"
+                className={overlayClass}
+              >
+                {overlay}
+              </g>
+            )}
           </PinScaleContext.Provider>
         </g>
       </svg>
