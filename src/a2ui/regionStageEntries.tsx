@@ -192,17 +192,9 @@ function A2uiRegionStage({ props, context }: { props: Props; context: A2uiAdapte
           zoomResetLabel={zoomReset!}
         />
       ) : null}
-      <RegionStageViewport viewBox={viewBox}>
-        {regions.map(region => (
-          <RegionStageRegion
-            key={region.value}
-            value={region.value}
-            aria-label={region.label}
-            series={region.series}
-            d={region.path}
-          />
-        ))}
-        {pins.map((pin, index) => (
+      <RegionStageViewport
+        viewBox={viewBox}
+        overlay={pins.map((pin, index) => (
           <RegionStagePin
             key={index}
             x={pin.x}
@@ -211,6 +203,16 @@ function A2uiRegionStage({ props, context }: { props: Props; context: A2uiAdapte
           >
             {pin.text ? <p className="m-0">{pin.text}</p> : null}
           </RegionStagePin>
+        ))}
+      >
+        {regions.map(region => (
+          <RegionStageRegion
+            key={region.value}
+            value={region.value}
+            aria-label={region.label}
+            series={region.series}
+            d={region.path}
+          />
         ))}
       </RegionStageViewport>
     </>

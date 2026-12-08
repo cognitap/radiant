@@ -690,6 +690,71 @@ test('focus and selection outlines draw above every shape', async () => {
   expect(parts(host, 'region-stage-focus-outline')).toHaveLength(0)
 })
 
+test('the overlay draws above the outlines, lets the pointer through its names, and keeps its pins working', async () => {
+  await commands.emulatePreferences({ reducedMotion: 'reduce' })
+  const { host } = await mount(
+    <RegionStage
+      aria-label="Floor plan"
+      defaultValue="a"
+    >
+      <RegionStageViewport
+        viewBox="0 0 400 200"
+        overlay={
+          <>
+            <text
+              x="240"
+              y="60"
+              fontSize="40"
+            >
+              Hall
+            </text>
+            <RegionStagePin
+              x={300}
+              y={150}
+              aria-label="Fire exit"
+            >
+              <p>North stairwell</p>
+            </RegionStagePin>
+          </>
+        }
+      >
+        <RegionStageRegion
+          value="a"
+          aria-label="Lobby"
+          d="M0 0h200v100H0z"
+        />
+        <RegionStageRegion
+          value="b"
+          aria-label="Kitchen"
+          d="M200 0h200v100H200z"
+        />
+      </RegionStageViewport>
+    </RegionStage>
+  )
+  // Later elements paint over earlier ones, and the content group carries the pan and zoom.
+  const outlines = parts(host, 'region-stage-outlines')[0]!
+  const name = host.querySelector('text')!
+  const pin = page.getByRole('button', { name: 'Fire exit' }).element() as SVGGElement
+  for (const node of [name, pin]) {
+    expect(content(host).contains(node)).toBe(true)
+    expect(outlines.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  }
+  // The name lies over the Kitchen, which still takes the pointer through it.
+  await act(async () => userEvent.hover(name, { force: true }))
+  expect(parts(host, 'region-stage-hover-outline')).toHaveLength(1)
+  await act(async () => userEvent.click(name, { force: true }))
+  expect(region('Kitchen')).toHaveAttribute('aria-pressed', 'true')
+  await act(async () => region('Lobby').focus())
+  await key('{End}')
+  expect(document.activeElement).toBe(pin)
+  const size = pin.getBoundingClientRect().width
+  const width = name.getBoundingClientRect().width
+  await key('+')
+  await frames()
+  expect(pin.getBoundingClientRect().width).toBeCloseTo(size, 0)
+  expect(name.getBoundingClientRect().width).toBeGreaterThan(width * 1.2)
+})
+
 test('a hovered region outlines above later neighbors and below the selection, but not by touch', async () => {
   const { host } = await mount(<Plan defaultValue="b" />)
   const hover = (node: Element) => act(async () => userEvent.hover(node))
@@ -705,9 +770,9 @@ test('a hovered region outlines above later neighbors and below the selection, b
   )
   expect(hovers()).toHaveLength(0)
   await hover(lobby)
-  const overlay = parts(host, 'region-stage-outlines')[0]!
-  expect(content(host).lastElementChild).toBe(overlay)
-  expect(Array.from(overlay.children, child => child.getAttribute('data-slot'))).toEqual([
+  const layer = parts(host, 'region-stage-outlines')[0]!
+  expect(content(host).lastElementChild).toBe(layer)
+  expect(Array.from(layer.children, child => child.getAttribute('data-slot'))).toEqual([
     'region-stage-hover-outline',
     'region-stage-selected-outline'
   ])
