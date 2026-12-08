@@ -553,8 +553,12 @@ export function TabsList({
             moved: false
           }
           const tab = target.closest<HTMLButtonElement>('button[role=tab][data-selected]:enabled')
+          // In a list that scrolls, a finger or pen on the selected tab scrolls it like any tab.
+          const scrolls =
+            list.hasAttribute('data-overflowing') || list.hasAttribute('data-overflow-pending')
           if (
             dragToSelect &&
+            (event.pointerType === 'mouse' || !scrolls) &&
             !tabs.disabled &&
             tab &&
             tab.getAttribute('aria-disabled') !== 'true'
@@ -674,11 +678,14 @@ export function TabsList({
             const list = event.currentTarget
             syncTabStops(list, tabs.value)
             const tab = (event.target as Element).closest<HTMLElement>('[role=tab]')
+            // A pointer's selection reveals the tab on the indicator's spring, so only keyboard
+            // focus reveals it here.
             if (
               horizontal &&
               !gesture.current &&
               !keyboardMoves.has(list) &&
-              tab?.closest('[role=tablist]') === list
+              tab?.closest('[role=tablist]') === list &&
+              tab.matches(':focus-visible')
             )
               revealTab(list, tab, false, align)
           }}
@@ -843,8 +850,8 @@ export function TabsTrigger({
             dragToSelect && [
               'relative z-10 data-selected:enabled:cursor-grab',
               tabs.orientation === 'horizontal'
-                ? 'data-selected:enabled:[touch-action:pan-y_pinch-zoom]'
-                : 'data-selected:enabled:[touch-action:pan-x_pinch-zoom]'
+                ? '[[role=tablist]:not([data-overflowing],[data-overflow-pending])_&]:data-selected:enabled:[touch-action:pan-y_pinch-zoom]'
+                : '[[role=tablist]:not([data-overflowing],[data-overflow-pending])_&]:data-selected:enabled:[touch-action:pan-x_pinch-zoom]'
             ],
             className
           )

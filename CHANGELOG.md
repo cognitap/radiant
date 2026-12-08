@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.19.1
+
+- In a `TabsList` with `dragToSelect` that scrolls, a finger or pen on the selected tab scrolls the list like any other tab. The mouse still drags the selection, and a list that fits still drags by touch.
+- A tap or click on a tab no longer scrolls the list in one jump before the selection's reveal: only keyboard focus reveals a tab at once. Under `MotionProvider` a tapped tab now scrolls into place on the indicator's spring.
+
 ## 0.19.0
 
 - `RegionStageViewport` takes an optional `overlay`: SVG drawn above the hover, selection and focus outlines, in the drawing's coordinates. Put names there so an outline never runs through them, and pins so an outline never crosses their markers. Pointer events pass through the overlay to the regions underneath, except on its pins. Pins in the overlay keep their screen size and come after the viewport's children in the arrow-key order. The A2UI RegionStage draws its pins there.

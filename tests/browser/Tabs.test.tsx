@@ -1545,15 +1545,20 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 function Row({
   value,
   motion = false,
-  count = 12
+  count = 12,
+  onValueChange
 }: {
   value: string
   motion?: boolean
   count?: number
+  onValueChange?: (value: string) => void
 }) {
   const many = Array.from({ length: count }, (_, index) => `tab-${index}`)
   const tabs = (
-    <Tabs value={value}>
+    <Tabs
+      value={value}
+      onValueChange={onValueChange}
+    >
       <TabsList
         aria-label="Many"
         dragToSelect
@@ -1634,6 +1639,118 @@ test('under motion the list scrolls on the indicator spring, so a centred indica
   const travel = await frames(20, () => centre(indicator))
   expect(new Set(travel.map(Math.round)).size).toBeGreaterThan(5)
   expect(list.scrollLeft).toBeCloseTo(end, 0)
+})
+
+test('in a list that scrolls, a finger on the selected tab scrolls the list; the mouse still drags', async () => {
+  const onValueChange = vi.fn()
+  const { host } = await mount(
+    <div id="touch-pan">
+      <Row
+        value="tab-5"
+        onValueChange={onValueChange}
+      />
+    </div>
+  )
+  const { list } = parts(host)
+  await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: true })
+  const selected = '#touch-pan [data-value=tab-5][role=tab]'
+  const tab = list.querySelector<HTMLElement>('[data-value=tab-5]')!
+  const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
+  const before = list.scrollLeft
+  const drift: number[] = []
+  let recording = true
+  const record = () => {
+    drift.push(Math.abs(centre(indicator) - centre(tab)))
+    if (recording) requestAnimationFrame(record)
+  }
+  requestAnimationFrame(record)
+  await act(async () => commands.scrollViewport(selected, 120, 0, true))
+  await expect.poll(() => list.scrollLeft - before).toBeGreaterThan(60)
+  recording = false
+  expect(Math.max(...drift)).toBeLessThan(1)
+  expect(onValueChange).not.toHaveBeenCalled()
+  expect(list).not.toHaveAttribute('data-dragging')
+  await act(async () => commands.dragHandle(selected, 160, false, false))
+  expect(onValueChange).toHaveBeenCalledExactlyOnceWith('tab-7')
+})
+
+test('tapping the next tab scrolls the list on the indicator spring, not in one jump', async () => {
+  function Live() {
+    const [value, setValue] = useState('tab-5')
+    return (
+      <div id="touch-tap">
+        <Row
+          value={value}
+          onValueChange={setValue}
+          motion
+        />
+      </div>
+    )
+  }
+  const { host } = await mount(<Live />)
+  const { list, tabs } = parts(host)
+  const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
+  await expect.poll(() => Math.abs(centre(indicator) - centre(list))).toBeLessThan(1)
+  const before = list.scrollLeft
+  const steps: number[] = []
+  const offsets: number[] = []
+  let last = list.scrollLeft
+  let recording = true
+  const record = () => {
+    steps.push(Math.abs(list.scrollLeft - last))
+    offsets.push(Math.abs(centre(indicator) - centre(list)))
+    last = list.scrollLeft
+    if (recording) requestAnimationFrame(record)
+  }
+  requestAnimationFrame(record)
+  await act(async () => commands.touchButton('#touch-tap [data-value=tab-6][role=tab]', false))
+  await frames(40, () => 0)
+  recording = false
+  expect(tabs[6]).toHaveAttribute('aria-selected', 'true')
+  const travel = list.scrollLeft - before
+  expect(travel).toBeGreaterThan(60)
+  expect(Math.max(...steps)).toBeLessThan(travel / 2)
+  expect(Math.max(...offsets)).toBeLessThan(1.5)
+})
+
+test('a mouse drag after keyboard focus scrolls the list on the indicator spring', async () => {
+  function Live() {
+    const [value, setValue] = useState('tab-5')
+    return (
+      <div id="focus-drag">
+        <button type="button">Before</button>
+        <Row
+          value={value}
+          onValueChange={setValue}
+          motion
+        />
+      </div>
+    )
+  }
+  const { host } = await mount(<Live />)
+  const { list, tabs } = parts(host)
+  await act(async () => host.querySelector('button')!.focus())
+  await act(async () => userEvent.tab())
+  expect(document.activeElement).toBe(tabs[5])
+  const before = list.scrollLeft
+  const steps: number[] = []
+  let last = list.scrollLeft
+  let recording = true
+  const record = () => {
+    steps.push(Math.abs(list.scrollLeft - last))
+    last = list.scrollLeft
+    if (recording) requestAnimationFrame(record)
+  }
+  requestAnimationFrame(record)
+  await act(async () =>
+    commands.dragHandle('#focus-drag [data-value=tab-5][role=tab]', 160, false, false)
+  )
+  await frames(40, () => 0)
+  recording = false
+  expect(tabs[7]).toHaveAttribute('aria-selected', 'true')
+  const travel = list.scrollLeft - before
+  expect(travel).toBeGreaterThan(60)
+  expect(Math.max(...steps)).toBeLessThan(travel / 2)
 })
 
 test('a long scroll to the end leaves the indicator only the bounce of its travel on screen', async () => {
