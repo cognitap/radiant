@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.18.1
+
 - A hovered RegionStage shape region draws its outline above every shape, so it keeps its full width along borders shared with regions drawn after it, and a tap leaves no outline behind.
 
 ## 0.18.0
