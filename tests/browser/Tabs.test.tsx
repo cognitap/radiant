@@ -1654,9 +1654,20 @@ test('in a list that scrolls, a finger on the selected tab scrolls the list; the
   const { list } = parts(host)
   await expect.poll(() => overflow(list)).toMatchObject({ start: true, end: true })
   const selected = '#touch-pan [data-value=tab-5][role=tab]'
+  const tab = list.querySelector<HTMLElement>('[data-value=tab-5]')!
+  const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
   const before = list.scrollLeft
+  const drift: number[] = []
+  let recording = true
+  const record = () => {
+    drift.push(Math.abs(centre(indicator) - centre(tab)))
+    if (recording) requestAnimationFrame(record)
+  }
+  requestAnimationFrame(record)
   await act(async () => commands.scrollViewport(selected, 120, 0, true))
   await expect.poll(() => list.scrollLeft - before).toBeGreaterThan(60)
+  recording = false
+  expect(Math.max(...drift)).toBeLessThan(1)
   expect(onValueChange).not.toHaveBeenCalled()
   expect(list).not.toHaveAttribute('data-dragging')
   await act(async () => commands.dragHandle(selected, 160, false, false))
