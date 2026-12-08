@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- `RegionStageViewport` takes an optional `overlay`: SVG drawn above the hover, selection and focus outlines, in the drawing's coordinates. Put names there so an outline never runs through them, and pins so an outline never crosses their markers. Pins in the overlay keep their screen size and their place in the roving order.
+
 ## 0.18.1
 
 - A hovered RegionStage shape region draws its outline above every shape, so it keeps its full width along borders shared with regions drawn after it, and a tap leaves no outline behind.

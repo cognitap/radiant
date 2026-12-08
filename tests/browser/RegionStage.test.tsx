@@ -690,6 +690,64 @@ test('focus and selection outlines draw above every shape', async () => {
   expect(parts(host, 'region-stage-focus-outline')).toHaveLength(0)
 })
 
+test('the overlay draws above the outlines, and pins in it keep their size and roving order', async () => {
+  await commands.emulatePreferences({ reducedMotion: 'reduce' })
+  const { host } = await mount(
+    <RegionStage
+      aria-label="Floor plan"
+      defaultValue="a"
+    >
+      <RegionStageViewport
+        viewBox="0 0 400 200"
+        overlay={
+          <>
+            <text
+              x="200"
+              y="100"
+            >
+              Hall
+            </text>
+            <RegionStagePin
+              x={300}
+              y={150}
+              aria-label="Fire exit"
+            >
+              <p>North stairwell</p>
+            </RegionStagePin>
+          </>
+        }
+      >
+        <RegionStageRegion
+          value="a"
+          aria-label="Lobby"
+          d="M0 0h200v100H0z"
+        />
+        <RegionStageRegion
+          value="b"
+          aria-label="Kitchen"
+          d="M200 0h200v100H200z"
+        />
+      </RegionStageViewport>
+    </RegionStage>
+  )
+  // Later siblings paint over earlier ones, and the content group carries the pan and zoom.
+  const layers = Array.from(content(host).children)
+  const name = host.querySelector('text')!
+  const pin = page.getByRole('button', { name: 'Fire exit' }).element() as SVGGElement
+  expect(layers.indexOf(parts(host, 'region-stage-outlines')[0]!)).toBe(layers.length - 3)
+  expect(layers.at(-2)).toBe(name)
+  expect(layers.at(-1)!.contains(pin)).toBe(true)
+  await act(async () => region('Lobby').focus())
+  await key('{End}')
+  expect(document.activeElement).toBe(pin)
+  const size = pin.getBoundingClientRect().width
+  const width = name.getBoundingClientRect().width
+  await key('+')
+  await frames()
+  expect(pin.getBoundingClientRect().width).toBeCloseTo(size, 0)
+  expect(name.getBoundingClientRect().width).toBeGreaterThan(width * 1.2)
+})
+
 test('a hovered region outlines above later neighbors and below the selection, but not by touch', async () => {
   const { host } = await mount(<Plan defaultValue="b" />)
   const hover = (node: Element) => act(async () => userEvent.hover(node))

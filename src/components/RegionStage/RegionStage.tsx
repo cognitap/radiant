@@ -106,6 +106,11 @@ export type RegionStageViewportProps = Omit<
   'style' | 'viewBox' | 'role' | 'tabIndex'
 > & {
   viewBox: string
+  /**
+   * SVG drawn above the hover, selection and focus outlines in the same coordinates, such as
+   * names and pins that no outline should cross.
+   */
+  overlay?: ReactNode
   style?: ThemeStyle
   'data-slot'?: string
 }
@@ -670,6 +675,7 @@ export function RegionStageViewport({
   ref,
   className,
   children,
+  overlay,
   onPointerDown,
   onClickCapture,
   preserveAspectRatio = 'xMidYMid meet',
@@ -914,19 +920,22 @@ export function RegionStageViewport({
           data-slot="region-stage-content"
           transform={viewTransform(view)}
         >
-          <PinScaleContext.Provider value={scale}>{children}</PinScaleContext.Provider>
-          <g
-            aria-hidden
-            data-slot="region-stage-outlines"
-            className={overlayClass}
-          >
-            {hover && hover.id !== focused ? outline(hover.id, 'hover', hover.series) : null}
-            {selected.flatMap(item => {
-              const shape = stage.shapes.current.get(item)?.id
-              return shape && shape !== focused ? [outline(shape, 'selected')] : []
-            })}
-            {focused ? outline(focused, 'focus') : null}
-          </g>
+          <PinScaleContext.Provider value={scale}>
+            {children}
+            <g
+              aria-hidden
+              data-slot="region-stage-outlines"
+              className={overlayClass}
+            >
+              {hover && hover.id !== focused ? outline(hover.id, 'hover', hover.series) : null}
+              {selected.flatMap(item => {
+                const shape = stage.shapes.current.get(item)?.id
+                return shape && shape !== focused ? [outline(shape, 'selected')] : []
+              })}
+              {focused ? outline(focused, 'focus') : null}
+            </g>
+            {overlay}
+          </PinScaleContext.Provider>
         </g>
       </svg>
     </div>
