@@ -12,7 +12,7 @@ export const FORMULA_SYNTAX =
   "In a list template, names reach the item's own fields first and i is its position. " +
   'A `formulas` object in the data model names results to reuse, such as `{"water": "grams * ratio"}`; formulas can use each other.'
 
-const MAX_LENGTH = 1000
+const MAX_LENGTH = 4000
 const MAX_EACH = 500
 const MAX_STEPS = 100_000
 const MAX_TEXT = 10_000
@@ -261,7 +261,7 @@ function tokenize(source: string): Token[] {
     const [, digits, single, double, name, sign] = match
     if (digits !== undefined) tokens.push({ kind: 'number', text: digits })
     else if (single !== undefined || double !== undefined)
-      tokens.push({ kind: 'text', text: (single ?? double)!.replace(/\\(.)/gu, '$1') })
+      tokens.push({ kind: 'text', text: (single ?? double)!.replace(/\\(['"\\])/g, '$1') })
     else if (name !== undefined) {
       const before = tokens.at(-1)
       const isKey = before?.kind === 'sign' && before.text === '.'

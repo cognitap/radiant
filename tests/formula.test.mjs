@@ -69,6 +69,8 @@ test('a formula joins text with numbers in the locale and a dash for no number',
   assert.equal(value("'' + 1.6e-19"), '1.6 × 10⁻¹⁹')
   assert.equal(value(String.raw`'it\'s ' + "ready"`), "it's ready")
   assert.equal(value('clock(75)'), '1:15')
+  // Only a quote or a backslash is escaped, so notation in a text keeps its own backslashes.
+  assert.equal(value(String.raw`'\(K_m\) or \\(K_m\\)'`), String.raw`\(K_m\) or \(K_m\)`)
 })
 
 test('a formula reads lists, objects and the lists choice controls write', () => {
@@ -123,7 +125,7 @@ test('a refused formula says what is wrong', () => {
   assert.match(refused('0 < grams < 20').message, /two values at a time/)
   assert.match(refused('i * 10').message, /only inside each/)
   assert.match(refused('constructor').message, /cannot name a value/)
-  assert.match(refused(`${'1+'.repeat(600)}1`).message, /longer than 1000/)
+  assert.match(refused(`${'1+'.repeat(2100)}1`).message, /longer than 4000/)
 })
 
 test('no formula holds up the page or breaks out of the check', () => {
