@@ -114,6 +114,65 @@ test('an owner can round, reset or seek the value without losing time', async ()
   expect(time(host)).toBe('1:03 / 1:30')
 })
 
+test('reaching the end by a seek or a shorter duration stops the count', async () => {
+  const onRunningChange = vi.fn()
+  const tree = (duration: number) => (
+    <Timer
+      {...labels}
+      label="Tea"
+      duration={duration}
+      onRunningChange={onRunningChange}
+    />
+  )
+  const { host, render } = await mount(tree(90))
+  const seek = (value: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        scrubber(host),
+        value
+      )
+      scrubber(host).dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  await click(toggle(host))
+  await seek('90')
+  expect(stateOf(host)).toBe('complete')
+  await seek('10')
+  await pass(5)
+  expect([time(host), stateOf(host)]).toEqual(['0:10 / 1:30', 'paused'])
+  await click(toggle(host))
+  await render(tree(8))
+  await render(tree(90))
+  await pass(5)
+  expect([time(host), stateOf(host)]).toEqual(['0:10 / 1:30', 'paused'])
+  expect(onRunningChange.mock.calls).toEqual([[true], [false], [true], [false]])
+})
+
+test('an owner can reset the value within the first second', async () => {
+  let write!: (value: number) => void
+  function Owner() {
+    const [value, setValue] = useState(0)
+    // oxlint-disable-next-line react/globals -- The test writes as an owner outside the timer would.
+    write = setValue
+    return (
+      <Timer
+        {...labels}
+        label="Tea"
+        duration={90}
+        value={value}
+        onValueChange={setValue}
+        defaultRunning
+      />
+    )
+  }
+  const { host } = await mount(<Owner />)
+  await pass(0.9)
+  await pass(0.016)
+  await act(async () => write(0))
+  await pass(0.016)
+  await pass(1.5)
+  expect(time(host)).toBe('0:01 / 1:30')
+})
+
 test('a controlled `running` waits for its owner', async () => {
   const onRunningChange = vi.fn()
   const tree = (running: boolean) => (

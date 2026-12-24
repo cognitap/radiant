@@ -17,8 +17,6 @@ export type ExecuteA2uiFunction = (
 export type A2uiFunction = {
   readonly schema: JsonSchema
   readonly execute: ExecuteA2uiFunction
-  /** Runs only from the user's own act, such as a Button press, never while a surface renders. */
-  readonly requiresUserActivation?: boolean
 }
 
 /** A2UI functions by the name surfaces call them. */
@@ -58,10 +56,9 @@ export function createA2uiFunctions(
 ): FunctionImplementation[] {
   const apis = apisOf(functions)
   const resolved = supportedLocale(locale)
-  return Object.entries(functions).map(([name, { execute, requiresUserActivation }]) =>
-    createFunctionImplementation(
-      { ...apis.get(name)!, ...(requiresUserActivation && { requiresUserActivation }) } as never,
-      (args, context) => execute(args as Record<string, unknown>, context, resolved)
+  return Object.entries(functions).map(([name, { execute }]) =>
+    createFunctionImplementation(apis.get(name)! as never, (args, context) =>
+      execute(args as Record<string, unknown>, context, resolved)
     )
   )
 }

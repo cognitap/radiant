@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useEffect, useId, useMemo, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { isWritable, ResolvedBinding, type ComponentNode } from '@a2ui/web_core/resolution'
 import {
@@ -227,7 +227,7 @@ const timerEntry = createA2uiRegistryEntry({
         label={text(props.label)}
         value={typeof value === 'number' && Number.isFinite(value) ? value : 0}
         duration={typeof duration === 'number' && Number.isFinite(duration) ? duration : 0}
-        onValueChange={next => writeA2uiBinding(props.value, next)}
+        write={next => writeA2uiBinding(props.value, next)}
         context={context}
       />
     )
@@ -239,15 +239,17 @@ function A2uiTimer({
   label,
   value,
   duration,
-  onValueChange,
+  write,
   context
 }: {
   label: string
   value: number
   duration: number
-  onValueChange: (value: number) => void
+  /** Whether the surface holds the value; a literal one seeds local state. */
+  write: (value: number) => boolean
   context: A2uiAdapterContext
 }) {
+  const [local, setLocal] = useState<number | null>(null)
   const nodeId = context.node.componentId
   const labels = useA2uiLabels()
   const locale = useLocale()
@@ -288,8 +290,10 @@ function A2uiTimer({
     <Timer
       label={label}
       duration={duration}
-      value={value}
-      onValueChange={onValueChange}
+      value={local ?? value}
+      onValueChange={next => {
+        if (!write(next)) setLocal(next)
+      }}
       startLabel={startLabel}
       pauseLabel={pauseLabel}
       seekLabel={seekLabel}

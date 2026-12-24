@@ -2678,7 +2678,7 @@
           "properties": {
             "formula": {
               "type": "string",
-              "description": "A formula names the data model's top-level keys directly, as in `grams * ratio`; reach inside a value with `.key` or `[0]`. It has numbers, 'text', + - * / % ^, brackets, == != < <= > >=, and, or, not, `test ? a : b` and pi. `+` joins when either side is text. Functions: min, max, sum and count (also of a list), has(list, item), abs, sqrt, floor, ceil, round(x, digits), exp, ln, log10, sin, cos, tan, asin, acos, atan2(y, x) in radians, clock(75) for 1:15, along(x, x0, y0, x1, y1, ...) moving smoothly between points, at(x, 0, 'first', 45, 'second', ...) holding each value from its start on, and each(8, 20 + i * 10) for a list of 8 results, with i counting from 0. A `formulas` object in the data model names results to reuse, such as `{\"water\": \"grams * ratio\"}`; formulas can use each other."
+              "description": "A formula names the data model's top-level keys directly, as in `grams * ratio`; reach inside a value with `.key` or `[0]`. It has numbers, 'text', lists such as [10, 40], + - * / % ^, brackets, == != < <= > >=, and, or, not, `test ? a : b` and pi. `+` joins when either side is text. Functions: min, max, sum and count (also of a list), has(list, item), abs, sqrt, floor, ceil, round(x, digits), exp, ln, log10, sin, cos, tan, asin, acos, atan2(y, x) in radians, clock(75) for 1:15, along(x, x0, y0, x1, y1, ...) moving smoothly between points, at(x, 0, 'first', 45, 'second', ...) holding each value from its start on, and each(8, 20 + i * 10) for a list of 8 results, with i counting from 0. In a list template, names reach the item's own fields first and i is its position. A `formulas` object in the data model names results to reuse, such as `{\"water\": \"grams * ratio\"}`; formulas can use each other."
             }
           },
           "required": ["formula"],
@@ -2691,6 +2691,8 @@
       "type": "object",
       "description": "Writes a value into the data model when the user presses the Button whose `action` calls it; no event reaches the host.",
       "returnType": "void",
+      "allowedCallers": "rendererOnly",
+      "requiresUserActivation": true,
       "properties": {
         "@call": {
           "const": "setValue"
@@ -2700,7 +2702,7 @@
           "properties": {
             "path": {
               "type": "string",
-              "description": "Where to write, as a JSON Pointer such as `/count`."
+              "description": "Where to write, as a JSON Pointer such as `/count`. In a list template, `count` writes to the item."
             },
             "value": {
               "$ref": "common_types.json#/$defs/DynamicValue",

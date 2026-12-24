@@ -933,18 +933,30 @@ const bindableSchema = ({ description, ...literal }: CatalogJsonSchema): A2uiJso
     description
   )
 
-/** `schema` on the wire, where each prop marked `bindable`, at any depth, also takes a binding. */
+const isSchema = (value: unknown): value is CatalogJsonSchema =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+const eachWire = (part: unknown): unknown =>
+  Array.isArray(part) ? part.map(eachWire) : isSchema(part) ? wireSchema(part) : part
+const SCHEMAS_BY_NAME = ['properties', '$defs', 'patternProperties'] as const
+const SUBSCHEMAS = [
+  'items',
+  'prefixItems',
+  'additionalProperties',
+  'anyOf',
+  'oneOf',
+  'allOf'
+] as const
+
+/** `schema` on the wire, where each part marked `bindable`, at any depth, also takes a binding. */
 function wireSchema({ bindable, ...schema }: CatalogJsonSchema): A2uiJsonSchema {
-  const mapped = {
-    ...schema,
-    ...(schema.properties && {
-      properties: Object.fromEntries(
-        Object.entries(schema.properties).map(([name, property]) => [name, wireSchema(property)])
+  const mapped: Record<string, unknown> = { ...schema }
+  for (const key of SUBSCHEMAS) if (key in mapped) mapped[key] = eachWire(mapped[key])
+  for (const key of SCHEMAS_BY_NAME)
+    if (isSchema(mapped[key]))
+      mapped[key] = Object.fromEntries(
+        Object.entries(mapped[key]).map(([name, part]) => [name, eachWire(part)])
       )
-    }),
-    ...(schema.items && { items: wireSchema(schema.items) })
-  } as CatalogJsonSchema
-  return bindable ? bindableSchema(mapped) : mapped
+  return bindable ? bindableSchema(mapped as CatalogJsonSchema) : (mapped as A2uiJsonSchema)
 }
 
 function projectExtension(

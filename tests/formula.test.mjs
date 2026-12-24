@@ -8,6 +8,8 @@ const dataModel = {
   elapsed: 40,
   method: ['v60'],
   picked: ['filter', 'kettle'],
+  size: ['5'],
+  odd: { not: 1, and: 2, toString: 0 },
   beans: [{ origin: 'Kenya', grams: 9 }, { grams: 5 }],
   note: '',
   formulas: {
@@ -40,6 +42,14 @@ test('a formula calculates with the usual precedence and without binary noise', 
     ['1.5e3 + .5', 1500.5],
     ['round(2.345, 2)', 2.35],
     ['round(1234, -2)', 1200],
+    ['round(-25, -1)', -30],
+    ['round(1.005, 2)', 1.01],
+    ['2 ^ 40', 1099511627776],
+    ['0.1 + 0.2 == 0.3', true],
+    ['0.7 + 0.2 + 0.1 >= 1', true],
+    ['ceil(0.07 * 100)', 7],
+    ['floor(4.35 * 100)', 435],
+    ['0.3 % 0.1', 0],
     ['max(picked) == 3', false],
     ['sum(1, 2, each(3, i))', 6],
     ['grams > 10 and not grams > 20 ? 1 : 0', 1],
@@ -64,6 +74,15 @@ test('a formula joins text with numbers in the locale and a dash for no number',
 test('a formula reads lists, objects and the lists choice controls write', () => {
   assert.equal(value("method == 'v60'"), true)
   assert.equal(value("picked == 'filter'"), false)
+  assert.equal(value('size * 2'), 10)
+  assert.equal(value('size > 3'), true)
+  assert.deepEqual(value("[grams, 'a', [1, i]]", { index: 2 }), [18, 'a', [1, 2]])
+  assert.deepEqual(value('each(2, [i, grams * i])'), [
+    [0, 0],
+    [1, 18]
+  ])
+  assert.equal(value('[4, 5, 6][1]'), 5)
+  assert.equal(value('odd.not + odd.and'), 3)
   assert.equal(value("has(picked, 'kettle') ? count(picked) : 0"), 2)
   assert.equal(value('beans[1].grams + beans[0].grams'), 14)
   assert.equal(value('beans[7].grams'), undefined)
@@ -103,6 +122,32 @@ test('a refused formula says what is wrong', () => {
   assert.match(refused('if(grams, 1, 2)').message, /test \? a : b/)
   assert.match(refused('0 < grams < 20').message, /two values at a time/)
   assert.match(refused('i * 10').message, /only inside each/)
-  assert.match(refused('each(500, each(500, i))').message, /too many steps/)
+  assert.match(refused('constructor').message, /cannot name a value/)
   assert.match(refused(`${'1+'.repeat(600)}1`).message, /longer than 1000/)
+})
+
+test('no formula holds up the page or breaks out of the check', () => {
+  const list = Array.from({ length: 5000 }, (_, index) => index)
+  const check = (formula, extra) => checkA2uiFormula(formula, { a: list, ...extra })
+  const chain = Object.fromEntries(
+    Array.from({ length: 5000 }, (_, index) => [`f${index}`, index ? `f${index - 1} + 1` : '1'])
+  )
+  const start = performance.now()
+  for (const [formula, message, extra] of [
+    ['each(500, each(500, i))', /too many steps/],
+    [`each(500, sum(${Array(400).fill('a').join()}))`, /too many steps/],
+    ['each(500, each(38, a))', /too many steps/],
+    [`each(500, each(38, ''${'+i'.repeat(400)}))`, /too many steps/],
+    [`${'('.repeat(499)}1${')'.repeat(499)}`, /nested too deeply/],
+    [`${'-'.repeat(900)}1`, /nested too deeply/],
+    ['f4999', /build on each other/, { formulas: chain }],
+    ["odd == 'x'", /cannot be worked out/, { odd: { toString: 0 } }],
+    ['b + b', /too long a text/, { b: 'x'.repeat(9000) }]
+  ]) {
+    const result = check(formula, extra)
+    assert.equal(result.ok, false, formula.slice(0, 40))
+    assert.match(result.message, message)
+  }
+  assert.equal(check('max(each(500, a[i])) + max(a)').value, 499 + 4999)
+  assert.ok(performance.now() - start < 1000)
 })

@@ -14,11 +14,13 @@ const schema = (
   name: string,
   description: string,
   returnType: string,
-  properties: Readonly<Record<string, unknown>>
+  properties: Readonly<Record<string, unknown>>,
+  rules?: Readonly<Record<string, unknown>>
 ) => ({
   type: 'object',
   description,
   returnType,
+  ...rules,
   properties: {
     '@call': { const: name },
     args: {
@@ -80,15 +82,17 @@ export const a2uiExtensionFunctions: A2uiFunctions = {
       {
         path: {
           type: 'string',
-          description: 'Where to write, as a JSON Pointer such as `/count`.'
+          description:
+            'Where to write, as a JSON Pointer such as `/count`. In a list template, `count` writes to the item.'
         },
         value: {
           $ref: 'common_types.json#/$defs/DynamicValue',
           description: 'The new value: a literal, a binding or a `calculate` call.'
         }
-      }
+      },
+      // Runs only from the user's own act, never while a surface renders.
+      { allowedCallers: 'rendererOnly', requiresUserActivation: true }
     ),
-    requiresUserActivation: true,
     execute({ path, value }, context) {
       context.set(String(path), value)
     }

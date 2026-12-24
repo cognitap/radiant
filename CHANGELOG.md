@@ -9,7 +9,7 @@
 - The A2UI extension catalog adds two functions. `calculate` works out a formula from the data model, such as `grams * ratio`, and again whenever a value it names changes; formulas named in the data model's `formulas` can build on each other. `setValue` writes a value when a Button with it as `action.functionCall` is pressed, without an event to the host.
 - `checkA2uiFormula(formula, dataModel)` checks a formula and works out its first value without a DOM, so a server can refuse a surface before storing it.
 - A catalog schema can mark a prop, or a field at any depth inside one, `bindable: true`: in A2UI it then also takes a data binding or a function call. `readA2uiValue` reads bindings inside lists and objects.
-- Breaking: an `A2uiRegistry` lists its `functions`, including those of the registry it extends.
+- Breaking: an `A2uiRegistry` lists its `functions`, including those of the registry it extends. Before: `{ ...registry, entries }` for a registry built by hand needed no functions. After: `createA2uiRegistry` and `createA2uiExtensionRegistry` fill them in, and a registry built by hand passes `functions`, `{}` for none.
 
 ## 0.19.1
 

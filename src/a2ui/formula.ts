@@ -4,16 +4,21 @@ import { formatClock } from '../components/shared/clockTime.js'
 /** What an agent needs to know to write a formula; the `calculate` function's description. */
 export const FORMULA_SYNTAX =
   "A formula names the data model's top-level keys directly, as in `grams * ratio`; reach inside a value with `.key` or `[0]`. " +
-  "It has numbers, 'text', + - * / % ^, brackets, == != < <= > >=, and, or, not, `test ? a : b` and pi. `+` joins when either side is text. " +
+  "It has numbers, 'text', lists such as [10, 40], + - * / % ^, brackets, == != < <= > >=, and, or, not, `test ? a : b` and pi. `+` joins when either side is text. " +
   'Functions: min, max, sum and count (also of a list), has(list, item), abs, sqrt, floor, ceil, round(x, digits), exp, ln, log10, ' +
   'sin, cos, tan, asin, acos, atan2(y, x) in radians, clock(75) for 1:15, ' +
   "along(x, x0, y0, x1, y1, ...) moving smoothly between points, at(x, 0, 'first', 45, 'second', ...) holding each value from its start on, " +
   'and each(8, 20 + i * 10) for a list of 8 results, with i counting from 0. ' +
+  "In a list template, names reach the item's own fields first and i is its position. " +
   'A `formulas` object in the data model names results to reuse, such as `{"water": "grams * ratio"}`; formulas can use each other.'
 
 const MAX_LENGTH = 1000
 const MAX_EACH = 500
-const MAX_STEPS = 20_000
+const MAX_STEPS = 100_000
+const MAX_TEXT = 10_000
+const MAX_DEPTH = 40
+// The data model refuses these keys, and throws on being asked for one.
+const UNSAFE_NAMES = new Set(['__proto__', 'constructor', 'prototype'])
 
 /** Its message is a whole sentence for the agent that wrote the formula. */
 export class FormulaError extends Error {
@@ -34,6 +39,8 @@ type Env = FormulaSource & {
   /** Named formulas being worked out, innermost last. */
   readonly open: readonly string[]
   readonly spent: { steps: number }
+  /** Named formulas already worked out, by position and name. */
+  readonly results: Map<string, unknown>
 }
 type Run = (env: Env) => unknown
 type Compiled = { readonly run: Run; readonly names: ReadonlySet<string> }
@@ -41,15 +48,34 @@ type Compiled = { readonly run: Run; readonly names: ReadonlySet<string> }
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
+/** Counts work, so no formula can hold up the page or the server that checks it. */
+function spend(env: Env, steps = 1) {
+  env.spent.steps += steps
+  if (env.spent.steps > MAX_STEPS) throw new FormulaError('The formula takes too many steps.')
+}
+
+/** `value` without the noise of binary fractions, such as 0.30000000000000004. */
+const clean = (value: number) =>
+  Number.isInteger(value) || !Number.isFinite(value) ? value : Number(value.toPrecision(14))
+
+/** A choice control writes a list, so a list of one counts as its item. */
 const number = (value: unknown): number => {
   if (typeof value === 'number') return value
   if (typeof value === 'boolean') return value ? 1 : 0
+  if (Array.isArray(value)) return value.length === 1 ? number(value[0]) : NaN
   return typeof value === 'string' && value.trim() ? Number(value) : NaN
 }
+const cleanNumber = (value: unknown) => clean(number(value))
 const truthy = (value: unknown) => (Array.isArray(value) ? value.length > 0 : Boolean(value))
-const numbers = (values: readonly unknown[]) => values.flat(Infinity).map(number)
 
-/** A choice control writes a list, so a list of one equals its item. */
+function numbers(values: readonly unknown[], env: Env, into: number[] = []): number[] {
+  spend(env, values.length)
+  for (const value of values)
+    if (Array.isArray(value)) numbers(value, env, into)
+    else into.push(number(value))
+  return into
+}
+
 function same(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) !== Array.isArray(b)) {
     const [list, item] = (Array.isArray(a) ? [a, b] : [b, a]) as [unknown[], unknown]
@@ -57,9 +83,8 @@ function same(a: unknown, b: unknown): boolean {
   }
   if (Array.isArray(a) && Array.isArray(b))
     return a.length === b.length && a.every((item, index) => same(item, b[index]))
-  return typeof a === 'string' || typeof b === 'string'
-    ? String(a ?? '') === String(b ?? '')
-    : a === b
+  if (typeof a === 'string' || typeof b === 'string') return String(a ?? '') === String(b ?? '')
+  return typeof a === 'number' && typeof b === 'number' ? clean(a) === clean(b) : a === b
 }
 
 const formatters = new Map<string, Intl.NumberFormat>()
@@ -94,11 +119,15 @@ function text(value: unknown, locale = 'en-US'): string {
   return plainNumber(value === 0 ? 0 : value, locale)
 }
 
+/** Halves round away from zero, on both sides of the decimal point. */
 function round(value: number, digits: number) {
   if (!Number.isFinite(value) || !Number.isFinite(digits)) return NaN
-  if (digits >= 0) return Number(value.toFixed(Math.min(20, Math.floor(digits))))
-  const unit = 10 ** Math.floor(-digits)
-  return Math.round(value / unit) * unit
+  const unit = 10 ** Math.floor(Math.abs(digits))
+  const size = Math.abs(value)
+  const scaled = clean(digits < 0 ? size / unit : size * unit)
+  if (scaled >= Number.MAX_SAFE_INTEGER) return value
+  const result = digits < 0 ? Math.round(scaled) * unit : Math.round(scaled) / unit
+  return value < 0 ? -result : result
 }
 
 /** Straight lines between the points of `pairs`, held level before the first and after the last. */
@@ -119,6 +148,14 @@ function held(x: number, steps: readonly unknown[]) {
   return value
 }
 
+function join(a: unknown, b: unknown, env: Env) {
+  for (const side of [a, b]) if (Array.isArray(side)) spend(env, side.length)
+  const joined = text(a, env.locale) + text(b, env.locale)
+  if (joined.length > MAX_TEXT) throw new FormulaError('The formula makes too long a text.')
+  spend(env, joined.length >> 4)
+  return joined
+}
+
 type Definition = {
   readonly min: number
   readonly max?: number
@@ -127,6 +164,9 @@ type Definition = {
   readonly run: (args: readonly unknown[], env: Env) => unknown
 }
 
+const extreme = (values: readonly number[], pick: (a: number, b: number) => number) =>
+  values.length ? values.reduce((a, b) => pick(a, b)) : NaN
+
 const maths = (run: (...values: number[]) => number, count = 1): Definition => ({
   min: count,
   max: count,
@@ -134,19 +174,23 @@ const maths = (run: (...values: number[]) => number, count = 1): Definition => (
 })
 
 const FUNCTIONS: Readonly<Record<string, Definition>> = {
-  min: { min: 1, run: args => Math.min(...numbers(args)) },
-  max: { min: 1, run: args => Math.max(...numbers(args)) },
-  sum: { min: 1, run: args => numbers(args).reduce((total, value) => total + value, 0) },
+  min: { min: 1, run: (args, env) => extreme(numbers(args, env), Math.min) },
+  max: { min: 1, run: (args, env) => extreme(numbers(args, env), Math.max) },
+  sum: { min: 1, run: (args, env) => numbers(args, env).reduce((a, b) => a + b, 0) },
   count: { min: 1, max: 1, run: ([list]) => (Array.isArray(list) ? list.length : 0) },
   has: {
     min: 2,
     max: 2,
-    run: ([list, item]) => (Array.isArray(list) ? list : [list]).some(each => same(each, item))
+    run([from, item], env) {
+      const list = Array.isArray(from) ? from : [from]
+      spend(env, list.length)
+      return list.some(each => same(each, item))
+    }
   },
   abs: maths(Math.abs),
   sqrt: maths(Math.sqrt),
-  floor: maths(Math.floor),
-  ceil: maths(Math.ceil),
+  floor: maths(value => Math.floor(clean(value))),
+  ceil: maths(value => Math.ceil(clean(value))),
   round: {
     min: 1,
     max: 2,
@@ -165,7 +209,7 @@ const FUNCTIONS: Readonly<Record<string, Definition>> = {
     min: 1,
     max: 1,
     run: ([value], { locale = 'en-US' }) => {
-      const seconds = number(value)
+      const seconds = cleanNumber(value)
       return Number.isFinite(seconds) ? formatClock(seconds, locale, false) : '–'
     }
   },
@@ -180,16 +224,14 @@ type Binary = (a: unknown, b: unknown, env: Env) => unknown
 const LEVELS: readonly Readonly<Record<string, Binary>>[] = [
   { '==': (a, b) => same(a, b), '!=': (a, b) => !same(a, b) },
   {
-    '<': (a, b) => number(a) < number(b),
-    '>': (a, b) => number(a) > number(b),
-    '<=': (a, b) => number(a) <= number(b),
-    '>=': (a, b) => number(a) >= number(b)
+    '<': (a, b) => cleanNumber(a) < cleanNumber(b),
+    '>': (a, b) => cleanNumber(a) > cleanNumber(b),
+    '<=': (a, b) => cleanNumber(a) <= cleanNumber(b),
+    '>=': (a, b) => cleanNumber(a) >= cleanNumber(b)
   },
   {
-    '+': (a, b, { locale }) =>
-      typeof a === 'string' || typeof b === 'string'
-        ? text(a, locale) + text(b, locale)
-        : number(a) + number(b),
+    '+': (a, b, env) =>
+      typeof a === 'string' || typeof b === 'string' ? join(a, b, env) : number(a) + number(b),
     '-': (a, b) => number(a) - number(b)
   },
   {
@@ -198,7 +240,8 @@ const LEVELS: readonly Readonly<Record<string, Binary>>[] = [
     // The remainder of a clock or a cycle, so never negative for a positive divisor.
     '%': (a, b) => {
       const [value, by] = [number(a), number(b)]
-      return value - by * Math.floor(value / by)
+      const rest = value - by * Math.floor(clean(value / by))
+      return by > 0 ? Math.max(0, rest) : rest
     }
   }
 ]
@@ -219,19 +262,17 @@ function tokenize(source: string): Token[] {
     if (digits !== undefined) tokens.push({ kind: 'number', text: digits })
     else if (single !== undefined || double !== undefined)
       tokens.push({ kind: 'text', text: (single ?? double)!.replace(/\\(.)/gu, '$1') })
-    else if (name !== undefined)
+    else if (name !== undefined) {
+      const before = tokens.at(-1)
+      const isKey = before?.kind === 'sign' && before.text === '.'
       tokens.push(
-        Object.hasOwn(WORDS, name)
+        Object.hasOwn(WORDS, name) && !isKey
           ? { kind: 'sign', text: WORDS[name]! }
           : { kind: 'name', text: name }
       )
-    else tokens.push({ kind: 'sign', text: sign! })
+    } else tokens.push({ kind: 'sign', text: sign! })
   }
   return tokens
-}
-
-function spend(env: Env) {
-  if (++env.spent.steps > MAX_STEPS) throw new FormulaError('The formula takes too many steps.')
 }
 
 function lookUp(name: string, env: Env): unknown {
@@ -243,9 +284,18 @@ function lookUp(name: string, env: Env): unknown {
   }
   const source = env.formula(name)
   if (source === undefined) return env.value(name)
-  if (env.open.includes(name)) throw new FormulaError(`The formula "${name}" depends on itself.`)
-  spend(env)
-  return compile(source).run({ ...env, open: [...env.open, name] })
+  const key = `${env.index ?? ''} ${name}`
+  if (env.results.has(key)) return env.results.get(key)
+  const result = compile(source).run({ ...env, open: opened(env.open, name) })
+  env.results.set(key, result)
+  return result
+}
+
+/** The named formulas being worked out, with `name` added. */
+function opened(open: readonly string[], name: string) {
+  if (open.includes(name)) throw new FormulaError(`The formula "${name}" depends on itself.`)
+  if (open.length >= MAX_DEPTH) throw new FormulaError('Too many formulas build on each other.')
+  return [...open, name]
 }
 
 function pick(from: unknown, key: unknown): unknown {
@@ -257,6 +307,7 @@ class Parser {
   readonly names = new Set<string>()
   private readonly tokens: readonly Token[]
   private at = 0
+  private depth = 0
 
   constructor(source: string) {
     this.tokens = tokenize(source)
@@ -280,13 +331,23 @@ class Parser {
     if (!this.take(sign)) throw new FormulaError(`A "${sign}" is missing.`)
   }
 
+  private deeper(read: () => Run): Run {
+    if (++this.depth > MAX_DEPTH)
+      throw new FormulaError('The formula is nested too deeply; name its parts in formulas.')
+    const run = read()
+    this.depth--
+    return run
+  }
+
   private choice(): Run {
-    const test = this.either()
-    if (!this.take('?')) return test
-    const yes = this.choice()
-    this.expect(':')
-    const no = this.choice()
-    return env => (truthy(test(env)) ? yes(env) : no(env))
+    return this.deeper(() => {
+      const test = this.either()
+      if (!this.take('?')) return test
+      const yes = this.choice()
+      this.expect(':')
+      const no = this.choice()
+      return env => (truthy(test(env)) ? yes(env) : no(env))
+    })
   }
 
   private either(): Run {
@@ -310,7 +371,7 @@ class Parser {
   /** `not` covers a whole comparison, while `!` covers only the value after it. */
   private negated(): Run {
     if (!this.take('not')) return this.binary(0)
-    const value = this.negated()
+    const value = this.deeper(() => this.negated())
     return env => !truthy(value(env))
   }
 
@@ -325,22 +386,25 @@ class Parser {
         throw new FormulaError('Compare two values at a time, as in 0 < x and x < 5.')
       this.at++
       const [a, b, run] = [left, this.binary(level + 1), signs[token.text]!]
-      left = env => run(a(env), b(env), env)
+      left = env => {
+        spend(env)
+        return run(a(env), b(env), env)
+      }
     }
   }
 
   private unary(): Run {
     if (this.take('-')) {
-      const value = this.unary()
+      const value = this.deeper(() => this.unary())
       return env => -number(value(env))
     }
     if (this.take('!')) {
-      const value = this.unary()
+      const value = this.deeper(() => this.unary())
       return env => !truthy(value(env))
     }
     const base = this.inside()
     if (!this.take('^')) return base
-    const power = this.unary()
+    const power = this.deeper(() => this.unary())
     return env => number(base(env)) ** number(power(env))
   }
 
@@ -367,6 +431,13 @@ class Parser {
       this.expect(')')
       return inner
     }
+    if (this.take('[')) {
+      const items = this.list(']')
+      return env => {
+        spend(env, items.length)
+        return items.map(item => item(env))
+      }
+    }
     const token = this.tokens[this.at++]
     if (!token) throw new FormulaError('The formula stops too early.')
     if (token.kind === 'sign') throw new FormulaError(`Did not expect "${token.text}" there.`)
@@ -377,17 +448,23 @@ class Parser {
     }
     if (this.take('(')) return this.call(token.text)
     if (Object.hasOwn(CONSTANTS, token.text)) return () => CONSTANTS[token.text]
+    if (UNSAFE_NAMES.has(token.text)) throw new FormulaError(`"${token.text}" cannot name a value.`)
     this.names.add(token.text)
     return env => lookUp(token.text, env)
   }
 
+  /** Values up to the closing sign, whose opening one is already read. */
+  private list(close: string): Run[] {
+    const items: Run[] = []
+    if (this.take(close)) return items
+    do items.push(this.choice())
+    while (this.take(','))
+    this.expect(close)
+    return items
+  }
+
   private call(name: string): Run {
-    const args: Run[] = []
-    if (!this.take(')')) {
-      do args.push(this.choice())
-      while (this.take(','))
-      this.expect(')')
-    }
+    const args = this.list(')')
     if (name === 'each') {
       const [count, body] = args
       if (!count || !body || args.length > 2)
@@ -412,11 +489,13 @@ class Parser {
           ? `${name} takes x and then pairs, each a start and its value.`
           : `${name} takes ${min === max ? min : max === Infinity ? `${min} or more` : `${min} to ${max}`} ${max === 1 ? 'value' : 'values'}.`
       )
-    return env =>
-      run(
+    return env => {
+      spend(env, args.length)
+      return run(
         args.map(arg => arg(env)),
         env
       )
+    }
   }
 }
 
@@ -437,20 +516,37 @@ function compile(formula: unknown): Compiled {
   return found
 }
 
-/** Drops the noise of binary fractions, such as 0.30000000000000004. */
-function tidy(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(tidy)
-  return typeof value === 'number' && Number.isFinite(value) ? Number(value.toPrecision(12)) : value
+/** A result ready to use: no binary noise, and new lists and objects, so a change in one shows. */
+function tidy(value: unknown, env: Env): unknown {
+  if (Array.isArray(value)) {
+    spend(env, value.length)
+    return value.map(item => tidy(item, env))
+  }
+  if (isRecord(value)) return { ...value }
+  return typeof value === 'number' ? clean(value) : value
+}
+
+/** Runs `work`, whose any failure is one of the formula's: too deep for the stack, or odd data. */
+function guarded<T>(work: () => T): T {
+  try {
+    return work()
+  } catch (error) {
+    if (error instanceof FormulaError) throw error
+    throw new FormulaError('The formula cannot be worked out; make it simpler.')
+  }
 }
 
 /** Works out `formula`; throws a `FormulaError` when it cannot be read or run. */
 export function evaluateFormula(formula: string, source: FormulaSource): unknown {
-  return tidy(compile(formula).run({ ...source, open: [], spent: { steps: 0 } }))
+  return guarded(() => {
+    const env: Env = { ...source, open: [], spent: { steps: 0 }, results: new Map() }
+    return tidy(compile(formula).run(env), env)
+  })
 }
 
 /** Reads a formula without running it, so a mistake shows before any value changes. */
 export function readFormula(formula: string): void {
-  compile(formula)
+  guarded(() => compile(formula))
 }
 
 /** Where a formula on a surface looks: the list item's fields, named formulas, then the data model. */
@@ -499,16 +595,16 @@ export function checkA2uiFormula(
         if (!known(name)) return name
         continue
       }
-      if (open.includes(name)) throw new FormulaError(`The formula "${name}" depends on itself.`)
+      const inside = opened(open, name)
       if (settled.has(name)) continue
-      const missing = unknownName(named, [...open, name])
+      const missing = unknownName(named, inside)
       if (missing !== undefined) return missing
       settled.add(name)
     }
     return undefined
   }
   try {
-    const missing = unknownName(formula, [])
+    const missing = guarded(() => unknownName(formula, []))
     if (missing !== undefined)
       return {
         ok: false,

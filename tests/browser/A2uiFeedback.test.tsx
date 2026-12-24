@@ -139,6 +139,23 @@ test('a sentence follows the Timer, and a Button writes its value back', async (
   expect(diagnostics).toEqual([])
 })
 
+test('a Timer whose value is not bound counts on its own', async () => {
+  const messages = structuredClone(timerFixtureMessages) as unknown as {
+    createSurface: { components: { component: string; value?: unknown }[] }
+  }[]
+  for (const { createSurface } of messages)
+    for (const part of createSurface.components) if (part.component === 'Timer') part.value = 3
+  const { host } = await render(
+    messages as unknown as typeof timerFixtureMessages,
+    FEEDBACK_SURFACE_ID,
+    TIMER_LABELS
+  )
+  const time = host.querySelector('[data-slot~="timer-time"]')!
+  expect(time.textContent).toBe('0:03 / 1:30')
+  await click(host.querySelector('[data-slot~="timer-toggle"]')!)
+  await expect.poll(() => time.textContent, { timeout: 4000 }).toBe('0:04 / 1:30')
+})
+
 test('Timer without host labels names its length and reports it', async () => {
   const { host, diagnostics } = await render(timerFixtureMessages)
   expect(host.querySelector('[data-slot~="a2ui-timer"]')!.textContent).toBe('Steep the tea 1:30')

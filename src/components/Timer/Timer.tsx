@@ -97,7 +97,8 @@ export function Timer({
   const raw = valueControlled ? value! : ownValue
   const elapsed = Number.isFinite(raw) ? Math.min(duration, Math.max(0, raw)) : 0
   const complete = elapsed >= duration
-  const active = (runningControlled ? running! : ownRunning) && !complete && !disabled
+  const started = runningControlled ? running! : ownRunning
+  const active = started && !complete && !disabled
   const state: TimerState = active ? 'running' : complete ? 'complete' : 'paused'
 
   const changeValue = (next: number) => {
@@ -114,14 +115,14 @@ export function Timer({
 
   // The moment the count started from and its value then, so frames never add up rounding.
   const count = useRef({ from: 0, at: 0, last: 0, seen: 0 })
-  const countFrom = (from: number) => {
-    count.current = { from, at: performance.now(), last: from, seen: from }
+  const countFrom = (from: number, seen = from) => {
+    count.current = { from, at: performance.now(), last: from, seen }
   }
   const tick = useEffectEvent(() => {
-    // The owner may store whole seconds or render late, so only a jump of a second or more
-    // since the last frame is a change of its own.
+    // The owner may store whole seconds or render late, so only a step back, or a jump of a
+    // second or more since the last frame, is a change of its own.
     const { last, seen } = count.current
-    if (elapsed !== seen && Math.abs(elapsed - last) >= 1) countFrom(elapsed)
+    if (elapsed < seen || (elapsed !== seen && Math.abs(elapsed - last) >= 1)) countFrom(elapsed)
     const { from, at } = count.current
     const next = Math.min(duration, from + (performance.now() - at) / 1000)
     count.current.last = next
@@ -142,6 +143,13 @@ export function Timer({
     })
     return () => cancelAnimationFrame(frame)
   }, [active])
+
+  // A seek to the end or a shorter duration also ends the count, so moving back does not resume it.
+  const stop = useEffectEvent(() => changeRunning(false))
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- The owner hears of the end once, however it was reached.
+    if (started && complete) stop()
+  }, [started, complete])
 
   const shown = active ? (heldValue ?? elapsed) : elapsed
   const withHours = duration >= 3600
@@ -220,7 +228,8 @@ export function Timer({
               if (heldValue !== null) event.currentTarget.value = String(elapsed)
             }}
             onValueChange={next => {
-              countFrom(next)
+              // The owner may round what it stores, which is no step back.
+              countFrom(next, -Infinity)
               hold(next)
               changeValue(next)
             }}
