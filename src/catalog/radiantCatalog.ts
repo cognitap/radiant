@@ -1018,6 +1018,41 @@ export const radiantCatalog: Catalog = defineCatalog({
       actions: {}
     },
 
+    Timer: {
+      name: 'Timer',
+      category: 'input',
+      description:
+        'Counts seconds up to a duration, with start, pause and a scrubber; other content can follow its value.',
+      guidance: {
+        whenToUse:
+          'Something that unfolds over real time, with text or pictures that follow the bound `value`.',
+        whenNotToUse: 'Task completion (Progress) or a value the user sets (Slider).',
+        examples: ['tea steeping, `duration: 240`', 'a two-minute round of breathing']
+      },
+      propsSchema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['label', 'duration'],
+        properties: {
+          label: { type: 'string', minLength: 1, description: 'What is being timed.' },
+          duration: {
+            type: 'number',
+            exclusiveMinimum: 0,
+            description: 'Length in seconds.'
+          }
+        }
+      },
+      slots: {},
+      bindings: {
+        value: {
+          description: 'Elapsed seconds, written while the timer runs and when the user seeks.',
+          valueType: 'number',
+          direction: 'two-way'
+        }
+      },
+      actions: {}
+    },
+
     Accordion: {
       name: 'Accordion',
       category: 'data',

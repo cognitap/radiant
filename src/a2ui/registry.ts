@@ -18,7 +18,8 @@ import {
   type A2uiJsonSchema
 } from './catalogGenerator.js'
 import type { A2uiAccessibilityRule } from './accessibilityRules.js'
-import { a2uiBasicFunctionSchemas, createA2uiBasicFunctions } from './basicFunctions.js'
+import { a2uiBasicFunctions } from './basicFunctions.js'
+import { a2uiFunctionSchemas, createA2uiFunctions, type A2uiFunctions } from './functions.js'
 
 const ENTRY_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/
 
@@ -96,9 +97,11 @@ export type A2uiRegistry = {
   readonly instructions?: string
   /** Every entry this catalog contains, including those of the registry it extends. */
   readonly entries: Readonly<Record<string, A2uiRegistryEntry>>
+  /** Every function surfaces on this catalog can call, including those of the registry it extends. */
+  readonly functions: A2uiFunctions
   readonly extends?: A2uiRegistry
   toCatalogJson(): A2uiCatalogDocument
-  /** The executable catalog, with basic functions that format in `locale`. */
+  /** The executable catalog, with functions that format in `locale`. */
   toWebCoreCatalog(locale?: string): WebCoreCatalog<ComponentApi, FunctionImplementation>
 }
 
@@ -196,11 +199,12 @@ export function createA2uiRegistry(input: A2uiRegistryInput): A2uiRegistry {
  * names within this catalog, so apps cannot shadow a Radiant name. The base catalog keeps its own
  * entry; coercion strips props it lacks, since the surface renders with this registry's adapter.
  * That is safe only if an override adapter renders base-shaped props exactly like the base adapter,
- * so every prop an override adds must default to the base behaviour.
+ * so every prop an override adds must default to the base behaviour. `functions` join the base's.
  */
 export function createOverridingA2uiRegistry(
   input: A2uiRegistryInput,
-  overrides: readonly string[]
+  overrides: readonly string[],
+  functions: A2uiFunctions = {}
 ): A2uiRegistry {
   if (typeof input.catalogId !== 'string' || !input.catalogId.trim()) {
     throw new TypeError('A2UI registry requires a non-empty catalogId.')
@@ -243,6 +247,10 @@ export function createOverridingA2uiRegistry(
     throw new TypeError(`A2UI registry overrides ${[...pending].join(', ')} without an entry.`)
   }
   const frozenEntries = Object.freeze(entryMap)
+  const allFunctions: A2uiFunctions = Object.freeze({
+    ...(base?.functions ?? a2uiBasicFunctions),
+    ...functions
+  })
 
   const buildDocument = (): A2uiCatalogDocument => {
     // Pointers such as "(Alert)" to generated components this registry lacks are dropped.
@@ -257,7 +265,7 @@ export function createOverridingA2uiRegistry(
         description: renameEntryReferences(entry.description, names)
       }
     }
-    const fns = a2uiBasicFunctionSchemas()
+    const fns = a2uiFunctionSchemas(allFunctions)
     return {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       $id: input.catalogId,
@@ -291,6 +299,7 @@ export function createOverridingA2uiRegistry(
     description: input.description,
     ...(instructions === undefined ? {} : { instructions }),
     entries: frozenEntries,
+    functions: allFunctions,
     ...(base ? { extends: base } : {}),
     toCatalogJson(): A2uiCatalogDocument {
       return buildDocument()
@@ -304,7 +313,7 @@ export function createOverridingA2uiRegistry(
           parsed.id,
           A2UI_PROTOCOL_VERSION,
           [...parsed.components.values()],
-          createA2uiBasicFunctions(locale),
+          createA2uiFunctions(allFunctions, locale),
           {
             defs: parsed.defs,
             title: parsed.title,

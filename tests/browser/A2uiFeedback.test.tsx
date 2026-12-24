@@ -18,6 +18,7 @@ import {
   FEEDBACK_SURFACE_ID,
   progressFixtureMessages,
   tableFixtureMessages,
+  timerFixtureMessages,
   TOAST_SURFACE_ID,
   toastFixtureMessages,
   toastRaisedFixtureMessages
@@ -107,6 +108,78 @@ test('Progress is a labelled native progress bound to the data model', async () 
     }
   ])
   expect(host.querySelector('progress')!.hasAttribute('value')).toBe(false)
+})
+
+const TIMER_LABELS: A2uiSurfaceLabels = {
+  timerStart: 'Start',
+  timerPause: 'Pause',
+  timerSeek: 'Elapsed time'
+}
+
+test('a sentence follows the Timer, and a Button writes its value back', async () => {
+  const { host, onAction, diagnostics } = await render(
+    timerFixtureMessages,
+    FEEDBACK_SURFACE_ID,
+    TIMER_LABELS
+  )
+  expect(host.textContent).toContain('Pour the water, 1:30 left')
+  const scrubber = host.querySelector<HTMLInputElement>('[data-slot~="timer-scrubber"]')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(scrubber, '45')
+    scrubber.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(host.textContent).toContain('Let it steep, 0:45 left')
+  await click(host.querySelector('[data-slot~="timer-toggle"]')!)
+  await expect.poll(() => host.textContent).toContain('0:44 left')
+  await click(host.querySelector('[data-slot~="timer-toggle"]')!)
+  await click([...host.querySelectorAll('button')].find(b => b.textContent === 'Start over')!)
+  expect(host.textContent).toContain('Pour the water, 1:30 left')
+  expect(scrubber.value).toBe('0')
+  expect(onAction).not.toHaveBeenCalled()
+  expect(diagnostics).toEqual([])
+})
+
+test('a Timer whose value is not bound counts on its own', async () => {
+  const messages = structuredClone(timerFixtureMessages) as unknown as {
+    createSurface: { components: { component: string; value?: unknown }[] }
+  }[]
+  for (const { createSurface } of messages)
+    for (const part of createSurface.components) if (part.component === 'Timer') part.value = 3
+  const { host } = await render(
+    messages as unknown as typeof timerFixtureMessages,
+    FEEDBACK_SURFACE_ID,
+    TIMER_LABELS
+  )
+  const time = host.querySelector('[data-slot~="timer-time"]')!
+  expect(time.textContent).toBe('0:03 / 1:30')
+  await click(host.querySelector('[data-slot~="timer-toggle"]')!)
+  await expect.poll(() => time.textContent, { timeout: 4000 }).toBe('0:04 / 1:30')
+})
+
+test('Timer without host labels names its length and reports it', async () => {
+  const { host, diagnostics } = await render(timerFixtureMessages)
+  expect(host.querySelector('[data-slot~="a2ui-timer"]')!.textContent).toBe('Steep the tea 1:30')
+  expect(diagnostics).toContainEqual(
+    expect.objectContaining({ kind: 'defaulted', component: 'Timer', prop: 'value' })
+  )
+})
+
+test('a broken formula shows nothing and reports why, and setValue waits for a press', async () => {
+  const broken = await render(
+    withRoot(progressFixtureMessages, {
+      label: { '@call': 'calculate', args: { formula: 'uploads +' } }
+    })
+  )
+  expect(broken.diagnostics).toContainEqual(
+    expect.objectContaining({ reason: expect.stringContaining('stops too early') })
+  )
+  const passive = await render(
+    withRoot(progressFixtureMessages, {
+      label: { '@call': 'setValue', args: { path: '/upload/done', value: 90 } }
+    })
+  )
+  expect(passive.host.querySelector('progress')!.value).toBe(40)
+  expect(passive.diagnostics).not.toEqual([])
 })
 
 test('Progress clamps an out-of-range value with a diagnostic', async () => {
@@ -292,6 +365,7 @@ test('feedback components declare validator rules for their names', () => {
     ).errors.map(e => e.rule)
   expect(missing('Alert', { title: ' ' })).toContain('alert-title')
   expect(missing('Progress', { label: '' })).toContain('progress-label')
+  expect(missing('Timer', { label: '' })).toContain('control-label')
   expect(missing('Badge', { text: '' })).toContain('badge-text')
   expect(missing('Toast', { title: '', open: { '@path': '/t' } })).toContain('toast-title')
   expect(missing('Toast', { title: 'Saved', open: true })).toContain('toast-open-bound')

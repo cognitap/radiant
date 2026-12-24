@@ -8,6 +8,7 @@ import {
   FEEDBACK_SURFACE_ID,
   progressFixtureMessages,
   tableFixtureMessages,
+  timerFixtureMessages,
   TOAST_SURFACE_ID,
   toastFixtureMessages,
   toastRaisedFixtureMessages
@@ -55,6 +56,18 @@ export const Progress: Story = {
     await expect(await canvas.findByRole('progressbar', { name: 'Uploading invoice' })).toHaveValue(
       40
     )
+  }
+}
+
+export const Timer: Story = {
+  args: {
+    messages: timerFixtureMessages,
+    labels: { timerStart: 'Start', timerPause: 'Pause', timerSeek: 'Elapsed time' }
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('group', { name: 'Steep the tea' })).toBeVisible()
+    await expect(canvas.getByText('Pour the water, 1:30 left')).toBeVisible()
   }
 }
 

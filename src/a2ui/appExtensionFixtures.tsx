@@ -104,7 +104,7 @@ export const sparklineCatalog: Catalog = extendCatalog(radiantCatalog, {
           values: {
             type: 'array',
             minItems: 2,
-            items: { type: 'number' },
+            items: { type: 'number', bindable: true },
             description: 'Series in display order.'
           },
           tone: {

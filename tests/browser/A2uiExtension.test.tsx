@@ -22,6 +22,7 @@ import {
   switchFixtureMessages,
   textareaFixtureMessages
 } from '../../src/a2ui/extensionFixtures.js'
+import { SPARKLINE_CATALOG_ID, sparklineRegistry } from '../../src/a2ui/appExtensionFixtures.js'
 import { a2uiWebCoreCatalogs } from '../../src/a2ui/registry.js'
 import { key, mount } from './familyHarness.js'
 
@@ -520,4 +521,60 @@ test('SortableList drops repeated and unknown bound values and fills templates o
       node => node.textContent
     )
   ).toEqual(['Park', 'Museum', 'Market'])
+})
+
+test('fields marked bindable inside a list follow formulas and named formulas', async () => {
+  const diagnostics: CatalogDiagnostic[] = []
+  const calculate = (formula: string) => ({ '@call': 'calculate', args: { formula } })
+  const { host } = await mount(
+    <A2uiSurface
+      surfaceId="growth"
+      registry={sparklineRegistry}
+      onDiagnostic={d => diagnostics.push(d)}
+      messages={[
+        {
+          version: A2UI_PROTOCOL_VERSION,
+          createSurface: {
+            surfaceId: 'growth',
+            catalogId: SPARKLINE_CATALOG_ID,
+            dataModel: { step: 1, formulas: { last: 'step * 3' } },
+            components: [
+              { id: 'root', component: 'Column', children: ['trend', 'more'] },
+              {
+                id: 'trend',
+                component: 'Sparkline',
+                label: 'Growth',
+                values: [0, calculate('step'), calculate('last'), 10]
+              },
+              {
+                id: 'more',
+                component: 'Button',
+                child: 'more_label',
+                action: {
+                  functionCall: {
+                    '@call': 'setValue',
+                    args: { path: '/step', value: calculate('step + 1') }
+                  }
+                }
+              },
+              { id: 'more_label', component: 'Text', text: 'More' }
+            ]
+          }
+        }
+      ]}
+    />
+  )
+  // The drawing runs from y 30 for the lowest value to y 2 for the highest.
+  const heights = () =>
+    host
+      .querySelector('[data-part="trend"]')!
+      .getAttribute('points')!
+      .split(' ')
+      .map(point => 10 - Math.round(((Number(point.split(',')[1]) - 2) / 28) * 10))
+  expect(heights()).toEqual([0, 1, 3, 10])
+  await click(host.querySelector('button')!)
+  expect(heights()).toEqual([0, 2, 6, 10])
+  await click(host.querySelector('button')!)
+  expect(heights()).toEqual([0, 3, 9, 10])
+  expect(diagnostics).toEqual([])
 })

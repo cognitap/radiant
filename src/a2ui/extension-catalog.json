@@ -1438,6 +1438,53 @@
       },
       "required": ["component", "label"]
     },
+    "Timer": {
+      "description": "Counts seconds up to a duration, with start, pause and a scrubber; other content can follow its value.\nUse: Something that unfolds over real time, with text or pictures that follow the bound `value`.\nAvoid: Task completion (Progress) or a value the user sets (Slider).\nExamples: tea steeping, `duration: 240`; a two-minute round of breathing.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Timer"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            },
+            {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+            }
+          ],
+          "description": "What is being timed."
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            },
+            {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+            }
+          ],
+          "description": "Length in seconds."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Elapsed seconds, written while the timer runs and when the user seeks."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": ["component", "label", "duration", "value"]
+    },
     "Accordion": {
       "description": "Organizes collapsible sections that disclose details on demand.\nUse: Sections opened on demand, such as FAQs; each of the `items` names the `panel` it discloses.\nAvoid: Switching views where one is always shown (Tabs) or a single short note.\nExamples: FAQ with one section open at a time; order details, `selection: multiple`.",
       "type": "object",
@@ -2617,6 +2664,56 @@
         }
       },
       "required": ["@call", "args"]
+    },
+    "calculate": {
+      "type": "object",
+      "description": "Works out a formula from the data model, again whenever a value it names changes.",
+      "returnType": "any",
+      "properties": {
+        "@call": {
+          "const": "calculate"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "formula": {
+              "type": "string",
+              "description": "A formula names the data model's top-level keys directly, as in `grams * ratio`; reach inside a value with `.key` or `[0]`. It has numbers, 'text', lists such as [10, 40], + - * / % ^, brackets, == != < <= > >=, and, or, not, `test ? a : b` and pi. `+` joins when either side is text. Functions: min, max, sum and count (also of a list), has(list, item), abs, sqrt, floor, ceil, round(x, digits), exp, ln, log10, sin, cos, tan, asin, acos, atan2(y, x) in radians, clock(75) for 1:15, along(x, x0, y0, x1, y1, ...) moving smoothly between points, at(x, 0, 'first', 45, 'second', ...) holding each value from its start on, and each(8, 20 + i * 10) for a list of 8 results, with i counting from 0. In a list template, names reach the item's own fields first and i is its position. A `formulas` object in the data model names results to reuse, such as `{\"water\": \"grams * ratio\"}`; formulas can use each other."
+            }
+          },
+          "required": ["formula"],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": ["@call", "args"]
+    },
+    "setValue": {
+      "type": "object",
+      "description": "Writes a value into the data model when the user presses the Button whose `action` calls it; no event reaches the host.",
+      "returnType": "void",
+      "allowedCallers": "rendererOnly",
+      "requiresUserActivation": true,
+      "properties": {
+        "@call": {
+          "const": "setValue"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Where to write, as a JSON Pointer such as `/count`. In a list template, `count` writes to the item."
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicValue",
+              "description": "The new value: a literal, a binding or a `calculate` call."
+            }
+          },
+          "required": ["path", "value"],
+          "unevaluatedProperties": false
+        }
+      },
+      "required": ["@call", "args"]
     }
   },
   "$defs": {
@@ -2710,6 +2807,9 @@
           "$ref": "#/components/Progress"
         },
         {
+          "$ref": "#/components/Timer"
+        },
+        {
           "$ref": "#/components/Accordion"
         },
         {
@@ -2790,6 +2890,12 @@
         },
         {
           "$ref": "#/functions/not"
+        },
+        {
+          "$ref": "#/functions/calculate"
+        },
+        {
+          "$ref": "#/functions/setValue"
         }
       ]
     },

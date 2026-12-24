@@ -5,13 +5,24 @@ import {
   type ComponentNode,
   type NodeAction
 } from '@a2ui/web_core/resolution'
+import { isPlainRecord } from '../catalog/coerce.js'
 
 /**
  * Returns the current value of an adapter prop: the surface state behind a binding,
- * or the literal value the agent sent.
+ * or the literal value the agent sent. Bindings inside a list or object are read too.
  */
 export function readA2uiValue(value: unknown): unknown {
-  return value instanceof ResolvedBinding ? value.value : value
+  if (value instanceof ResolvedBinding) return value.value
+  if (Array.isArray(value)) {
+    const read = value.map(readA2uiValue)
+    return read.some((item, index) => item !== value[index]) ? read : value
+  }
+  if (!isPlainRecord(value) || isComponentNode(value)) return value
+  const entries = Object.entries(value)
+  const read = entries.map(([key, item]) => [key, readA2uiValue(item)] as const)
+  return read.some(([, item], index) => item !== entries[index]![1])
+    ? Object.fromEntries(read)
+    : value
 }
 
 /**

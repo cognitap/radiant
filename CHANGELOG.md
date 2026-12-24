@@ -4,6 +4,15 @@
 
 ## Unreleased
 
+## 0.20.0
+
+- New `Timer` counts seconds up to `duration` with a start/pause toggle, a scrubber and the elapsed and total time. `value` and `running` can each be controlled. It follows the clock rather than counting frames, so a hidden page catches up. It shares the look and the `--rad-audio-player-*` variables of `AudioPlayer`.
+- The A2UI extension catalog adds `Timer`, whose bound `value` other components can follow. Pass `labels.timerStart`, `timerPause` and `timerSeek` to `A2uiSurface`; without them a Timer shows its label and length without counting.
+- The A2UI extension catalog adds two functions. `calculate` works out a formula from the data model, such as `grams * ratio`, and again whenever a value it names changes; formulas named in the data model's `formulas` can build on each other. `setValue` writes a value when a Button with it as `action.functionCall` is pressed, without an event to the host.
+- `checkA2uiFormula(formula, dataModel)` checks a formula and works out its first value without a DOM, so a server can refuse a surface before storing it. Its `steps` say how much work the formula took.
+- A catalog schema can mark a prop, or a field at any depth inside one, `bindable: true`: in A2UI it then also takes a data binding or a function call. `readA2uiValue` reads bindings inside lists and objects.
+- Breaking: an `A2uiRegistry` lists its `functions`, including those of the registry it extends. Before: `{ ...registry, entries }` for a registry built by hand needed no functions. After: `createA2uiRegistry` and `createA2uiExtensionRegistry` fill them in, and a registry built by hand passes `functions`, `{}` for none.
+
 ## 0.19.1
 
 - In a `TabsList` with `dragToSelect` that scrolls, a finger or pen on the selected tab scrolls the list like any other tab. The mouse still drags the selection, and a list that fits still drags by touch.

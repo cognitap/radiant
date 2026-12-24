@@ -1,19 +1,11 @@
-import {
-  Catalog,
-  createFunctionImplementation,
-  type FunctionApi,
-  type FunctionImplementation
-} from '@a2ui/web_core/catalog'
 import { A2uiExpressionError } from '@a2ui/web_core/errors'
 import { isSafeRegex } from '@a2ui/web_core'
 import { ExpressionParser } from '@a2ui/web_core/expressions'
 import { computed, getValue, isSignal } from '@a2ui/web_core/reactivity'
-import type { DataContext } from '@a2ui/web_core/resolution'
 import { A2UI_BASIC_FUNCTION_SCHEMAS } from './basicFunctionSchemas.js'
+import type { A2uiFunctions, ExecuteA2uiFunction } from './functions.js'
 
-type A2uiJsonSchema = { readonly [keyword: string]: unknown }
 type Args = Record<string, unknown>
-type Execute = (args: Args, context: DataContext, locale: string) => unknown
 
 /**
  * Basic-catalog functions Radiant does not offer. `openUrl` navigates the window, and Radiant
@@ -106,7 +98,7 @@ function bounded(n: number, min: unknown, max: unknown, noun: string) {
   return result(!(num(max) !== undefined && n > num(max)!), `Maximum ${noun} is ${max}.`)
 }
 
-const IMPLEMENTATIONS: Readonly<Record<string, Execute>> = {
+const IMPLEMENTATIONS: Readonly<Record<string, ExecuteA2uiFunction>> = {
   required: ({ value }) =>
     result(
       value !== null &&
@@ -185,43 +177,10 @@ const IMPLEMENTATIONS: Readonly<Record<string, Execute>> = {
   }
 }
 
-function supportedLocale(locale: string | undefined): string {
-  try {
-    return locale && Intl.NumberFormat.supportedLocalesOf(locale).length > 0 ? locale : 'en-US'
-  } catch {
-    return 'en-US'
-  }
-}
-
-let apis: ReadonlyMap<string, FunctionApi> | undefined
-
-/** The A2UI 1.0 basic-catalog functions Radiant runs, formatting in `locale` (default `en-US`). */
-export function createA2uiBasicFunctions(locale?: string): FunctionImplementation[] {
-  apis ??= Catalog.fromJson(
-    {
-      catalogId: 'radiant-basic-functions',
-      protocolVersion: '1.0',
-      components: {},
-      functions: A2UI_BASIC_FUNCTION_SCHEMAS
-    },
-    '1.0'
-  ).functions
-  const resolved = supportedLocale(locale)
-  return Object.entries(IMPLEMENTATIONS).map(([name, execute]) =>
-    createFunctionImplementation(apis!.get(name)! as never, (args, context) =>
-      execute(args as Args, context, resolved)
-    )
-  )
-}
-
-/** The `functions` map and `$defs.anyFunction` union for the published catalog document. */
-export function a2uiBasicFunctionSchemas(): {
-  readonly functions: Record<string, A2uiJsonSchema>
-  readonly anyFunction: A2uiJsonSchema
-} {
-  const functions = structuredClone(A2UI_BASIC_FUNCTION_SCHEMAS) as Record<string, A2uiJsonSchema>
-  return {
-    functions,
-    anyFunction: { oneOf: Object.keys(functions).map(name => ({ $ref: `#/functions/${name}` })) }
-  }
-}
+/** The A2UI 1.0 basic-catalog functions Radiant runs. */
+export const a2uiBasicFunctions: A2uiFunctions = Object.fromEntries(
+  Object.entries(A2UI_BASIC_FUNCTION_SCHEMAS).map(([name, schema]) => [
+    name,
+    { schema, execute: IMPLEMENTATIONS[name]! }
+  ])
+)

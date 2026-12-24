@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useEffect, useId, useMemo, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { isWritable, ResolvedBinding, type ComponentNode } from '@a2ui/web_core/resolution'
 import {
@@ -12,6 +12,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '../components/Alert/Alert.js'
 import { Badge } from '../components/Badge/Badge.js'
 import { Progress } from '../components/Progress/Progress.js'
+import { Timer } from '../components/Timer/Timer.js'
 import {
   Table,
   TableBody,
@@ -30,12 +31,18 @@ import {
   ToastTitle,
   useToastQueueViewport
 } from '../components/Toast/Toast.js'
+import { formatClock } from '../components/shared/clockTime.js'
 import type { Spacing, Tone } from '../presentation.js'
+import { useLocale } from '../react/useLocale.js'
 import { radiantCatalog } from '../catalog/index.js'
 import { isPlainRecord, type CatalogDiagnostic } from '../catalog/coerce.js'
 import { generateA2uiCatalogs, type A2uiJsonSchema } from './catalogGenerator.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
-import { mediaNameRule, type A2uiAccessibilityRule } from './accessibilityRules.js'
+import {
+  controlLabelRule,
+  mediaNameRule,
+  type A2uiAccessibilityRule
+} from './accessibilityRules.js'
 import { isA2uiChildNode, readA2uiValue, writeA2uiBinding } from './adapterValues.js'
 import { A2uiToastHostContext, useA2uiLabels } from './surfaceContext.js'
 import { useSignalValue } from './useSignalValue.js'
@@ -203,6 +210,94 @@ function A2uiProgress({
         max={max}
       />
     </div>
+  )
+}
+
+const timerEntry = createA2uiRegistryEntry({
+  name: 'Timer',
+  accessibility: [controlLabelRule({ fixFrom: ['accessibility.label'] })],
+  component: Timer,
+  schema: schemaOf('Timer'),
+  description: schemaOf('Timer').description,
+  adapter(props, context) {
+    const value = readA2uiValue(props.value)
+    const duration = readA2uiValue(props.duration)
+    return (
+      <A2uiTimer
+        label={text(props.label)}
+        value={typeof value === 'number' && Number.isFinite(value) ? value : 0}
+        duration={typeof duration === 'number' && Number.isFinite(duration) ? duration : 0}
+        write={next => writeA2uiBinding(props.value, next)}
+        context={context}
+      />
+    )
+  }
+})
+
+/** Timer with the host's labels; without them, or a length, it only names what it would time. */
+function A2uiTimer({
+  label,
+  value,
+  duration,
+  write,
+  context
+}: {
+  label: string
+  value: number
+  duration: number
+  /** Whether the surface holds the value; a literal one seeds local state. */
+  write: (value: number) => boolean
+  context: A2uiAdapterContext
+}) {
+  const [local, setLocal] = useState<number | null>(null)
+  const nodeId = context.node.componentId
+  const labels = useA2uiLabels()
+  const locale = useLocale()
+  const startLabel = labels.timerStart?.trim()
+  const pauseLabel = labels.timerPause?.trim()
+  const seekLabel = labels.timerSeek?.trim()
+  const labelled = Boolean(startLabel && pauseLabel && seekLabel)
+  useDiagnostic(context, labelled ? null : 'labels', () => ({
+    kind: 'defaulted',
+    nodeId,
+    component: 'Timer',
+    prop: 'value',
+    received: null,
+    used: 'static length',
+    reason:
+      'A2uiSurface labels lack a Timer start, pause or seek name; it is shown without counting.'
+  }))
+  useDiagnostic(context, duration > 0 ? null : String(duration), () => ({
+    kind: 'defaulted',
+    nodeId,
+    component: 'Timer',
+    prop: 'duration',
+    received: duration,
+    used: 'static label',
+    reason: 'Timer duration must be a number of seconds above zero; it is shown without counting.'
+  }))
+  if (!startLabel || !pauseLabel || !seekLabel || duration <= 0)
+    return (
+      <p
+        data-slot="a2ui-timer"
+        className="m-0"
+      >
+        {label}
+        {duration > 0 ? ` ${formatClock(duration, locale, duration >= 3600)}` : null}
+      </p>
+    )
+  return (
+    <Timer
+      label={label}
+      duration={duration}
+      value={local ?? value}
+      onValueChange={next => {
+        if (!write(next)) setLocal(next)
+      }}
+      startLabel={startLabel}
+      pauseLabel={pauseLabel}
+      seekLabel={seekLabel}
+    />
   )
 }
 
@@ -586,6 +681,7 @@ export const feedbackEntries = [
   alertEntry,
   badgeEntry,
   progressEntry,
+  timerEntry,
   accordionEntry,
   tableEntry,
   toastEntry

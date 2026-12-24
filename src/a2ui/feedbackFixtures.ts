@@ -61,6 +61,40 @@ export const progressFixtureMessages = surface(FEEDBACK_SURFACE_ID, { upload: { 
   }
 ])
 
+/** Timer whose elapsed seconds a sentence follows, with a Button that starts it over. */
+export const timerFixtureMessages = surface(
+  FEEDBACK_SURFACE_ID,
+  { elapsed: 0, length: 90, formulas: { left: 'length - elapsed' } },
+  [
+    { id: 'root', component: 'Column', children: ['steep', 'step', 'again'] },
+    {
+      id: 'steep',
+      component: 'Timer',
+      label: 'Steep the tea',
+      duration: { '@path': '/length' },
+      value: { '@path': '/elapsed' }
+    },
+    {
+      id: 'step',
+      component: 'Text',
+      text: {
+        '@call': 'calculate',
+        args: {
+          formula:
+            "at(elapsed, 0, 'Pour the water', 30, 'Let it steep') + ', ' + clock(left) + ' left'"
+        }
+      }
+    },
+    {
+      id: 'again',
+      component: 'Button',
+      child: 'again_label',
+      action: { functionCall: { '@call': 'setValue', args: { path: '/elapsed', value: 0 } } }
+    },
+    label('again_label', 'Start over')
+  ]
+)
+
 /** Accordion whose items name their panels and whose open sections are bound. */
 export const accordionFixtureMessages = surface(FEEDBACK_SURFACE_ID, { open: ['shipping'] }, [
   {

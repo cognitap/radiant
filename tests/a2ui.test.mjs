@@ -480,10 +480,11 @@ test('the extension registry extends the basic registry and publishes its own ca
   for (const name of [...Object.keys(radiantA2uiRegistry.entries), 'Select', 'Switch']) {
     assert.ok(onDisk.components[name], `${name} is in the extension catalog`)
   }
-  assert.deepEqual(
-    Object.keys(onDisk.functions),
-    Object.keys(radiantA2uiRegistry.toCatalogJson().functions)
-  )
+  assert.deepEqual(Object.keys(onDisk.functions), [
+    ...Object.keys(radiantA2uiRegistry.toCatalogJson().functions),
+    'calculate',
+    'setValue'
+  ])
   assert.deepEqual(
     a2uiWebCoreCatalogs(extension).map(catalog => catalog.id),
     [A2UI_BASIC_CATALOG_ID, RADIANT_A2UI_EXTENSION_CATALOG_ID]
@@ -500,6 +501,7 @@ test('the extension registry extends the basic registry and publishes its own ca
   assert.equal(app.instructions, extension.instructions)
   assert.equal(app.entries.Row, extension.entries.Row)
   assert.equal(app.toCatalogJson().components.Row.properties.wrap.default, false)
+  assert.equal(app.functions.calculate, extension.functions.calculate)
   assert.deepEqual(
     a2uiWebCoreCatalogs(app).map(catalog => [catalog.id, catalog.functions.has('required')]),
     [

@@ -71,6 +71,7 @@ import {
   unwrapString,
   writeBinding
 } from './entries.js'
+import { a2uiExtensionFunctions } from './extensionFunctions.js'
 import { feedbackEntries } from './feedbackEntries.js'
 import { layoutIntentEntries } from './layoutIntentEntries.js'
 import { annotatedTextEntries } from './annotatedTextEntries.js'
@@ -879,5 +880,6 @@ export const radiantA2uiExtensionRegistry = createOverridingA2uiRegistry(
     extends: radiantA2uiRegistry,
     entries: extensionEntries
   },
-  A2UI_EXTENSION_OVERRIDE_NAMES
+  A2UI_EXTENSION_OVERRIDE_NAMES,
+  a2uiExtensionFunctions
 )

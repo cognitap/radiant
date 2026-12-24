@@ -76,6 +76,8 @@ export type CatalogJsonSchema = {
   readonly anyOf?: readonly CatalogJsonSchema[]
   readonly $ref?: string
   readonly $defs?: Readonly<Record<string, CatalogJsonSchema>>
+  /** On a prop or a field inside one: in A2UI it also takes a data binding or a function call. */
+  readonly bindable?: boolean
 }
 
 export type CatalogObjectSchema = CatalogJsonSchema & {
