@@ -78,6 +78,15 @@ export type A2uiSurfaceLabels = {
   readonly audioSeek?: string
   /** Shown and announced when an AudioPlayer's media fails; without it the failure has no text. */
   readonly audioError?: string
+  /** Name of each Timer's toggle while stopped. */
+  readonly timerStart?: string
+  /** Name of each Timer's toggle while running. */
+  readonly timerPause?: string
+  /**
+   * Name of each Timer's scrubber, such as `Elapsed time`. Without it or either toggle name, a
+   * Timer shows its label and length without counting and reports a `defaulted` diagnostic.
+   */
+  readonly timerSeek?: string
   /**
    * Names of each RegionStage's zoom in, zoom out and reset buttons. Without all three, a
    * RegionStage shows no buttons, still pans and zooms by pointer, wheel and keys, and reports

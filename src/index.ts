@@ -123,6 +123,8 @@ export type {
   AudioPlayerProps,
   AudioPlayerState
 } from './components/AudioPlayer/AudioPlayer.js'
+export { Timer } from './components/Timer/Timer.js'
+export type { TimerProps, TimerState } from './components/Timer/Timer.js'
 export { Tabs, TabsList, TabsTrigger, TabsContent, useTabs } from './components/Tabs/Tabs.js'
 export type {
   TabsProps,

@@ -24,7 +24,7 @@ Component APIs live in the [component guides](https://github.com/cognitap/radian
 
 ## Composition
 
-Each native element or behavior has one base family. Higher-level components compose it rather than duplicate it. `Stack` is the one-dimensional layout, spaced by the spacing scale.
+Each native element or behavior has one base family, which higher-level components compose. `Stack` is the one-dimensional layout, spaced by the spacing scale.
 
 `Button` owns `<button>` actions and `Link` owns `<a>` navigation, even when a link looks like a button. Triggers, close buttons, and action items in other families build on `Button`, and navigation items build on `Link`.
 
@@ -95,27 +95,27 @@ Custom styling and rendering must keep:
 
 ## Agent layer
 
-Agents compose interfaces from Radiant. Radiant never calls a model and needs no API key; the application owns prompts, model calls, storage, and what actions do ([ADR 0002](adr/0002-generative-ui-scope.md), [ADR 0003](adr/0003-a2ui-renderer-engine.md)). The agent entries keep `@a2ui/web_core` out of the core entry, so React-only apps load no protocol code.
+Agents compose interfaces from Radiant. Radiant never calls a model; the application owns prompts, model calls, storage, and what actions do ([ADR 0002](adr/0002-generative-ui-scope.md), [ADR 0003](adr/0003-a2ui-renderer-engine.md)). The agent entries keep `@a2ui/web_core` out of the core entry, so React-only apps load no protocol code.
 
 ### Catalog
 
 `@cognitap/radiant/catalog` is the canonical contract, free of React, DOM, and wire-protocol code, so servers can load it and protocol catalogs are generated from it.
 
-Entries never expose `className`, `style`, `render`, refs, DOM handlers, or raw ARIA, whose contracts a model cannot keep. One entry covers one intent, such as `Choice` with a `presentation`, with JSON Schemas, slot constraints, state bindings, and action shapes. `extendCatalog` adds app entries but never shadows a Radiant name.
+Entries never expose `className`, `style`, `render`, refs, DOM handlers, or raw ARIA, whose contracts a model cannot keep. One entry covers one intent, with JSON Schemas, slot constraints, state bindings, and action shapes. `extendCatalog` adds app entries but never shadows a Radiant name.
 
-Entry `guidance` (use, avoid, two examples) fits `CATALOG_GUIDANCE_TOKEN_BUDGET`, so the catalog fits a prompt. `renderCatalogGuidance` renders it for non-A2UI adapters (the docs site's `llms.txt`), `renderCatalogInstructions` the design rules, and `describeCatalogEntry` one entry. A2UI renames entries and props and supplies its own guidance, so A2UI agents get only `toCatalogJson()`.
+Entry `guidance` (use, avoid, two examples) fits `CATALOG_GUIDANCE_TOKEN_BUDGET`. `renderCatalogGuidance` renders it for non-A2UI adapters (the docs site's `llms.txt`), `renderCatalogInstructions` the design rules, and `describeCatalogEntry` one entry. A2UI renames entries and props and supplies its own guidance, so A2UI agents get only `toCatalogJson()`.
 
 ### Registries
 
-`@cognitap/radiant/a2ui` renders A2UI 1.0. Each `createA2uiRegistryEntry` pairs a Radiant component with a JSON schema (forbidden host props rejected), an adapter, and accessibility rules. `radiantA2uiRegistry` implements the basic catalog at `A2UI_BASIC_CATALOG_REVISION`; `radiantA2uiExtensionRegistry`, the default, adds form, feedback, data, and layout components, and a `Row` with `wrap`. `createA2uiRegistry({ extends })` inherits a base registry; `findA2uiRegistry` finds one by catalog ID. `pnpm catalog:check` keeps the generated `catalog.json` and `extension-catalog.json` in sync.
+`@cognitap/radiant/a2ui` renders A2UI 1.0. Each `createA2uiRegistryEntry` pairs a Radiant component with a JSON schema (forbidden host props rejected), an adapter, and accessibility rules. `radiantA2uiRegistry` implements the basic catalog at `A2UI_BASIC_CATALOG_REVISION`; `radiantA2uiExtensionRegistry`, the default, adds form, feedback, data, and layout components, a `Row` with `wrap`, and the functions `calculate` (a formula over surface state, which servers check with `checkA2uiFormula`) and `setValue` (a Button writes state). `createA2uiRegistry({ extends })` inherits a base registry; `findA2uiRegistry` finds one by catalog ID. `pnpm catalog:check` keeps the generated `catalog.json` and `extension-catalog.json` in sync.
 
-Apps add components: `createA2uiExtensionEntry` derives schema and guidance from an `extendCatalog` entry, and `createA2uiExtensionRegistry(catalog, { catalogId, entries })` extends the default registry. Adapters use `readA2uiValue`, `writeA2uiBinding`, `runA2uiAction`, and `isA2uiChildNode`, and style only with [public tokens](theming.md#public-tokens) so they follow every theme.
+Apps add components: `createA2uiExtensionEntry` derives schema and guidance from an `extendCatalog` entry, and `createA2uiExtensionRegistry(catalog, { catalogId, entries })` extends the default registry. Adapters use `readA2uiValue`, `writeA2uiBinding`, `runA2uiAction`, and `isA2uiChildNode`; `bindable` schema fields take live values at any depth. Adapters style only with [public tokens](theming.md#public-tokens) so they follow every theme.
 
 ### Surface
 
 `A2uiSurface` treats messages as untrusted and never throws on them, unlike the React core. At render it coerces invalid, forbidden, or mixed controlled/uncontrolled props (servers can run `coerceA2uiMessages` first), degrades unknown components to text, and isolates failing nodes in error boundaries, reporting each to `onDiagnostic` (errors carry a `code`). Controls bind to surface state; named actions reach `onAction` as `{ action, surfaceId, nodeId, state }`, and the app decides their effect. It never runs `openUrl`; the host navigates.
 
-The host's `ThemeScope` owns appearance, so the surface strips agent theme hints: a model cannot restyle the app or its contrast. `headingLevel`, `prose`, and `labels` fit the surface into the host page.
+The host's `ThemeScope` owns appearance, so the surface strips agent theme hints. `headingLevel`, `prose`, and `labels` fit the surface into the host page.
 
 Components stream in any order: missing ones become `aria-hidden` Skeletons with the surface `aria-busy`; a refused message clears both until the next accepted one. Updates sent before `createSurface` wait. Identical replays and appended patches keep the engine and surviving controls (state, focus, scroll, drags); edits to applied history rebuild it. In an active document, focus lost in a patch returns to its moved control, the nearest tabbable control, or the surface root (`tabIndex={-1}`), never `document.body`. Deleted or failed surfaces render nothing.
 

@@ -392,6 +392,7 @@ test('A2UI catalogs are generated deterministically and stay free of forbidden p
     'Switch',
     'Table',
     'Textarea',
+    'Timer',
     'Toast'
   ])
   const ext = first.extension.components

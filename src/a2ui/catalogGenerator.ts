@@ -12,7 +12,9 @@ import {
   type CatalogSlotConstraint
 } from '../catalog/index.js'
 import { collectSchemaProps, findGuidancePropViolations } from '../catalog/guidance.js'
-import { a2uiBasicFunctionSchemas } from './basicFunctions.js'
+import { a2uiBasicFunctions } from './basicFunctions.js'
+import { a2uiExtensionFunctions } from './extensionFunctions.js'
+import { a2uiFunctionSchemas, type A2uiFunctions } from './functions.js'
 
 export const A2UI_PROTOCOL_VERSION = '1.0'
 export const A2UI_BASIC_CATALOG_ID =
@@ -621,6 +623,12 @@ const EXTENSION_PROJECTIONS: readonly ExtensionProjection[] = [
   { a2uiName: 'Badge', sourceEntry: 'Badge', bindable: ['text'] },
   { a2uiName: 'Progress', sourceEntry: 'Progress', bindable: ['label'] },
   {
+    a2uiName: 'Timer',
+    sourceEntry: 'Timer',
+    bindable: ['label', 'duration'],
+    requireBindings: true
+  },
+  {
     a2uiName: 'Accordion',
     sourceEntry: 'Accordion',
     guidance: {
@@ -919,6 +927,26 @@ function omitItemFields(
   return copy
 }
 
+const bindableSchema = ({ description, ...literal }: CatalogJsonSchema): A2uiJsonSchema =>
+  withDescription(
+    { anyOf: [literal, { $ref: `${COMMON}DataBinding` }, { $ref: `${COMMON}FunctionCall` }] },
+    description
+  )
+
+/** `schema` on the wire, where each prop marked `bindable`, at any depth, also takes a binding. */
+function wireSchema({ bindable, ...schema }: CatalogJsonSchema): A2uiJsonSchema {
+  const mapped = {
+    ...schema,
+    ...(schema.properties && {
+      properties: Object.fromEntries(
+        Object.entries(schema.properties).map(([name, property]) => [name, wireSchema(property)])
+      )
+    }),
+    ...(schema.items && { items: wireSchema(schema.items) })
+  } as CatalogJsonSchema
+  return bindable ? bindableSchema(mapped) : mapped
+}
+
 function projectExtension(
   entry: CatalogEntry,
   projection: ExtensionProjection,
@@ -935,20 +963,15 @@ function projectExtension(
   const wire = (propName: string) => projection.rename?.[propName] ?? propName
   for (const [propName, propSchema] of Object.entries(entry.propsSchema.properties)) {
     if (omit.has(propName)) continue
-    const schema = omitItemFields(propSchema, propName, omit)
     // A binding that shares a prop's name makes that prop bindable without losing its constraints.
-    const bound = Object.hasOwn(entry.bindings, propName) || projection.bindable?.includes(propName)
-    if (bound) {
-      const { description, ...literal } = schema
-      properties[wire(propName)] = withDescription(
-        {
-          anyOf: [literal, { $ref: `${COMMON}DataBinding` }, { $ref: `${COMMON}FunctionCall` }]
-        },
-        description
-      )
-    } else {
-      properties[wire(propName)] = schema
-    }
+    const bindable =
+      propSchema.bindable ||
+      Object.hasOwn(entry.bindings, propName) ||
+      projection.bindable?.includes(propName)
+    properties[wire(propName)] = wireSchema({
+      ...omitItemFields(propSchema, propName, omit),
+      ...(bindable && { bindable })
+    })
   }
   for (const requiredProp of entry.propsSchema.required ?? []) {
     if (!omit.has(requiredProp)) required.push(wire(requiredProp))
@@ -999,9 +1022,9 @@ function catalogDocument(
   description: string,
   instructions: string,
   components: Record<string, A2uiJsonSchema>,
-  withFunctions = false
+  functions: A2uiFunctions
 ): A2uiCatalogDocument {
-  const fns = withFunctions ? a2uiBasicFunctionSchemas() : undefined
+  const fns = a2uiFunctionSchemas(functions)
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: catalogId,
@@ -1011,13 +1034,13 @@ function catalogDocument(
     description,
     instructions,
     components,
-    functions: fns?.functions ?? {},
+    functions: fns.functions,
     $defs: {
       anyComponent: {
         oneOf: Object.keys(components).map(name => ({ $ref: `#/components/${name}` })),
         discriminator: { propertyName: 'component' }
       },
-      anyFunction: fns?.anyFunction ?? { not: {} },
+      anyFunction: fns.anyFunction,
       Weight: {
         type: 'number',
         description:
@@ -1093,7 +1116,8 @@ export function a2uiExtensionInstructions(
 /**
  * Generates the A2UI 1.0 basic catalog and the Radiant extension catalog from a canonical
  * Radiant catalog. Entries added through `extendCatalog` join the extension catalog.
- * The basic catalog defines the basic functions Radiant runs; see `A2UI_OMITTED_FUNCTIONS`.
+ * The basic catalog defines the basic functions Radiant runs, without `A2UI_OMITTED_FUNCTIONS`,
+ * and the extension catalog the functions Radiant adds.
  */
 export function generateA2uiCatalogs(catalog: Catalog): GeneratedA2uiCatalogs {
   let generated = generatedCatalogs.get(catalog)
@@ -1191,7 +1215,7 @@ function generateUncached(catalog: Catalog): GeneratedA2uiCatalogs {
       generatedFrom,
       BASIC_INSTRUCTIONS,
       basicComponents,
-      true
+      a2uiBasicFunctions
     ),
     extension: catalogDocument(
       catalog.extends
@@ -1200,7 +1224,8 @@ function generateUncached(catalog: Catalog): GeneratedA2uiCatalogs {
       'Radiant A2UI Extension Catalog',
       `${generatedFrom} Use alongside the A2UI basic catalog.`,
       a2uiExtensionInstructions(extensionComponents),
-      extensionComponents
+      extensionComponents,
+      a2uiExtensionFunctions
     )
   }
 }

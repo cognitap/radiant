@@ -54,6 +54,7 @@ import {
   alertFixtureMessages,
   badgeFixtureMessages,
   progressFixtureMessages,
+  timerFixtureMessages,
   tableFixtureMessages,
   toastFixtureMessages,
   toastRaisedFixtureMessages
@@ -115,6 +116,7 @@ const PROJECTIONS: Readonly<Record<string, readonly string[]>> = {
   Alert: ['Alert'],
   Badge: ['Badge'],
   Progress: ['Progress'],
+  Timer: ['Timer'],
   Accordion: ['Accordion'],
   Table: ['Table'],
   Toast: ['Toast'],
@@ -341,6 +343,7 @@ const fixtures: Record<string, readonly A2uiMessage[]> = {
   'Alert fixture': alertFixtureMessages,
   'Badge fixture': badgeFixtureMessages,
   'Progress fixture': progressFixtureMessages,
+  'Timer fixture': timerFixtureMessages,
   'Accordion fixture': accordionFixtureMessages,
   'Table fixture': tableFixtureMessages,
   'Toast fixture': [...toastFixtureMessages, ...toastRaisedFixtureMessages],
@@ -511,7 +514,10 @@ test.for(Object.keys(fixtures).flatMap(name => WIDTHS.map(width => [name, width]
           filter: 'Filter {label}',
           audioPlay: 'Play',
           audioPause: 'Pause',
-          audioSeek: 'Seek'
+          audioSeek: 'Seek',
+          timerStart: 'Start',
+          timerPause: 'Pause',
+          timerSeek: 'Elapsed time'
         }}
       />,
       width

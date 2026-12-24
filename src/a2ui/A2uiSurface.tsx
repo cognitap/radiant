@@ -905,6 +905,9 @@ export function A2uiSurface({
   const audioPlay = labels?.audioPlay
   const audioPause = labels?.audioPause
   const audioSeek = labels?.audioSeek
+  const timerStart = labels?.timerStart
+  const timerPause = labels?.timerPause
+  const timerSeek = labels?.timerSeek
   const audioError = labels?.audioError
   const zoomIn = labels?.zoomIn
   const zoomOut = labels?.zoomOut
@@ -939,6 +942,9 @@ export function A2uiSurface({
       audioPlay,
       audioPause,
       audioSeek,
+      timerStart,
+      timerPause,
+      timerSeek,
       audioError,
       zoomIn,
       zoomOut,
@@ -973,6 +979,9 @@ export function A2uiSurface({
       audioPlay,
       audioPause,
       audioSeek,
+      timerStart,
+      timerPause,
+      timerSeek,
       audioError,
       zoomIn,
       zoomOut,

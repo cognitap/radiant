@@ -179,6 +179,10 @@ const seeds: Record<string, Seed> = {
   },
   Badge: { root: { text: 'Shipped' } },
   Progress: { root: { label: 'Uploading', value: 40, max: 100 } },
+  Timer: {
+    root: { label: 'Steep the tea', duration: 90, value: { '@path': '/elapsed' } },
+    dataModel: { elapsed: 30 }
+  },
   Accordion: {
     root: {
       items: [

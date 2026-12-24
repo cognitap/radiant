@@ -49,6 +49,9 @@ export type {
   ControlLabelRuleOptions,
   MediaNameRuleOptions
 } from './accessibilityRules.js'
+export { checkA2uiFormula } from './formula.js'
+export type { A2uiFormulaCheck } from './formula.js'
+export type { A2uiFunction, A2uiFunctions, ExecuteA2uiFunction } from './functions.js'
 export { sanitizeA2uiMessages } from './sanitize.js'
 export type { A2uiMessage } from './sanitize.js'
 export { COERCED_NOOP_ACTION_NAME, coerceA2uiMessages } from './coerce.js'
