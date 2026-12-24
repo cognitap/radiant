@@ -173,6 +173,27 @@ test('an owner can reset the value within the first second', async () => {
   expect(time(host)).toBe('0:01 / 1:30')
 })
 
+test('an owner that stores the value late still restarts the timer', async () => {
+  const running: boolean[] = []
+  function Owner() {
+    const [value, setValue] = useState(10)
+    return (
+      <Timer
+        {...labels}
+        label="Tea"
+        duration={10}
+        value={value}
+        onValueChange={next => void setTimeout(() => setValue(next), 0)}
+        onRunningChange={next => running.push(next)}
+      />
+    )
+  }
+  const { host } = await mount(<Owner />)
+  await click(toggle(host))
+  await act(async () => void (await new Promise(resolve => setTimeout(resolve, 20))))
+  expect([time(host), stateOf(host), running]).toEqual(['0:00 / 0:10', 'running', [true]])
+})
+
 test('a controlled `running` waits for its owner', async () => {
   const onRunningChange = vi.fn()
   const tree = (running: boolean) => (

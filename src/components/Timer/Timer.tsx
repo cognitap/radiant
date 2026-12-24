@@ -146,9 +146,21 @@ export function Timer({
 
   // A seek to the end or a shorter duration also ends the count, so moving back does not resume it.
   const stop = useEffectEvent(() => changeRunning(false))
+  // Set by a start at the end, until the owner has stored the value it went back to.
+  const restarting = useRef(false)
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- The owner hears of the end once, however it was reached.
-    if (started && complete) stop()
+    if (!complete) restarting.current = false
+    if (!started || !complete) return
+    if (!restarting.current) {
+      // oxlint-disable-next-line react/set-state-in-effect -- The owner hears of the end once, however it was reached.
+      stop()
+      return
+    }
+    const late = setTimeout(() => {
+      restarting.current = false
+      stop()
+    }, 1000)
+    return () => clearTimeout(late)
   }, [started, complete])
 
   const shown = active ? (heldValue ?? elapsed) : elapsed
@@ -195,6 +207,7 @@ export function Timer({
           className={cn('[&>svg]:scale-75', parts?.toggle?.className)}
           style={parts?.toggle?.style}
           onClick={() => {
+            restarting.current = complete
             if (complete) changeValue(0)
             hold(complete ? 0 : elapsed)
             changeRunning(!active)

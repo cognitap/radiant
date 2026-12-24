@@ -114,6 +114,7 @@ test('a list template adds the item, its fields and its position', () => {
 test('a refused formula says what is wrong', () => {
   assert.deepEqual(refused('sugar * 2'), {
     ok: false,
+    steps: 0,
     message: 'The data model has no "sugar".',
     unknownName: 'sugar'
   })
@@ -134,6 +135,10 @@ test('no formula holds up the page or breaks out of the check', () => {
   const chain = Object.fromEntries(
     Array.from({ length: 5000 }, (_, index) => [`f${index}`, index ? `f${index - 1} + 1` : '1'])
   )
+  // Each name is a list of the next one twice, so a0 holds 2 to the power of 35 values.
+  const doubling = Object.fromEntries(
+    Array.from({ length: 36 }, (_, n) => [`a${n}`, n < 35 ? `[a${n + 1}, a${n + 1}]` : '1'])
+  )
   const start = performance.now()
   for (const [formula, message, extra] of [
     ['each(500, each(500, i))', /too many steps/],
@@ -143,6 +148,12 @@ test('no formula holds up the page or breaks out of the check', () => {
     [`${'('.repeat(499)}1${')'.repeat(499)}`, /nested too deeply/],
     [`${'-'.repeat(900)}1`, /nested too deeply/],
     ['f4999', /build on each other/, { formulas: chain }],
+    ...['a0 == a0', 'has([a0], a0)', "'' + a0", 'sum(a0)', 'a0'].map(formula => [
+      formula,
+      /too many steps/,
+      { formulas: doubling }
+    ]),
+    [`each(500, each(190, ${'!i || '.repeat(500)}i))`, /too many steps/],
     ["odd == 'x'", /cannot be worked out/, { odd: { toString: 0 } }],
     ['b + b', /too long a text/, { b: 'x'.repeat(9000) }]
   ]) {
@@ -150,6 +161,8 @@ test('no formula holds up the page or breaks out of the check', () => {
     assert.equal(result.ok, false, formula.slice(0, 40))
     assert.match(result.message, message)
   }
-  assert.equal(check('max(each(500, a[i])) + max(a)').value, 499 + 4999)
+  const { value: most, steps } = check('max(each(500, a[i])) + max(a)')
+  assert.equal(most, 499 + 4999)
+  assert.ok(steps > 5000 && steps < 10_000, `${steps} steps`)
   assert.ok(performance.now() - start < 1000)
 })
