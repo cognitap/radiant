@@ -28,7 +28,7 @@ try {
     'react-dom',
     '@types/react',
     '@types/react-dom',
-    'typescript',
+    '@typescript/native',
     'tailwindcss',
     '@tailwindcss/cli'
   ].map(name => `${name}@${devDependencies[name]}`)
@@ -62,7 +62,7 @@ try {
     `${JSON.stringify({ compilerOptions, include: ['*.tsx'] })}\n`
   )
   run(process.execPath, ['--test'])
-  const tsc = path.join(consumer, 'node_modules/typescript/bin/tsc')
+  const tsc = path.join(consumer, 'node_modules/@typescript/native/bin/tsc')
   run(process.execPath, [tsc, '-p', 'tsconfig.json'])
   run(process.execPath, [
     tsc,
