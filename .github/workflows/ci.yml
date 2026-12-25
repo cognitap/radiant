@@ -16,6 +16,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  tested:
+    name: Already tested
+    # Most merges leave main with exactly the tree their pull request passed with, and testing that
+    # tree again finds nothing new. When this job can't tell, everything runs.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      same: ${{ steps.compare.outputs.same }}
+    steps:
+      - name: Compare main with the pull request's tested tree
+        id: compare
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq "map(select(.merge_commit_sha == \"$GITHUB_SHA\"))[0].head.sha // empty")
+          tree() { gh api "repos/$GITHUB_REPOSITORY/git/commits/$1" --jq .tree.sha; }
+          if [[ -n "$pr" && "$(tree "$pr")" == "$(tree "$GITHUB_SHA")" ]]; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$pr&event=pull_request&status=success" \
+              --jq '.workflow_runs[0].id // empty')
+            if [[ -n "$run" ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+                --jq '[.jobs[] | select(.name != "Already tested") | .conclusion] | "same=\(all(. == "success"))"' >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
   check:
     name: Library checks
     runs-on: ubuntu-latest
@@ -46,6 +78,8 @@ jobs:
 
   storybook:
     name: Storybook checks
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -86,6 +120,8 @@ jobs:
 
   behavior:
     name: Browser behavior
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -126,6 +162,8 @@ jobs:
 
   conformance:
     name: A2UI conformance
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -168,7 +206,10 @@ jobs:
     name: Visual matrix
     # While a pull request carries the visual-baselines label its images are being re-rendered, so
     # comparing against the old ones would only fail. Remove the label after committing them.
-    if: ${{ !contains(github.event.pull_request.labels.*.name, 'visual-baselines') }}
+    needs: tested
+    if: >-
+      ${{ !cancelled() && needs.tested.outputs.same != 'true' &&
+      !contains(github.event.pull_request.labels.*.name, 'visual-baselines') }}
     # Baselines are only valid for the image that rendered them; bump with a baseline refresh.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
