@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Breaking: `chartPalette`, deprecated since `seriesPalette` replaced it, is removed from `@cognitap/radiant/charts`. Before: `components.chart` set to `chartPalette(palette).light` and `.dark`. After: `tokens.series` set to `seriesPalette(palette).light` and `.dark` from `@cognitap/radiant/color`, in each mode.
+- Breaking: a theme's `components.timeInput` no longer takes `periodIndicatorColor`, which set a variable nothing reads. Before: `timeInput: { periodColor, periodIndicatorColor }`. After: `timeInput: { periodColor }`.
+
 ## 0.20.1
 
 - A Carousel no longer follows a mouse with no button held after a press on a slide is released outside the viewport. The next press starts a new drag, and its click goes through. After a cancelled drag, the next key press on a control in a slide is no longer lost.

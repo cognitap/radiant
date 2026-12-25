@@ -5,7 +5,6 @@ import {
   AreaChart,
   PieChart,
   ChartDataTable,
-  chartPalette,
   type ChartDatum,
   type ChartProps
 } from '@cognitap/radiant/charts'
@@ -55,7 +54,6 @@ export const charts = (
 )
 const generated = recommendColorPalette(generateColorWall({ brand: '#7c3aed' })),
   palette = seriesPalette(generated)
-export const legacySeries8: string = chartPalette(generated).dark.series8
 export const theme = defineTheme({
   id: 'charts',
   name: 'Charts',

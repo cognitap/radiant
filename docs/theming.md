@@ -155,8 +155,6 @@ const themeDocument = updateThemeAppearance(
 )
 ```
 
-`chartPalette(palette)` from `@cognitap/radiant/charts` is deprecated. It returns the same solids as `series1` to `series8` chart overrides, which leave tags and highlights on other colors; set `tokens.series` instead.
-
 ## Presets
 
 `defaultTheme` ships in `@cognitap/radiant`. Example themes in `@cognitap/radiant/examples` are `radiant`, `soft`, `sharp`, `glass`, `jelly`, `ticket`, `neon`, and `editorial`, also collected in the `themes` and `themeDefinitions` arrays. Themes name font families and do not download them. Load those families in the app, or they fall back to system fonts.
