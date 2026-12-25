@@ -352,10 +352,7 @@ export function CarouselViewport({
     }
     node.removeAttribute('data-dragging')
     if (node.hasPointerCapture(active.id)) node.releasePointerCapture(active.id)
-    if (active.moved) {
-      suppress.current = true
-      node.dispatchEvent(new Event('scroll'))
-    }
+    if (active.moved) node.dispatchEvent(new Event('scroll'))
   }
   return (
     <div
@@ -398,6 +395,7 @@ export function CarouselViewport({
       }}
       onPointerDown={event => {
         onPointerDown?.(event)
+        finish(event.currentTarget)
         suppress.current = false
         if (
           event.defaultPrevented ||
@@ -419,7 +417,10 @@ export function CarouselViewport({
       onPointerMove={event => {
         onPointerMove?.(event)
         const active = gesture.current
-        if (!active || active.id !== event.pointerId || event.defaultPrevented) return
+        if (!active || active.id !== event.pointerId) return
+        // Before a drag captures the pointer, a release outside the viewport goes unreported.
+        if (!(event.buttons & 1)) return finish(event.currentTarget)
+        if (event.defaultPrevented) return
         const delta = event.clientX - active.x
         if (!active.moved && Math.abs(delta) < 5) return
         if (!active.moved) {
@@ -437,6 +438,8 @@ export function CarouselViewport({
       }}
       onPointerUp={event => {
         onPointerUp?.(event)
+        // Only a release is followed by a click.
+        suppress.current = gesture.current?.moved ?? false
         finish(event.currentTarget)
       }}
       onPointerCancel={event => {
