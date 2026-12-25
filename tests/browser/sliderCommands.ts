@@ -1,11 +1,11 @@
 import type { BrowserCommandContext } from 'vitest/node'
 import type {} from '@vitest/browser-playwright'
 
-/** Drive the browser-owned range thumb with real mouse/touch input. */
+/** Drive the browser-owned range thumb with real mouse/touch input, through each fraction in turn. */
 export async function dragSlider(
   context: BrowserCommandContext,
   selector: string,
-  fraction: number,
+  fraction: number | number[],
   touch = false,
   wobble = false
 ) {
@@ -31,7 +31,7 @@ export async function dragSlider(
     y: state.vertical ? box.y + 1 + (box.height - 2) * (1 - progress) : box.y + box.height / 2
   })
   const start = point(state.progress),
-    end = point(fraction)
+    path = [fraction].flat().map(point)
   if (touch) {
     const cdp = await context.page.context().newCDPSession(context.page)
     try {
@@ -39,17 +39,21 @@ export async function dragSlider(
         type: 'touchStart',
         touchPoints: [{ ...start, id: 1 }]
       })
-      for (let i = 1; i <= 6; i++) {
-        await cdp.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [
-            {
-              x: start.x + ((end.x - start.x) * i) / 6,
-              y: start.y + ((end.y - start.y) * i) / 6,
-              id: 1
-            }
-          ]
-        })
+      let from = start
+      for (const end of path) {
+        for (let i = 1; i <= 6; i++) {
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [
+              {
+                x: from.x + ((end.x - from.x) * i) / 6,
+                y: from.y + ((end.y - from.y) * i) / 6,
+                id: 1
+              }
+            ]
+          })
+        }
+        from = end
       }
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     } finally {
@@ -59,8 +63,9 @@ export async function dragSlider(
     await context.page.mouse.move(start.x, start.y)
     await context.page.mouse.down()
     try {
-      await context.page.mouse.move(end.x, end.y, { steps: 6 })
+      for (const end of path) await context.page.mouse.move(end.x, end.y, { steps: 6 })
       // Cross the track without moving along it, so the browser reports the same position again.
+      const end = path.at(-1)!
       if (wobble)
         await context.page.mouse.move(
           end.x + (state.vertical ? 3 : 0),
@@ -77,7 +82,7 @@ declare module 'vitest/browser' {
   interface BrowserCommands {
     dragSlider(
       selector: string,
-      fraction: number,
+      fraction: number | number[],
       touch?: boolean,
       wobble?: boolean
     ): Promise<string>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, type ComponentProps, type PointerEvent } from 'react'
+import { useId, useLayoutEffect, useRef, type ComponentProps, type PointerEvent } from 'react'
 import { cn } from 'cn'
 import { requireAccessibleName } from '../../internal/accessibleName.js'
 import { addDecimal, multiplyDecimal } from '../../internal/decimal.js'
@@ -130,27 +130,78 @@ export function RangeSlider({
   const generatedId = useId()
   useFormReset(lowerRef, owner.reset)
 
+  // Thumbs that meet share one spot, and the browser gives the press to the one on top. Its
+  // native drag stops at the other thumb, so until release the pointer picks the side instead.
+  const meeting = useRef<{ value: number; release: AbortController } | null>(null)
+
   function request(index: 0 | 1, point: number) {
+    if (meeting.current) return
     const next = snap(point)
     owner.request(index === 0 ? [Math.min(next, upper), upper] : [lower, Math.max(next, lower)])
   }
 
-  function seek(event: PointerEvent<HTMLFieldSetElement>) {
+  function pointAt(track: Element, clientX: number) {
+    const { left, width } = track.getBoundingClientRect()
+    if (!width) return
+    const view = track.ownerDocument.defaultView!
+    const rtl = view.getComputedStyle(track).direction === 'rtl'
+    const offset = Math.max(0, Math.min(1, (clientX - left) / width))
+    return min + (rtl ? 1 - offset : offset) * span
+  }
+
+  function pull(track: Element, clientX: number) {
+    const point = pointAt(track, clientX)
+    if (point === undefined || !meeting.current || lowerRef.current?.matches(':disabled')) return
+    const { value } = meeting.current
+    const next = snap(point)
+    if (next !== value) {
+      const [moved, still] = next < value ? [lowerRef, upperRef] : [upperRef, lowerRef]
+      if (still.current?.matches(':focus')) moved.current?.focus({ preventScroll: true })
+    }
+    owner.request([Math.min(next, value), Math.max(next, value)])
+  }
+  const latest = useRef(pull)
+  useLayoutEffect(() => {
+    latest.current = pull
+  })
+  useLayoutEffect(() => () => meeting.current?.release.abort(), [])
+
+  function separate(track: Element, pointerId: number) {
+    const view = track.ownerDocument.defaultView!
+    meeting.current?.release.abort()
+    const release = new view.AbortController()
+    meeting.current = { value: lower, release }
+    const follow = (event: globalThis.PointerEvent) => {
+      if (event.pointerId !== pointerId) return
+      if (event.type === 'pointermove' && event.buttons & 1) {
+        latest.current(track, event.clientX)
+        return
+      }
+      release.abort()
+      // Firefox reports the value under the pointer once more on the mouseup or touchend that follows.
+      view.setTimeout(() => {
+        if (meeting.current?.release === release) meeting.current = null
+      })
+    }
+    for (const type of ['pointermove', 'pointerup', 'pointercancel'] as const)
+      view.addEventListener(type, follow, { capture: true, signal: release.signal })
+  }
+
+  function press(event: PointerEvent<HTMLFieldSetElement>) {
     if (
       control.disabled ||
       lowerRef.current?.matches(':disabled') ||
-      event.target !== event.currentTarget ||
       event.button !== 0 ||
       !event.isPrimary
     )
       return
     const track = event.currentTarget.firstElementChild!
-    const { left, width } = track.getBoundingClientRect()
-    if (!width) return
-    const view = track.ownerDocument.defaultView!
-    const rtl = view.getComputedStyle(track).direction === 'rtl'
-    const offset = Math.max(0, Math.min(1, (event.clientX - left) / width))
-    const point = min + (rtl ? 1 - offset : offset) * span
+    if (event.target !== event.currentTarget) {
+      if (lower === upper) separate(track, event.pointerId)
+      return
+    }
+    const point = pointAt(track, event.clientX)
+    if (point === undefined) return
     const useLower = point <= lower || (point < upper && point - lower < upper - point)
     event.preventDefault()
     const target = useLower ? lowerRef : upperRef
@@ -188,7 +239,7 @@ export function RangeSlider({
         controlMetrics({ controlSize }),
         className
       )}
-      onPointerDown={seek}
+      onPointerDown={press}
     >
       <span
         aria-hidden="true"

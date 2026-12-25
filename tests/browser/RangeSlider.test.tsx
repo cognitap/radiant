@@ -72,6 +72,119 @@ test('native mouse and touch drags target the selected thumbs and RTL arrows mov
   expect(upper.valueAsNumber).toBeGreaterThan(82)
 })
 
+const lowerThumb = '[data-slot~="range-slider-lower"]'
+const upperThumb = '[data-slot~="range-slider-upper"]'
+
+for (const touch of [false, true])
+  test.for([
+    { from: 100, to: 0.5, range: [50, 100] },
+    { from: 0, to: 0.5, range: [0, 50] },
+    { from: 50, to: 0.2, range: [20, 50] },
+    { from: 50, to: 0.8, range: [50, 80] }
+  ])(
+    `a ${touch ? 'touch' : 'mouse'} drag to $to pulls apart thumbs that meet at $from`,
+    async ({ from, to, range }) => {
+      const change = vi.fn()
+      const { host } = await mount(
+        <form>
+          <RangeSlider
+            aria-label="Price"
+            lowerLabel="Minimum"
+            upperLabel="Maximum"
+            name="price"
+            defaultValue={[from, from]}
+            onValueChange={change}
+            style={{ width: 320 }}
+          />
+        </form>
+      )
+      const [lower, upper] = host.querySelectorAll<HTMLInputElement>('input[type=range]')
+      await act(async () => commands.dragSlider(upperThumb, to, touch))
+      const values = new FormData(host.querySelector('form')!).getAll('price').map(Number)
+      // The thumb width leaves the pointer a few steps off the fraction.
+      expect(Math.abs(values[0]! - range[0]!)).toBeLessThanOrEqual(3)
+      expect(Math.abs(values[1]! - range[1]!)).toBeLessThanOrEqual(3)
+      expect(values).toContain(from)
+      expect(change).toHaveBeenLastCalledWith(values)
+      // As with any thumb, a mouse press takes focus and a touch leaves it.
+      if (touch) return expect(document.body).toHaveFocus()
+      const moved = to * 100 < from ? lower : upper
+      expect(moved).toHaveFocus()
+      const before = moved.valueAsNumber
+      await key('{ArrowRight}')
+      expect(moved.valueAsNumber).toBe(before + 1)
+    }
+  )
+
+test('thumbs that meet follow one drag back to and past the meeting point, also from the lower thumb and in RTL', async () => {
+  const { host } = await mount(
+    <RangeSlider
+      dir="rtl"
+      aria-label="Price"
+      lowerLabel="Minimum"
+      upperLabel="Maximum"
+      defaultValue={[50, 50]}
+      style={{ width: 320 }}
+    />
+  )
+  const [lower, upper] = host.querySelectorAll<HTMLInputElement>('input[type=range]')
+  const values = () => [lower.valueAsNumber, upper.valueAsNumber]
+  await act(async () => commands.dragSlider(upperThumb, [0.2, 0.5]))
+  expect(values()).toEqual([50, 50])
+  await act(async () => commands.dragSlider(upperThumb, [0.2, 0.8]))
+  expect(lower.valueAsNumber).toBe(50)
+  expect(upper.valueAsNumber).toBeGreaterThan(75)
+  await key('{Home}')
+  expect(values()).toEqual([50, 50])
+  // Keyboard focus lifts the lower thumb above the upper one.
+  await act(async () => lower.focus())
+  expect(lower.matches(':focus-visible')).toBe(true)
+  await act(async () => commands.dragSlider(lowerThumb, 0.8))
+  expect(lower.valueAsNumber).toBe(50)
+  expect(upper.valueAsNumber).toBeGreaterThan(75)
+  expect(upper).toHaveFocus()
+})
+
+test('the value Firefox reports once more on mouseup keeps the parted thumbs apart', async () => {
+  const { host } = await mount(
+    <RangeSlider
+      aria-label="Price"
+      lowerLabel="Minimum"
+      upperLabel="Maximum"
+      defaultValue={[50, 50]}
+      style={{ width: 320 }}
+    />
+  )
+  const [lower, upper] = host.querySelectorAll<HTMLInputElement>('input[type=range]')
+  const report = () => {
+    upper.stepDown(20)
+    upper.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  upper.addEventListener('mouseup', report, { once: true })
+  await act(async () => commands.dragSlider(upperThumb, 0.2))
+  expect(lower.valueAsNumber).toBeLessThan(25)
+  expect(upper.valueAsNumber).toBe(50)
+})
+
+test('a controlled owner hears each request from thumbs that meet and can decline it', async () => {
+  const change = vi.fn()
+  const { host } = await mount(
+    <RangeSlider
+      aria-label="Price"
+      lowerLabel="Minimum"
+      upperLabel="Maximum"
+      value={[50, 50]}
+      onValueChange={change}
+      style={{ width: 320 }}
+    />
+  )
+  const [lower, upper] = host.querySelectorAll<HTMLInputElement>('input[type=range]')
+  await act(async () => commands.dragSlider(upperThumb, 0.2))
+  expect(change.mock.lastCall![0][0]).toBeLessThan(25)
+  expect(change.mock.lastCall![0][1]).toBe(50)
+  expect([lower.valueAsNumber, upper.valueAsNumber]).toEqual([50, 50])
+})
+
 test('a controlled owner can decline requests and disabled values stay out of form data', async () => {
   const change = vi.fn()
   const tree = (disabled: boolean) => (
