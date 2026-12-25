@@ -1,14 +1,12 @@
 import { act, createRef } from 'react'
 import { expect, test, vi } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { page } from 'vitest/browser'
 import { DatePicker, Field, LocaleProvider } from '../../src/index.js'
-import { click, key, mount, pause } from './familyHarness.js'
+import { click, fill, key, mount, pause } from './familyHarness.js'
 
 function segment(host: ParentNode, part: string) {
   return host.querySelector<HTMLInputElement>('[data-segment="' + part + '"]')!
 }
-const fill = (input: HTMLInputElement, value: string) =>
-  act(async () => userEvent.fill(input, value))
 
 test('Field labels the localized segments, keyboard entry submits a single ISO value and reset clears it', async () => {
   const input = createRef<HTMLInputElement>()

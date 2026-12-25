@@ -1,12 +1,9 @@
-import { readFile, writeFile } from 'node:fs/promises'
 import { watch } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { format } from 'oxfmt'
 import type { TypographyRole } from '../src/typography/types.js'
+import { writeGenerated } from './write-generated.ts'
 
 const source = new URL('../src/themes/tokens.ts', import.meta.url)
 const destination = new URL('../src/themes/baseline.css', import.meta.url)
-const check = process.argv.includes('--check')
 const watching = process.argv.includes('--watch')
 
 async function generate() {
@@ -130,19 +127,12 @@ ${declarations}
     [destination, sourceCss],
     [new URL('../src/typography.css', import.meta.url), typeCSS]
   ] as const) {
-    const { code, errors } = await format(fileURLToPath(filename), contents, {
-      printWidth: 100,
-      tabWidth: 2,
-      singleQuote: true
-    })
-    if (errors.length) throw new Error(`Cannot format generated CSS: ${JSON.stringify(errors)}`)
-    const current = await readFile(filename, 'utf8').catch(error => {
-      if (error.code === 'ENOENT') return ''
-      throw error
-    })
-    if (current === code) continue
-    if (check) throw new Error('Shared theme CSS is stale. Run pnpm theme:generate.')
-    await writeFile(filename, code)
+    await writeGenerated(
+      filename,
+      contents,
+      { printWidth: 100, tabWidth: 2, singleQuote: true },
+      'Shared theme CSS is stale. Run pnpm theme:generate.'
+    )
   }
 }
 

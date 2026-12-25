@@ -3,7 +3,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import { Button, ThemeScope, defineTheme, type Theme } from '../../src/index.js'
 import {
   bindSpringStyle,
@@ -16,7 +16,6 @@ import { useSpringStyle } from '../../src/motion/react.js'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = []
 const hosts: HTMLElement[] = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 async function mount(node: ReactNode) {
   const host = document.createElement('div')
   document.body.append(host)

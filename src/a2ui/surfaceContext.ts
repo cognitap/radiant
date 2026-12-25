@@ -116,7 +116,7 @@ export type A2uiDragDropText =
 /** A SortableList announcement template or function; keep a function's identity stable. */
 export type A2uiSortableText = string | ((item: string, index: number, count: number) => string)
 
-const EMPTY_LABELS: A2uiSurfaceLabels = {}
+export const EMPTY_LABELS: A2uiSurfaceLabels = {}
 
 export const A2uiLabelsContext = createContext<A2uiSurfaceLabels>(EMPTY_LABELS)
 

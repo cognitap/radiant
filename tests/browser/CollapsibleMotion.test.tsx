@@ -1,9 +1,8 @@
-import { act, createRef, StrictMode, useState, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { act, createRef, StrictMode, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import {
   Button,
   Accordion,
@@ -17,47 +16,19 @@ import {
   defineTheme
 } from '../../src/index.js'
 import { MotionProvider, useReducedMotion } from '../../src/motion/react.js'
-import {
-  CollapsibleSettingsExample,
-  CollapsibleHeightExample
-} from '../../.storybook/examples/CollapsibleExamples.js'
 import { bindDisclosureMotion } from '../../src/motion/transitions.js'
-import '../../.storybook/styles.css'
+import { mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
 const disposals: Array<() => void> = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 const theme = defineTheme({
   id: 'disclosure-proof',
   name: 'Disclosure proof',
   motion: { spring: { stiffness: 180, damping: 16 } }
 })
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root: root!, host })
-  expect(errors).toEqual([])
-  return { root: root!, host }
-}
 const height = (node: HTMLElement) =>
   parseFloat(node.style.getPropertyValue('--_rad-spring-details-height'))
-afterEach(async () => {
+afterEach(() => {
   for (const dispose of disposals.splice(0)) dispose()
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await commands.emulatePreferences({ reducedMotion: 'no-preference' })
 })
 function native() {
   const node = document.createElement('details')
@@ -245,11 +216,11 @@ test('live local/theme/reduced policy and disposal restore attributes, style and
       </ThemeScope>
     </StrictMode>
   )
-  const { host, root } = await mount(tree(true))
+  const { host, render } = await mount(tree(true))
   const node = host.querySelector('details')!
   const content = host.querySelector<HTMLElement>('[data-slot=collapsible-content]')!
   await until(() => height(node) > 100)
-  await act(async () => root.render(tree(false)))
+  await render(tree(false))
   expect(content.inert).toBe(true)
   await act(async () => {
     await commands.emulatePreferences({ reducedMotion: 'reduce' })
@@ -257,7 +228,7 @@ test('live local/theme/reduced policy and disposal restore attributes, style and
   })
   await until(() => host.querySelector('[data-reduced]')?.getAttribute('data-reduced') === 'true')
   expect(height(node)).toBe(0)
-  await act(async () => root.render(tree(true)))
+  await render(tree(true))
   expect(height(node)).toBe(content.getBoundingClientRect().height)
   expect(content.getAttribute('aria-hidden')).toBe('false')
   await act(async () => {
@@ -265,17 +236,17 @@ test('live local/theme/reduced policy and disposal restore attributes, style and
     await frame()
   })
   await until(() => host.querySelector('[data-reduced]')?.getAttribute('data-reduced') === 'false')
-  await act(async () => root.render(tree(false, true)))
+  await render(tree(false, true))
   expect(height(node)).toBe(0)
   expect(getComputedStyle(node.querySelector('svg')!).transitionProperty).toBe('none')
-  await act(async () => root.render(tree(true, false, true)))
+  await render(tree(true, false, true))
   expect(node.style.getPropertyValue('--_rad-spring-details-height')).toBe('')
   expect(content.inert).toBe(false)
   expect(content.getAttribute('aria-hidden')).toBe('false')
-  await act(async () => root.render(tree(false)))
+  await render(tree(false))
   expect(content.inert).toBe(true)
   const before = cleanup.mock.calls.length
-  await act(async () => root.render(null))
+  await render(null)
   expect(cleanup).toHaveBeenCalledTimes(before + 1)
   expect(content.inert).toBe(false)
   expect(content.getAttribute('aria-hidden')).toBe('false')
@@ -301,16 +272,16 @@ test('controlled refusal, cancellation and prop synchronization do not invent ch
       </Collapsible>
     </MotionProvider>
   )
-  const { host, root } = await mount(tree(false))
+  const { host, render } = await mount(tree(false))
   const node = host.querySelector('details')!
   const summary = host.querySelector('summary')!
   await act(async () => userEvent.click(summary))
   await until(() => changed.mock.calls.length === 1 && !node.open)
   expect(changed).toHaveBeenCalledExactlyOnceWith(true)
-  await act(async () => root.render(tree(false, true)))
+  await render(tree(false, true))
   await act(async () => userEvent.click(summary))
   expect(changed).toHaveBeenCalledTimes(1)
-  await act(async () => root.render(tree(true)))
+  await render(tree(true))
   await frame()
   expect(node.open).toBe(true)
   expect(changed).toHaveBeenCalledTimes(1)
@@ -356,66 +327,4 @@ test('Accordion shares replacement measurement and immediate closed semantics', 
   await act(async () => userEvent.click(host.querySelector('summary')!))
   expect(node.open).toBe(false)
   expect(host.querySelector<HTMLElement>('[data-slot~=accordion-content]')!.inert).toBe(true)
-})
-
-test('settings hydrate, retain folded form data and reset values without resetting disclosure state', async () => {
-  const { host } = await mount(
-    <StrictMode>
-      <CollapsibleSettingsExample />
-    </StrictMode>,
-    true
-  )
-  const node = host.querySelector('details')!
-  const summary = node.querySelector('summary')!
-  const contentId = node.querySelector('[data-slot=collapsible-content]')!.id
-  const form = host.querySelector('form')!
-  await act(async () => userEvent.click(summary))
-  const topic = form.querySelector<HTMLInputElement>('[name=topics]')!
-  await act(async () => {
-    await userEvent.clear(topic)
-    await userEvent.type(topic, 'Design notes')
-  })
-  const add = [...node.querySelectorAll('button')].find(
-    button => button.textContent === 'Add a topic'
-  )!
-  await act(async () => add.click())
-  expect(form.querySelectorAll('[name=topics]')).toHaveLength(2)
-  await act(async () => form.querySelector<HTMLInputElement>('[name=digest]')!.click())
-  expect(form.querySelector('[name=digestAt]')).toBeNull()
-  const done = [...node.querySelectorAll('button')].find(
-    button => button.getAttribute('aria-label') === 'Done with advanced options'
-  )!
-  await act(async () => done.click())
-  expect(node.open).toBe(false)
-  expect(document.activeElement).toBe(summary)
-  expect(new FormData(form).getAll('topics')).toEqual(['Design notes', 'Release notes'])
-  expect(new FormData(form).has('digest')).toBe(false)
-  await act(async () => form.reset())
-  expect(node.open).toBe(false)
-  expect(new FormData(form).getAll('topics')).toEqual(['Product updates'])
-  expect(new FormData(form).get('digestAt')).toBe('09:00')
-  expect(node.querySelector('[data-slot=collapsible-content]')!.id).toBe(contentId)
-})
-
-test('height lab retains controlled text through inner replacement and cancels pending replay on disposal', async () => {
-  const { host, root } = await mount(<CollapsibleHeightExample />)
-  const node = host.querySelector('details')!
-  const input = node.querySelector('input')!
-  await act(async () => {
-    await userEvent.clear(input)
-    await userEvent.type(input, 'Keep this thought')
-  })
-  const buttons = [...host.querySelectorAll('button')]
-  await act(async () => buttons.find(button => button.textContent === 'Replace detail')!.click())
-  expect(node.querySelector('input')!.value).toBe('Keep this thought')
-  await act(async () => buttons.find(button => button.textContent === 'Add detail')!.click())
-  expect(host.querySelector('output')!.textContent).toContain('2 notes')
-  await act(async () =>
-    buttons.find(button => button.textContent === 'Quick close and reopen')!.click()
-  )
-  expect(node.open).toBe(false)
-  await act(async () => root.render(null))
-  await new Promise(resolve => setTimeout(resolve, 120))
-  expect(node.style.getPropertyValue('--_rad-spring-details-height')).toBe('')
-  expect(host.querySelector('details')).toBeNull()
 })

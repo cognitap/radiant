@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   Accordion,
   AccordionContent,
@@ -15,9 +15,7 @@ import {
   Input,
   Link,
   ThemeScope,
-  useAccordion,
-  type Theme,
-  type ThemeMode
+  useAccordion
 } from '../../src/index.js'
 import { radiant } from '../../src/examples/index.js'
 import { MotionProvider, useReducedMotion } from '../../src/motion/react.js'
@@ -27,13 +25,12 @@ const clientSnapshot = () => true
 const serverSnapshot = () => false
 const stack = { display: 'grid', gap: '1rem', minWidth: 0 } as const
 const actions = { display: 'flex', flexWrap: 'wrap', gap: '.5rem' } as const
-type Options = { theme?: Theme; mode?: ThemeMode }
 
-export function AccordionGuideExample({ theme = radiant, mode = 'light' }: Options) {
+export function AccordionGuideExample() {
   return (
     <ThemeScope
-      theme={theme}
-      mode={mode}
+      theme={radiant}
+      mode="light"
       style={{
         maxWidth: '44rem',
         minWidth: 0,
@@ -162,16 +159,11 @@ function GettingStarted() {
   )
 }
 
-export function AccordionSelectionExample({ theme = radiant, mode = 'light' }: Options) {
-  const [off, setOff] = useState(false)
-  const selected = useMemo<Theme>(
-    () => ({ ...theme, motion: { ...theme.motion, mode: off ? 'off' : theme.motion.mode } }),
-    [theme, off]
-  )
+export function AccordionSelectionExample() {
   return (
     <ThemeScope
-      theme={selected}
-      mode={mode}
+      theme={radiant}
+      mode="light"
       style={{
         maxWidth: '44rem',
         minWidth: 0,
@@ -181,22 +173,13 @@ export function AccordionSelectionExample({ theme = radiant, mode = 'light' }: O
       }}
     >
       <MotionProvider>
-        <SelectionLab
-          off={selected.motion.mode === 'off'}
-          onOffChange={setOff}
-        />
+        <SelectionLab />
       </MotionProvider>
     </ThemeScope>
   )
 }
 
-function SelectionLab({
-  off,
-  onOffChange
-}: {
-  off: boolean
-  onOffChange: (value: boolean) => void
-}) {
+function SelectionLab() {
   const ready = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
   const reduced = useReducedMotion()
   const [multiple, setMultiple] = useState(false)
@@ -218,11 +201,6 @@ function SelectionLab({
           onChange={event => setDisabled(event.target.checked)}
         />
         <Checkbox
-          label="Turn off spatial motion"
-          checked={off}
-          onChange={event => onOffChange(event.target.checked)}
-        />
-        <Checkbox
           label="Notes motion off"
           checked={localOff}
           onChange={event => setLocalOff(event.target.checked)}
@@ -238,7 +216,7 @@ function SelectionLab({
         ready={ready}
       />
       <output>
-        {reduced ? 'Reduced by system' : off ? 'Motion off' : 'System motion'} ·{' '}
+        {reduced ? 'Reduced by system' : 'System motion'} ·{' '}
         {localOff ? 'Notes motion off' : 'Notes inherit motion'}
       </output>
     </div>

@@ -10,7 +10,7 @@ import {
 import { isPlainRecord } from '../catalog/coerce.js'
 import { extensionSchema } from './extensionSchema.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
-import { hasText, type A2uiAccessibilityRule } from './accessibilityRules.js'
+import { labelRule } from './accessibilityRules.js'
 import { readList as list, readSeries as series, readText as text } from './adapterValues.js'
 
 const schema = extensionSchema('AnnotatedText')
@@ -71,18 +71,6 @@ const REASONS: Record<string, string> = {
   spans:
     'Spans outside the tokens, ending before they start, unlabelled or outside series 1 to 8 are dropped.',
   arcs: 'Arcs outside the tokens or joining a token to itself are dropped.'
-}
-
-/** Requires an AnnotatedText to have a `label` that names it. */
-const annotatedTextLabelRule: A2uiAccessibilityRule = {
-  id: 'annotated-text-label',
-  check(component) {
-    if (hasText(component.label)) return
-    return {
-      prop: 'label',
-      message: `AnnotatedText "${String(component.id)}" has no label to name its text.`
-    }
-  }
 }
 
 function A2uiAnnotatedText({ props, context }: { props: Props; context: A2uiAdapterContext }) {
@@ -152,7 +140,7 @@ function A2uiAnnotatedText({ props, context }: { props: Props; context: A2uiAdap
 
 const annotatedTextEntry = createA2uiRegistryEntry({
   name: 'AnnotatedText',
-  accessibility: [annotatedTextLabelRule],
+  accessibility: [labelRule('annotated-text-label', 'text')],
   component: [AnnotatedText],
   schema,
   description: schema.description,

@@ -1,7 +1,5 @@
-import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { act, createRef, StrictMode } from 'react'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import {
   Button,
@@ -23,8 +21,7 @@ import {
   type DrawerHandleProps
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
-import '../../.storybook/styles.css'
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+import { mount } from './familyHarness.js'
 const user = {
   click: (...args: Parameters<typeof userEvent.click>) =>
     act(async () => {
@@ -35,30 +32,6 @@ const user = {
       await userEvent.keyboard(...args)
     })
 }
-const mounted: { root: Root; host: HTMLDivElement }[] = []
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root!: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root, host })
-  expect(errors).toEqual([])
-  return { host, render: (next: ReactNode) => act(async () => root.render(next)) }
-}
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await commands.emulatePreferences({ reducedMotion: 'no-preference', forcedColors: 'none' })
-})
 function Fixture({
   content,
   handle,

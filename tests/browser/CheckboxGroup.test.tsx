@@ -321,3 +321,18 @@ test('each option carries the group error before its own ids; the fieldset keeps
   expect(email!.validity.customError).toBe(true)
   expect(email!.required).toBe(false)
 })
+test('long convenience labels wrap inside a narrow host without shrinking the native indicator', async () => {
+  const { host } = await mount(
+    <ThemeScope>
+      <div style={{ width: '180px' }}>
+        <Checkbox label="AnExtremelyLongPermissionNameWithoutSpacesForWorkspaceAdministration" />
+      </div>
+    </ThemeScope>
+  )
+  const container = host.querySelector('label')!.parentElement!
+  const text = host.querySelector<HTMLElement>('[data-slot=checkbox-label]')!
+  expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(
+    container.getBoundingClientRect().right + 1
+  )
+  expect(host.querySelector('input')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(16)
+})

@@ -4,6 +4,7 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "noEmit": false,
+    "allowImportingTsExtensions": false,
     "noEmitOnError": true,
     "rootDir": "./src",
     "outDir": "./dist/library",

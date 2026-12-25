@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { ThemeStyle } from '../../src/themes/defineTheme.js'
 import { expect, test } from 'vitest'
-import { commands, page, userEvent } from 'vitest/browser'
+import { commands, userEvent } from 'vitest/browser'
 import {
   DataTable,
   Matrix,
@@ -11,30 +11,8 @@ import {
   Stepper,
   TableContainer
 } from '../../src/index.js'
+import { capture } from './capture.js'
 import { mount } from './familyHarness.js'
-
-// Blue content scrolls on a white page, so a pixel's ink is how opaque the fade leaves it.
-async function capture(element: HTMLElement) {
-  const shot = (await page.screenshot({ element, base64: true, save: false })) as unknown
-  const base64 = typeof shot === 'string' ? shot : (shot as { base64: string }).base64
-  const image = await createImageBitmap(
-    await (await fetch(`data:image/png;base64,${base64}`)).blob()
-  )
-  const canvas = new OffscreenCanvas(image.width, image.height)
-  const context = canvas.getContext('2d')!
-  context.drawImage(image, 0, 0)
-  const origin = element.getBoundingClientRect()
-  const scale = image.width / origin.width
-  return (x: number, y: number) => {
-    const [r = 0, g = 0, b = 0] = context.getImageData(
-      Math.floor((x - origin.left) * scale),
-      Math.floor((y - origin.top) * scale),
-      1,
-      1
-    ).data
-    return { r, g, b, ink: Math.round((1 - Math.min(r, g, b) / 255) * 20) / 20 }
-  }
-}
 
 function Painted({ children, dir }: { children: ReactNode; dir?: 'ltr' | 'rtl' }) {
   return (
@@ -60,7 +38,8 @@ type End = 'left' | 'right' | 'top' | 'bottom'
 type Fades = Partial<Record<'inline-start' | 'inline-end' | 'block-start' | 'block-end', number>>
 
 // Waits until each named end of the scroller has faded by the given amount, then takes one
-// screenshot and reads the ink at an inset from a physical end of its padding box.
+// screenshot and reads the ink at an inset from a physical end of its padding box. Blue content
+// scrolls on a white page, so a pixel's ink is how opaque the fade leaves it.
 async function settle(scroller: HTMLElement, fades: Fades = {}) {
   const amount = (side: string) =>
     Number(getComputedStyle(scroller).getPropertyValue(`--_rad-scroll-fade-${side}`))
@@ -73,10 +52,11 @@ async function settle(scroller: HTMLElement, fades: Fades = {}) {
   return (end: End, inset: number) => {
     const x = { left: left + inset, right: left + scroller.clientWidth - inset }
     const y = { top: top + inset, bottom: top + scroller.clientHeight - inset }
-    return pixel(
+    const { ink } = pixel(
       end === 'left' || end === 'right' ? x[end] : left + scroller.clientWidth / 2,
       end === 'top' || end === 'bottom' ? y[end] : top + scroller.clientHeight / 2
-    ).ink
+    )
+    return Math.round(ink * 20) / 20
   }
 }
 

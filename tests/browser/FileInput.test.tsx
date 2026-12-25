@@ -1,34 +1,8 @@
-import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { act, createRef, StrictMode } from 'react'
+import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button, Field, FileInput } from '../../src/index.js'
-import '../../.storybook/styles.css'
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: { root: Root; host: HTMLDivElement }[] = []
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  let root!: Root
-  const errors: unknown[] = []
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root, host })
-  expect(errors).toEqual([])
-  return { host, render: (tree: ReactNode) => act(async () => root.render(tree)) }
-}
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-})
+import { mount } from './familyHarness.js'
 const file = (name: string) => new File(['demo'], name, { type: 'text/plain' })
 const upload = (input: HTMLInputElement, files: File[]) =>
   act(async () => {

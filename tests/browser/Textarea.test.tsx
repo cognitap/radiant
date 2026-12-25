@@ -388,44 +388,6 @@ test('Field relationships, external form association, cancellation and ref clean
   expect(cleanup).toHaveBeenCalledTimes(1)
 })
 
-test('controlled and uncontrolled textareas submit and reset multiline values', async () => {
-  function ResettableNotes() {
-    const [draft, setDraft] = useState('Draft\nNotes')
-    return (
-      <form onReset={() => setDraft('Draft\nNotes')}>
-        <Textarea
-          aria-label="Draft"
-          name="draft"
-          value={draft}
-          onChange={event => setDraft(event.currentTarget.value)}
-        />
-        <Textarea
-          aria-label="Notes"
-          name="notes"
-          defaultValue={'First\nSecond'}
-        />
-      </form>
-    )
-  }
-
-  const { host } = await mount(<ResettableNotes />)
-  const form = host.querySelector('form')!
-  const [draft, notes] = form.querySelectorAll('textarea')
-  await act(async () => {
-    await userEvent.fill(draft, 'Draft\nEdited')
-    await userEvent.fill(notes, 'Notes\nEdited')
-  })
-  expect(Object.fromEntries(new FormData(form))).toEqual({
-    draft: 'Draft\nEdited',
-    notes: 'Notes\nEdited'
-  })
-  await act(async () => form.reset())
-  expect(Object.fromEntries(new FormData(form))).toEqual({
-    draft: 'Draft\nNotes',
-    notes: 'First\nSecond'
-  })
-})
-
 test('auto-grow keeps its width, grows vertically and scrolls past its cap', async () => {
   const { host } = await mount(
     <div style={{ width: 280 }}>

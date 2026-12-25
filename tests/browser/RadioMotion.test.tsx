@@ -1,9 +1,8 @@
 import { act, createRef, StrictMode, useState, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import {
   Radio,
   RadioGroup,
@@ -14,11 +13,8 @@ import {
 } from '../../src/index.js'
 import { RadioFeedback, RadioPlanExample } from '../../.storybook/examples/RadioExamples.js'
 import { useReducedMotion } from '../../src/motion/react.js'
-import '../../.storybook/styles.css'
+import { mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 const theme = defineTheme({
   id: 'radio-motion',
   name: 'Radio motion',
@@ -26,22 +22,6 @@ const theme = defineTheme({
 })
 function Preference() {
   return <span data-reduced={String(useReducedMotion())} />
-}
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root: root!, host })
-  expect(errors).toEqual([])
-  return { root: root!, host }
 }
 const progress = (node: HTMLElement) =>
   Number(node.style.getPropertyValue('--example-radio-feedback'))
@@ -51,13 +31,6 @@ async function preference(reducedMotion: 'reduce' | 'no-preference') {
     await frame()
   })
 }
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await preference('no-preference')
-})
 
 for (const mode of ['light', 'dark'] as const) {
   test(`${mode}: native arrows skip disabled options while immediate selection and payloads drive the dot`, async () => {
@@ -167,41 +140,37 @@ test('Field disable, live off/reduced motion, custom indicator ownership and cle
       </ThemeScope>
     </StrictMode>
   )
-  const { root, host } = await mount(tree(false))
+  const { render, host } = await mount(tree(false))
   const wrapper = host.querySelector<HTMLElement>('[data-radio-feedback]')!
   const input = host.querySelector('input')!
-  await act(async () => root.render(tree(true)))
+  await render(tree(true))
   await until(() => progress(wrapper) > 0.2)
-  await act(async () => root.render(tree(true, true)))
+  await render(tree(true, true))
   expect(input.matches(':disabled')).toBe(true)
   expect(progress(wrapper)).toBe(1)
-  await act(async () => root.render(tree(true)))
+  await render(tree(true))
   expect(progress(wrapper)).toBe(1)
-  await act(async () => root.render(tree(false)))
+  await render(tree(false))
   await until(() => progress(wrapper) < 0.9)
   await preference('reduce')
   await until(() => host.querySelector('[data-reduced]')?.getAttribute('data-reduced') === 'true')
   expect(progress(wrapper)).toBe(0)
-  await act(async () => root.render(tree(true)))
+  await render(tree(true))
   expect(progress(wrapper)).toBe(1)
   await preference('no-preference')
   await until(() => host.querySelector('[data-reduced]')?.getAttribute('data-reduced') === 'false')
-  await act(async () => root.render(tree(false, false, true)))
+  await render(tree(false, false, true))
   expect(progress(wrapper)).toBe(0)
-  await act(async () =>
-    root.render(tree(true, false, false, { indicator: { style: { scale: '.8', opacity: 0.6 } } }))
-  )
+  await render(tree(true, false, false, { indicator: { style: { scale: '.8', opacity: 0.6 } } }))
   expect(wrapper.style.getPropertyValue('--example-radio-feedback')).toBe('')
   const dot = input.nextElementSibling as HTMLElement
   expect(dot.style.scale).toBe('0.8')
   expect(dot.style.opacity).toBe('0.6')
-  await act(async () =>
-    root.render(tree(false, false, false, { indicator: { className: 'scale-75' } }))
-  )
+  await render(tree(false, false, false, { indicator: { className: 'scale-75' } }))
   expect(dot.classList.contains('scale-75')).toBe(true)
   expect(dot.style.scale).toBe('')
   const cleaned = cleanup.mock.calls.length
-  await act(async () => root.render(null))
+  await render(null)
   expect(cleanup).toHaveBeenCalledTimes(cleaned + 1)
   expect(wrapper.style.getPropertyValue('--example-radio-feedback')).toBe('')
 })
@@ -225,12 +194,12 @@ test('controlled refusal and native cancellation leave the selection dot with it
       />
     </RadioGroup>
   )
-  const { host, root } = await mount(tree(false))
+  const { host, render } = await mount(tree(false))
   const input = host.querySelector('input')!
   await act(async () => input.click())
   expect(requests).toHaveBeenCalledExactlyOnceWith('pro')
   expect(input.checked).toBe(false)
-  await act(async () => root.render(tree(true)))
+  await render(tree(true))
   await act(async () => input.click())
   // React's native change observation is not a cancellable state request.
   expect(requests).toHaveBeenLastCalledWith('pro')
@@ -261,7 +230,7 @@ test('plan picker hydrates with distinct names, required metadata and both reset
   expect(monthly.checked).toBe(true)
   expect(yearly.checked).toBe(false)
   await act(async () => team.click())
-  const lock = host.querySelectorAll('input')[1]
+  const lock = host.querySelectorAll('input')[0]
   await act(async () => lock.click())
   expect(team.matches(':disabled')).toBe(true)
   expect(new FormData(form).has(personal.name)).toBe(false)

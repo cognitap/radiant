@@ -1,8 +1,7 @@
-import { act, createRef, StrictMode } from 'react'
+import { act, createRef, StrictMode, useState } from 'react'
 import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { Checkbox, Field, Switch, ThemeScope, defineTheme } from '../../src/index.js'
-import { SwitchSettingsExample } from '../../.storybook/examples/SwitchExamples.js'
 import { mount } from './familyHarness.js'
 
 const input = (host: HTMLElement) => host.querySelector<HTMLInputElement>('[data-slot~=switch]')!
@@ -399,24 +398,27 @@ test('type, role, checked semantics and identity cannot be spoofed by native pro
   expect(control.checked).toBe(true)
 })
 
-test('workspace preferences apply state immediately, submit only on settings and reset both owners', async () => {
-  const { host } = await mount(<SwitchSettingsExample />)
-  const [quiet, desktop] = host.querySelectorAll<HTMLInputElement>('[data-slot=switch]'),
-    [save, reset] = host.querySelectorAll('button')
+test('a controlled owner that clears its state in onReset keeps the switch off', async () => {
+  function Owner() {
+    const [quiet, setQuiet] = useState(false)
+    return (
+      <form onReset={() => setQuiet(false)}>
+        <Switch
+          label="Do not disturb"
+          checked={quiet}
+          onChange={event => setQuiet(event.target.checked)}
+        />
+      </form>
+    )
+  }
+  const { host } = await mount(<Owner />)
+  const control = input(host)
   await act(async () => {
-    await userEvent.click(quiet)
+    await userEvent.click(control)
   })
-  expect(quiet.checked).toBe(true)
-  expect(host.textContent).toContain('Your workspace is quiet.')
+  expect(control.checked).toBe(true)
   await act(async () => {
-    await userEvent.click(desktop)
-    await userEvent.click(save)
+    host.querySelector('form')!.reset()
   })
-  expect(host.textContent).toContain('Saved locally: do not disturb on; desktop notifications off.')
-  await act(async () => {
-    await userEvent.click(reset)
-  })
-  expect(quiet.checked).toBe(false)
-  expect(desktop.checked).toBe(true)
-  expect(host.textContent).toContain('Preferences reset')
+  expect(control.checked).toBe(false)
 })

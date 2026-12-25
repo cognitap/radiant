@@ -1,6 +1,9 @@
 import { act } from 'react'
 import { expect, onTestFinished, vi } from 'vitest'
 
+/** The next animation frame, outside act so that running springs can be sampled. */
+export const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+
 export async function until(check: () => boolean) {
   await expect.poll(check, { timeout: 4_000 }).toBe(true)
 }

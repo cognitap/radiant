@@ -1056,38 +1056,25 @@ test('composed native refs stay attached through ordinary renders and clean up o
 
 test('open-state hooks ignore a no-op and use the current callback', async () => {
   const changes: unknown[] = []
-  function DialogActions() {
-    const state = useDialog()!
-    return (
-      <>
-        <button onClick={() => state.setOpen(state.open)}>Keep</button>
-        <button
-          onClick={() => {
-            state.setOpen(!state.open)
-            state.setOpen(!state.open)
-          }}
-        >
-          Toggle
-        </button>
-      </>
-    )
-  }
-  function CollapsibleActions() {
-    const state = useCollapsible()!
-    return (
-      <>
-        <button onClick={() => state.setOpen(state.open)}>Keep</button>
-        <button
-          onClick={() => {
-            state.setOpen(!state.open)
-            state.setOpen(!state.open)
-          }}
-        >
-          Toggle
-        </button>
-      </>
-    )
-  }
+  const actions = (useOpenState: typeof useDialog | typeof useCollapsible) =>
+    function Actions() {
+      const state = useOpenState()!
+      return (
+        <>
+          <button onClick={() => state.setOpen(state.open)}>Keep</button>
+          <button
+            onClick={() => {
+              state.setOpen(!state.open)
+              state.setOpen(!state.open)
+            }}
+          >
+            Toggle
+          </button>
+        </>
+      )
+    }
+  const DialogActions = actions(useDialog)
+  const CollapsibleActions = actions(useCollapsible)
   const dialog = (callback: (open: boolean) => void) => (
     <Dialog
       defaultOpen={false}

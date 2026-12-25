@@ -10,9 +10,7 @@ import {
   RegionStageViewport,
   type RegionStageProps
 } from '../../src/index.js'
-import { key, mount, shown } from './familyHarness.js'
-
-const click = (node: Element) => act(async () => userEvent.click(node))
+import { click, key, mount, shown } from './familyHarness.js'
 
 const frames = (count = 3) =>
   act(

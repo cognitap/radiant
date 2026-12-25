@@ -1,24 +1,11 @@
-import {
-  act,
-  createRef,
-  StrictMode,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode
-} from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { act, createRef, StrictMode, useLayoutEffect, useRef, useState } from 'react'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import { Field, Input, ThemeScope, defineTheme, type InputProps } from '../../src/index.js'
 import { useSpringLayout, useSpringStyle } from '../../src/motion/react.js'
-import '../../.storybook/styles.css'
+import { mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 const theme = defineTheme({
   id: 'input-motion',
   name: 'Input motion',
@@ -93,35 +80,12 @@ function Editing({ error, inputProps }: { error?: string; inputProps: EditingInp
     </>
   )
 }
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ host, root: root! })
-  expect(errors).toEqual([])
-  return { host, root: root! }
-}
 async function preference(reducedMotion: 'reduce' | 'no-preference') {
   await act(async () => {
     await commands.emulatePreferences({ reducedMotion })
     await frame()
   })
 }
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await preference('no-preference')
-})
 
 for (const mode of ['light', 'dark'] as const) {
   test(`${mode}: native selection/editing and caller styles survive focus and validation springs`, async () => {
@@ -157,7 +121,7 @@ for (const mode of ['light', 'dark'] as const) {
         </ThemeScope>
       </StrictMode>
     )
-    const { root, host } = await mount(tree())
+    const { render, host } = await mount(tree())
     const input = host.querySelector('input')!
     const styles = input.style.cssText
     const height = input.getBoundingClientRect().height
@@ -168,7 +132,7 @@ for (const mode of ['light', 'dark'] as const) {
     expect(input.selectionStart).toBe(7)
     expect(change).toHaveBeenCalledOnce()
     expect(focus).toHaveBeenCalledOnce()
-    await act(async () => root.render(tree('Immediate error')))
+    await render(tree('Immediate error'))
     expect(host.querySelector('[role=alert]')?.textContent).toBe('Immediate error')
     expect(input.getAttribute('aria-invalid')).toBe('true')
     expect(layout.isAnimating()).toBe(true)
@@ -188,7 +152,7 @@ for (const mode of ['light', 'dark'] as const) {
     }
     expect(composition).toHaveBeenCalledTimes(2)
     expect(input.value).toBe('alpha B')
-    await act(async () => root.render(tree(undefined, true)))
+    await render(tree(undefined, true))
     expect(layout.isAnimating()).toBe(false)
     expect(input.selectionStart).toBe(7)
     await act(async () => input.blur())

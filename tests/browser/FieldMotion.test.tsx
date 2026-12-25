@@ -1,9 +1,7 @@
 import { act, createRef, StrictMode, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 import { commands } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import {
   Checkbox,
   Field,
@@ -16,11 +14,8 @@ import {
   type FieldState
 } from '../../src/index.js'
 import { useSpringLayout } from '../../src/motion/react.js'
-import '../../.storybook/styles.css'
+import { mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 let layout: ReturnType<typeof useSpringLayout>
 function Layout({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -41,32 +36,6 @@ const theme = defineTheme({
   id: 'field-motion',
   name: 'Field motion',
   motion: { spring: { stiffness: 180, damping: 18 } }
-})
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  let root: Root
-  const errors: unknown[] = []
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root: root!, host })
-  expect(errors).toEqual([])
-  return { root: root!, host }
-}
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await act(async () => {
-    await commands.emulatePreferences({ reducedMotion: 'no-preference' })
-    await frame()
-  })
 })
 
 for (const mode of ['light', 'dark'] as const) {
@@ -119,7 +88,7 @@ for (const mode of ['light', 'dark'] as const) {
         </ThemeScope>
       </StrictMode>
     )
-    const { root, host } = await mount(tree())
+    const { render, host } = await mount(tree())
     const input = host.querySelector('input')!
     const field = host.querySelector<HTMLElement>('[data-slot~=field]')!
     const part = field.parentElement!
@@ -133,7 +102,7 @@ for (const mode of ['light', 'dark'] as const) {
     expect(input.id).toBe('project-input')
     expect(field.id).toBe('field-wrapper')
     expect(input.required).toBe(true)
-    await act(async () => root.render(tree('Enter a longer project name.')))
+    await render(tree('Enter a longer project name.'))
     expect(input.getAttribute('aria-invalid')).toBe('true')
     const error = host.querySelector<HTMLElement>('[role=alert]')!
     expect(error.textContent).toBe('Enter a longer project name.')
@@ -151,20 +120,19 @@ for (const mode of ['light', 'dark'] as const) {
     await until(() => !layout.isAnimating() && part.style.height === '')
     expect(part.style.height).toBe('')
     expect(slot.style.position).toBe('')
-    await act(async () => root.render(tree(undefined, false)))
+    await render(tree(undefined, false))
     expect(input.getAttribute('aria-invalid')).toBe('false')
     expect(input.getAttribute('aria-describedby')).toBe('extra-help')
     expect(host.querySelector('[role=alert]')).toBe(null)
     expect(document.activeElement).toBe(input)
     expect(layout.isAnimating()).toBe(true)
-    await act(async () => root.render(tree(undefined, false, true)))
+    await render(tree(undefined, false, true))
     expect(layout.isAnimating()).toBe(false)
     expect(part.style.cssText).toBe('')
-    await act(async () => root.render(tree('Off mode error', true, true)))
+    await render(tree('Off mode error', true, true))
     expect(layout.isAnimating()).toBe(false)
     expect(input.getAttribute('aria-invalid')).toBe('true')
-    await act(async () => root.unmount())
-    mounted.pop()
+    await render(null)
     expect(inputRef.current).toBe(null)
     expect(fieldRef.current).toBe(null)
     expect(slot.style.position).toBe('')
@@ -192,8 +160,8 @@ test('live reduced motion settles an in-flight Field layout and never delays err
       </Layout>
     </ThemeScope>
   )
-  const { root, host } = await mount(tree())
-  await act(async () => root.render(tree('Immediate error')))
+  const { render, host } = await mount(tree())
+  await render(tree('Immediate error'))
   expect(layout.isAnimating()).toBe(true)
   await act(async () => {
     await commands.emulatePreferences({ reducedMotion: 'reduce' })
@@ -202,7 +170,7 @@ test('live reduced motion settles an in-flight Field layout and never delays err
   await until(() => !layout.isAnimating())
   expect(layout.isAnimating()).toBe(false)
   expect(host.querySelector('input')!.getAttribute('aria-invalid')).toBe('true')
-  await act(async () => root.render(tree()))
+  await render(tree())
   expect(layout.isAnimating()).toBe(false)
   expect(host.querySelector('[role=alert]')).toBe(null)
   await act(async () => commands.emulatePreferences({ reducedMotion: 'no-preference' }))
@@ -211,7 +179,7 @@ test('live reduced motion settles an in-flight Field layout and never delays err
     await frame()
   })
   expect(layout.isAnimating()).toBe(false)
-  await act(async () => root.render(tree('Another error')))
+  await render(tree('Another error'))
   expect(layout.isAnimating()).toBe(true)
 })
 
@@ -271,7 +239,7 @@ test('Field adapters hydrate with stable IDs; a mixed group keeps its error and 
       </ThemeScope>
     </StrictMode>
   )
-  const { root, host } = await mount(tree(), true)
+  const { render, host } = await mount(tree(), true)
   const ids = [...host.querySelectorAll('[id]')].map(node => node.id)
   expect(new Set(ids).size).toBe(ids.length)
   expect(states.get('outside')).toBe(null)
@@ -289,7 +257,7 @@ test('Field adapters hydrate with stable IDs; a mixed group keeps its error and 
   expect(address.hasAttribute('aria-invalid')).toBe(false)
   expect(address).toHaveAccessibleDescription('Native adapter help')
   expect(new FormData(host.querySelector('form')!).getAll('channel')).toEqual(['email'])
-  await act(async () => root.render(tree(true)))
+  await render(tree(true))
   for (const input of host.querySelectorAll('input')) expect(input.matches(':disabled')).toBe(true)
   expect(new FormData(host.querySelector('form')!).get('channel')).toBe(null)
   expect(states.get('control')?.disabled).toBe(true)

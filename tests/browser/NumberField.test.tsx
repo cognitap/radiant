@@ -9,8 +9,7 @@ import {
   defineTheme,
   type NumberFieldProps
 } from '../../src/index.js'
-import { mount, click, key, pause } from './familyHarness.js'
-const fill = (node: HTMLInputElement, text: string) => act(async () => userEvent.fill(node, text))
+import { mount, click, fill, key, pause } from './familyHarness.js'
 function editor(host: ParentNode) {
   return host.querySelector<HTMLInputElement>('[data-slot~="number-field"]')!
 }

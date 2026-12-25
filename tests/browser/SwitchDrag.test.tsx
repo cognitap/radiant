@@ -1,26 +1,11 @@
-import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { act, createRef, StrictMode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { Field, Switch } from '../../src/index.js'
-import '../../.storybook/styles.css'
+import { mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: { host: HTMLDivElement; root: Root }[] = []
-async function mount(tree: ReactNode) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  const root = createRoot(host)
-  await act(async () => root.render(tree))
-  mounted.push({ host, root })
-  return { host, render: (tree: ReactNode) => act(async () => root.render(tree)) }
-}
 afterEach(async () => {
   await commands.dragSwitch('', 0, 'finish')
-  for (const { host, root } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
 })
 
 for (const direction of ['ltr', 'rtl'] as const) {

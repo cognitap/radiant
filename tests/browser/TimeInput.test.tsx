@@ -1,13 +1,11 @@
 import { act, createRef } from 'react'
 import { expect, test, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
 import { DatePicker, Field, IconProvider, LocaleProvider, TimeInput } from '../../src/index.js'
-import { click, key, mount, pause } from './familyHarness.js'
+import { click, fill, key, mount, pause } from './familyHarness.js'
 
 const segment = (host: ParentNode, part: string) =>
   host.querySelector<HTMLInputElement>('[data-slot~="time-input"] [data-segment="' + part + '"]')!
 const data = (host: ParentNode) => new FormData(host.querySelector('form')!).get('time')
-const fill = (input: HTMLInputElement, text: string) => act(async () => userEvent.fill(input, text))
 
 test('localized digits and AM/PM submit an ISO wall-clock time alongside an independent DatePicker', async () => {
   const input = createRef<HTMLInputElement>()

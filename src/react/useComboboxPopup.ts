@@ -1,8 +1,8 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { positionSelect } from '../internal/select.js'
-import { observeAnchorLocale, syncPopupLocale } from '../internal/popupLocale.js'
+import { positionSelect, writePlacement } from '../internal/select.js'
+import { syncPopupLocale, watchPlacement, watchPopupAncestors } from '../internal/popupLocale.js'
 
 /** Local top-layer popup: preserve theme/modal ancestry and place before its first paint. */
 export function useComboboxPopup(
@@ -24,10 +24,6 @@ export function useComboboxPopup(
   useLayoutEffect(() => {
     const node = nodeRef.current
     if (!node || !input) return
-    const ancestors: HTMLElement[] = []
-    for (let parent = input.parentElement; parent; parent = parent.parentElement) {
-      if (parent.matches('dialog, [popover]')) ancestors.push(parent)
-    }
     const reconcile = () => {
       if (!latest.current.open) return
       const visible = input.checkVisibility()
@@ -37,19 +33,7 @@ export function useComboboxPopup(
         setGeneration(value => value + 1)
       } else if (visible && !node.matches(':popover-open')) setGeneration(value => value + 1)
     }
-    const toggle = (event: Event) => {
-      if (event.target === event.currentTarget) reconcile()
-    }
-    const view = input.ownerDocument.defaultView!
-    const observer = new view.MutationObserver(reconcile)
-    for (const ancestor of ancestors) {
-      observer.observe(ancestor, { attributes: true, attributeFilter: ['open', 'data-state'] })
-      ancestor.addEventListener('toggle', toggle)
-    }
-    return () => {
-      observer.disconnect()
-      for (const ancestor of ancestors) ancestor.removeEventListener('toggle', toggle)
-    }
+    return watchPopupAncestors(input, reconcile)
   }, [nodeRef, input])
   useLayoutEffect(() => {
     const node = nodeRef.current
@@ -113,27 +97,10 @@ export function useComboboxPopup(
         aligned: false,
         rtl
       })
-      for (const [key, value] of Object.entries({
-        top: next.top,
-        left: next.left,
-        width: next.width,
-        'max-height': next.maxHeight
-      })) {
-        const property = `--_rad-combobox-${key}`
-        if (node.style.getPropertyValue(property) !== `${value}px`)
-          node.style.setProperty(property, `${value}px`)
-      }
+      writePlacement(node, '--_rad-combobox', next)
     }
     reposition.current = place
     place()
-    let frame = 0
-    const schedule = () => {
-      if (!frame)
-        frame = win.requestAnimationFrame(() => {
-          frame = 0
-          place()
-        })
-    }
     const outside = (event: PointerEvent | FocusEvent) => {
       const target = event.target
       if (
@@ -143,29 +110,14 @@ export function useComboboxPopup(
       )
         latest.current.dismiss()
     }
-    const observer = new win.ResizeObserver(schedule)
-    const mutations = new win.MutationObserver(schedule)
-    observer.observe(anchorNode)
-    observer.observe(node)
-    mutations.observe(node, { childList: true, subtree: true, characterData: true })
-    observeAnchorLocale(mutations, input)
+    const unwatch = watchPlacement(node, anchorNode, input, place)
     doc.addEventListener('pointerdown', outside, true)
     doc.addEventListener('focusin', outside)
-    doc.addEventListener('scroll', schedule, true)
-    win.addEventListener('resize', schedule)
-    win.visualViewport?.addEventListener('resize', schedule)
-    win.visualViewport?.addEventListener('scroll', schedule)
     return () => {
       reposition.current = () => {}
-      observer.disconnect()
-      mutations.disconnect()
-      win.cancelAnimationFrame(frame)
+      unwatch()
       doc.removeEventListener('pointerdown', outside, true)
       doc.removeEventListener('focusin', outside)
-      doc.removeEventListener('scroll', schedule, true)
-      win.removeEventListener('resize', schedule)
-      win.visualViewport?.removeEventListener('resize', schedule)
-      win.visualViewport?.removeEventListener('scroll', schedule)
       if (node.matches(':popover-open')) node.hidePopover()
     }
   }, [nodeRef, input, open, sideOffset, collisionPadding, generation])

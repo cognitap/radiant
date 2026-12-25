@@ -13,7 +13,7 @@ import { isSeriesNumber, type SeriesNumber } from '../internal/series.js'
 import { isPlainRecord } from '../catalog/coerce.js'
 import { extensionSchema } from './extensionSchema.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
-import { hasText, type A2uiAccessibilityRule } from './accessibilityRules.js'
+import { labelRule } from './accessibilityRules.js'
 import {
   readA2uiValue,
   readList as list,
@@ -74,18 +74,6 @@ export function readRegionStage(props: Props) {
 const REASONS: Record<string, string> = {
   regions: 'Regions without a value, label or path, or repeating a value, are dropped.',
   pins: 'Pins without a label or a finite x and y are dropped.'
-}
-
-/** Requires a RegionStage to have a `label` that names the drawing. */
-const regionStageLabelRule: A2uiAccessibilityRule = {
-  id: 'region-stage-label',
-  check(component) {
-    if (hasText(component.label)) return
-    return {
-      prop: 'label',
-      message: `RegionStage "${String(component.id)}" has no label to name its drawing.`
-    }
-  }
 }
 
 function A2uiRegionStage({ props, context }: { props: Props; context: A2uiAdapterContext }) {
@@ -235,7 +223,7 @@ function A2uiRegionStage({ props, context }: { props: Props; context: A2uiAdapte
 
 const regionStageEntry = createA2uiRegistryEntry({
   name: 'RegionStage',
-  accessibility: [regionStageLabelRule],
+  accessibility: [labelRule('region-stage-label', 'drawing')],
   component: [
     RegionStage,
     RegionStageControls,

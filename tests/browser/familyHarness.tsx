@@ -42,6 +42,7 @@ afterEach(async () => {
   await commands.emulatePreferences({ reducedMotion: 'no-preference', forcedColors: 'none' })
 })
 export const click = (node: Element) => act(async () => userEvent.click(node))
+export const fill = (node: Element, text: string) => act(async () => userEvent.fill(node, text))
 export const key = (keys: string) => act(async () => userEvent.keyboard(keys))
 export const shown = (node: HTMLElement) => node.matches(':popover-open')
 export const pause = (ms: number) =>

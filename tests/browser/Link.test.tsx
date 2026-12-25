@@ -7,7 +7,6 @@ import {
   type ReactNode,
   type Ref
 } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
@@ -15,26 +14,13 @@ import { Link, ThemeScope, type LinkRenderProps } from '../../src/index.js'
 import { glass } from '../../src/examples/index.js'
 import { MotionProvider, MotionLink } from '../../src/motion/react.js'
 import { RouterAnchor } from './fixtures/RouterAnchor.js'
-import '../../.storybook/styles.css'
+import { mount as mountTree } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
 const originalURL = location.href
 
-async function mount(children: ReactNode) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  const root = createRoot(host)
-  mounted.push({ root, host })
-  await act(async () => root.render(<MotionProvider>{children}</MotionProvider>))
-  return { root, host }
-}
+const mount = (children: ReactNode) => mountTree(<MotionProvider>{children}</MotionProvider>)
 
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
+afterEach(() => {
   history.replaceState(history.state, '', originalURL)
 })
 
@@ -52,7 +38,7 @@ for (const { Anchor, family, mode } of cases) {
         (props: LinkRenderProps) => <a {...props}>{props.children}</a>
       ]) {
         const clicked = vi.fn()
-        const { host, root } = await mount(
+        const { host, render: rerender } = await mount(
           <ThemeScope
             theme={glass}
             mode={mode}
@@ -96,7 +82,7 @@ for (const { Anchor, family, mode } of cases) {
         expect(document.activeElement).toBe(host.querySelector('section'))
         history.replaceState(history.state, '', originalURL)
         // Avoid duplicate destination IDs while retaining normal cleanup.
-        await act(async () => root.render(null))
+        await rerender(null)
       }
     }
     expect(submitted).not.toHaveBeenCalled()
@@ -123,13 +109,13 @@ for (const { Anchor, family, mode } of cases) {
         </Anchor>
       </ThemeScope>
     )
-    const { host, root } = await mount(tree(cancelled))
+    const { host, render: rerender } = await mount(tree(cancelled))
     const anchor = host.querySelector('a')!
     await act(async () => userEvent.click(anchor))
     expect(cancelled).toHaveBeenCalledTimes(1)
     expect(navigate).not.toHaveBeenCalled()
     expect(location.hash).toBe(new URL(originalURL).hash)
-    await act(async () => root.render(<MotionProvider>{tree(accepted)}</MotionProvider>))
+    await rerender(<MotionProvider>{tree(accepted)}</MotionProvider>)
     await act(async () => userEvent.keyboard('{Enter}'))
     expect(accepted).toHaveBeenCalledTimes(1)
     expect(cancelled).toHaveBeenCalledTimes(1)
@@ -292,7 +278,7 @@ test('default and router link refs stay on one anchor until replacement', async 
         if (anchor) cleaned.push(anchor)
       }
     }
-    const { host, root } = await mount(
+    const { host, render: rerender } = await mount(
       <Link
         href="#guide"
         render={render}
@@ -305,39 +291,35 @@ test('default and router link refs stay on one anchor until replacement', async 
     const anchor = host.querySelector('a')!
     expect(attached).toEqual([anchor])
     expect(host.querySelectorAll('a')).toHaveLength(1)
-    await act(async () =>
-      root.render(
-        <MotionProvider>
-          <Link
-            href="#guide"
-            render={render}
-            ref={ref}
-            title="Updated"
-          >
-            Guide
-          </Link>
-        </MotionProvider>
-      )
+    await rerender(
+      <MotionProvider>
+        <Link
+          href="#guide"
+          render={render}
+          ref={ref}
+          title="Updated"
+        >
+          Guide
+        </Link>
+      </MotionProvider>
     )
     expect(attached).toEqual([anchor])
     expect(cleaned).toEqual([])
     const nextRef = createRef<HTMLAnchorElement>()
-    await act(async () =>
-      root.render(
-        <MotionProvider>
-          <Link
-            href="#guide"
-            render={render}
-            ref={nextRef}
-          >
-            Guide
-          </Link>
-        </MotionProvider>
-      )
+    await rerender(
+      <MotionProvider>
+        <Link
+          href="#guide"
+          render={render}
+          ref={nextRef}
+        >
+          Guide
+        </Link>
+      </MotionProvider>
     )
     expect(cleaned).toEqual([anchor])
     expect(nextRef.current).toBe(anchor)
-    await act(async () => root.render(null))
+    await rerender(null)
     expect(nextRef.current).toBeNull()
   }
 })

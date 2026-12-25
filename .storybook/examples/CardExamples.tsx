@@ -12,8 +12,7 @@ import {
   Input,
   Link,
   ThemeScope,
-  type Theme,
-  type ThemeMode
+  type Theme
 } from '../../src/index.js'
 import { radiant } from '../../src/examples/index.js'
 import { MotionProvider, useReducedMotion, useSpringLayout } from '../../src/motion/react.js'
@@ -50,27 +49,15 @@ const projects = [
 type Project = (typeof projects)[number]
 const stack = { display: 'grid', gap: '1rem', minWidth: 0 } as const
 
-export function CardDashboardExample({
-  theme = radiant,
-  mode = 'light',
-  staticMotion = false
-}: {
-  theme?: Theme
-  mode?: ThemeMode
-  staticMotion?: boolean
-}) {
-  const [off, setOff] = useState(false)
-  const selected = useMemo<Theme>(
-    () => ({
-      ...theme,
-      motion: { ...theme.motion, mode: off || staticMotion ? 'off' : theme.motion.mode }
-    }),
-    [theme, off, staticMotion]
+export function CardDashboardExample({ staticMotion = false }: { staticMotion?: boolean }) {
+  const theme = useMemo<Theme>(
+    () => (staticMotion ? { ...radiant, motion: { ...radiant.motion, mode: 'off' } } : radiant),
+    [staticMotion]
   )
   return (
     <ThemeScope
-      theme={selected}
-      mode={mode}
+      theme={theme}
+      mode="light"
       style={{
         maxWidth: '68rem',
         minWidth: 0,
@@ -81,25 +68,13 @@ export function CardDashboardExample({
       }}
     >
       <MotionProvider>
-        <ProjectBoard
-          off={selected.motion.mode === 'off'}
-          staticMotion={staticMotion}
-          onOffChange={setOff}
-        />
+        <ProjectBoard off={staticMotion} />
       </MotionProvider>
     </ThemeScope>
   )
 }
 
-function ProjectBoard({
-  off,
-  staticMotion,
-  onOffChange
-}: {
-  off: boolean
-  staticMotion: boolean
-  onOffChange: (value: boolean) => void
-}) {
+function ProjectBoard({ off }: { off: boolean }) {
   const root = useRef<HTMLOListElement>(null)
   useSpringLayout(root)
   const reduced = useReducedMotion()
@@ -122,12 +97,6 @@ function ProjectBoard({
           label="Stack cards"
           checked={stacked}
           onChange={event => setStacked(event.target.checked)}
-        />
-        <Checkbox
-          label="Turn off spatial motion"
-          checked={off}
-          disabled={staticMotion}
-          onChange={event => onOffChange(event.target.checked)}
         />
         <Button
           variant="ghost"

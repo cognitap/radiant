@@ -15,13 +15,7 @@ type Row = {
 
 function readPaint(select: HTMLSelectElement) {
   const view = select.ownerDocument.defaultView!
-  if (
-    !view.ResizeObserver ||
-    !view.MutationObserver ||
-    !view.CSS?.escape ||
-    !view.CSS.supports('selector(:has(> select))')
-  )
-    return
+  if (!view.CSS?.escape) return
   const id = select.parentElement?.dataset.nativeSelectListbox
   if (!id) return
   const scope = `[data-native-select-listbox=${view.CSS.escape(id)}]`

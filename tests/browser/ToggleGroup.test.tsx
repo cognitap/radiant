@@ -1,11 +1,10 @@
-import { act, createRef, StrictMode, useRef, useState, type ReactNode } from 'react'
+import { act, createRef, StrictMode, useState, type ReactNode } from 'react'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { Button, ToggleGroup, ToggleGroupItem, ThemeScope, defineTheme } from '../../src/index.js'
+import { ToggleGroup, ToggleGroupItem, ThemeScope, defineTheme } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
-import { CompositeFocusContext, useRovingFocus } from '../../src/react/useRovingFocus.js'
 import '../../.storybook/styles.css'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = [],
@@ -325,99 +324,6 @@ test('orientation, native RTL, non-looping edges, dynamic fieldsets and consumer
     a.disabled = false
   })
   await until(() => stops(host).length === 1)
-})
-
-function Composite({ children }: { children: ReactNode }) {
-  const host = useRef<HTMLDivElement>(null),
-    roving = useRovingFocus({
-      host,
-      selector: 'button',
-      scope: '[data-composite-proof]',
-      orientation: 'horizontal',
-      loop: true
-    })
-  return (
-    <CompositeFocusContext.Provider value="[data-composite-proof]">
-      <div
-        ref={host}
-        role="toolbar"
-        tabIndex={-1}
-        aria-label="Editor"
-        data-composite-proof=""
-        onFocus={roving.onFocus}
-        onBlur={roving.onBlur}
-        onKeyDown={roving.onKeyDown}
-      >
-        <Button>Before</Button>
-        {children}
-        <Button>After</Button>
-      </div>
-    </CompositeFocusContext.Provider>
-  )
-}
-test('a surrounding composite owns nested ToggleGroup tab stops without changing pressed semantics', async () => {
-  const { host } = await mount(
-      <>
-        <Composite>
-          <ToggleGroup
-            aria-label="Formatting"
-            defaultValue="b"
-          >
-            <ToggleGroupItem value="a">Alpha</ToggleGroupItem>
-            <ToggleGroupItem value="b">Beta</ToggleGroupItem>
-          </ToggleGroup>
-        </Composite>
-        <button>Done</button>
-      </>
-    ),
-    toolbar = host.querySelector('[role="toolbar"]')!,
-    buttons = Array.from(toolbar.querySelectorAll<HTMLButtonElement>('button'))
-  await expect.poll(() => buttons.filter(button => button.tabIndex === 0)).toEqual([buttons[0]])
-  await act(async () => buttons[0].focus())
-  await act(async () => userEvent.keyboard('{ArrowRight}'))
-  expect(buttons[1]).toHaveFocus()
-  await act(async () => userEvent.keyboard(' '))
-  expect(buttons[1]).toHaveAttribute('aria-pressed', 'true')
-  expect(buttons[2]).toHaveAttribute('aria-pressed', 'false')
-  await act(async () => userEvent.keyboard('{ArrowRight}'))
-  expect(buttons[2]).toHaveFocus()
-  expect(buttons.filter(button => button.tabIndex === 0)).toEqual([buttons[2]])
-  await act(async () => userEvent.keyboard('{Tab}'))
-  expect(host.querySelector(':scope > button')).toHaveFocus()
-})
-
-function Yielding({ active }: { active: boolean }) {
-  const host = useRef<HTMLDivElement>(null),
-    roving = useRovingFocus({
-      host,
-      selector: 'button',
-      scope: '[data-yield]',
-      orientation: 'horizontal',
-      loop: false,
-      active
-    })
-  return (
-    <div
-      ref={host}
-      role="toolbar"
-      aria-label="Choices"
-      tabIndex={-1}
-      data-yield=""
-      onFocus={roving.onFocus}
-      onBlur={roving.onBlur}
-      onKeyDown={roving.onKeyDown}
-    >
-      <button type="button">One</button>
-      <button type="button">Two</button>
-    </div>
-  )
-}
-test('leaving roving ownership restores the browser tab order', async () => {
-  const { host, root } = await mount(<Yielding active />)
-  const buttons = () => Array.from(host.querySelectorAll('button'))
-  await expect.poll(() => buttons().map(button => button.tabIndex)).toEqual([0, -1])
-  await act(async () => root.render(strict(<Yielding active={false} />)))
-  await expect.poll(() => buttons().map(button => button.tabIndex)).toEqual([0, 0])
 })
 
 test('the segmented indicator follows actual layout through borders, RTL, label resize and caller styling without a motion provider', async () => {

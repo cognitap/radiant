@@ -3,7 +3,7 @@ import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import { ThemeScope, defineTheme } from '../../src/index.js'
 import {
   createSpring,
@@ -16,7 +16,6 @@ import { useSpringFollow, useReducedMotion } from '../../src/motion/react.js'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 let reduced = true
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 const roots: Root[] = []
 const hosts: HTMLElement[] = []
 afterEach(async () => {

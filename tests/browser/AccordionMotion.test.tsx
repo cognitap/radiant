@@ -2,7 +2,7 @@ import { act, createRef, StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import {
   Accordion,
   AccordionContent,
@@ -24,7 +24,6 @@ const theme = defineTheme({
   name: 'Accordion proof',
   motion: { spring: { stiffness: 180, damping: 16 } }
 })
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 const height = (node: HTMLElement) =>
   parseFloat(node.style.getPropertyValue('--_rad-spring-details-height'))
 const items = (tall = false) =>

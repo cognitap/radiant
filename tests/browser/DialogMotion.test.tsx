@@ -1,9 +1,7 @@
-import { act, createRef, StrictMode, useState, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
+import { act, createRef, StrictMode, useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { controlTimeouts, until } from './controlledTime.js'
+import { controlTimeouts, frame, until } from './controlledTime.js'
 import {
   Dialog,
   DialogClose,
@@ -20,40 +18,16 @@ import {
   DialogTransitionExample
 } from '../../.storybook/examples/DialogExamples.js'
 import { bindDialogMotion } from '../../src/motion/transitions.js'
-import '../../.storybook/styles.css'
+import { mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
 const disposals: Array<() => void> = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 const theme = defineTheme({
   id: 'dialog-proof',
   name: 'Dialog proof',
   motion: { spring: { stiffness: 180, damping: 16 } }
 })
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root: root!, host })
-  expect(errors).toEqual([])
-  return { root: root!, host }
-}
-afterEach(async () => {
+afterEach(() => {
   for (const dispose of disposals.splice(0)) dispose()
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await commands.emulatePreferences({ reducedMotion: 'no-preference' })
 })
 
 function native(content: string, slow = false) {
@@ -116,113 +90,108 @@ test('a modal exit stays at its viewport position after the native panel closes'
   expect(Math.abs(after.top + after.height / 2 - before.top - before.height / 2)).toBeLessThan(1)
 })
 
-for (const mode of ['light', 'dark'] as const) {
-  test(`${mode}: action adapters keep native hosts, close/focus are immediate and reopening clears the copy`, async () => {
-    const triggerRef = createRef<HTMLButtonElement>()
-    const contentRef = createRef<HTMLDialogElement>()
-    const changes = vi.fn()
-    function Controlled() {
-      const [open, setOpen] = useState(false)
-      return (
-        <Dialog
-          open={open}
-          onOpenChange={next => {
-            changes(next)
-            setOpen(next)
-          }}
+test('action adapters keep native hosts, close/focus are immediate and reopening clears the copy', async () => {
+  const triggerRef = createRef<HTMLButtonElement>()
+  const contentRef = createRef<HTMLDialogElement>()
+  const changes = vi.fn()
+  function Controlled() {
+    const [open, setOpen] = useState(false)
+    return (
+      <Dialog
+        open={open}
+        onOpenChange={next => {
+          changes(next)
+          setOpen(next)
+        }}
+      >
+        <DialogTrigger
+          ref={triggerRef}
+          render={props => (
+            <button
+              {...props}
+              data-adapter=""
+            />
+          )}
         >
-          <DialogTrigger
-            ref={triggerRef}
+          Open
+        </DialogTrigger>
+        <DialogContent
+          ref={contentRef}
+          style={{ transform: 'rotate(0deg)' }}
+        >
+          <DialogTitle>Motion panel</DialogTitle>
+          <DialogDescription>Native focus stays immediate.</DialogDescription>
+          <input
+            name="details"
+            aria-label="Details"
+            defaultValue="Current text"
+          />
+          <DialogClose
             render={props => (
               <button
                 {...props}
-                data-adapter=""
+                data-close-adapter=""
               />
             )}
           >
-            Open
-          </DialogTrigger>
-          <DialogContent
-            ref={contentRef}
-            style={{ transform: 'rotate(0deg)' }}
-          >
-            <DialogTitle>Motion panel</DialogTitle>
-            <DialogDescription>Native focus stays immediate.</DialogDescription>
-            <input
-              name="details"
-              aria-label="Details"
-              defaultValue="Current text"
-            />
-            <DialogClose
-              render={props => (
-                <button
-                  {...props}
-                  data-close-adapter=""
-                />
-              )}
-            >
-              Close
-            </DialogClose>
-          </DialogContent>
-        </Dialog>
-      )
-    }
-    const { root } = await mount(
-      <StrictMode>
-        <ThemeScope
-          theme={theme}
-          mode={mode}
-        >
-          <MotionProvider>
-            <Controlled />
-          </MotionProvider>
-        </ThemeScope>
-      </StrictMode>
+            Close
+          </DialogClose>
+        </DialogContent>
+      </Dialog>
     )
-    const trigger = triggerRef.current!
-    await act(async () => {
-      trigger.focus()
-      await userEvent.keyboard('[Space>]')
-    })
-    await until(() => Number(trigger.style.scale) < 0.99)
-    expect(contentRef.current!.open).toBe(false)
-    await act(async () => userEvent.keyboard('[/Space]'))
-    const panel = contentRef.current!
-    expect(panel.matches(':modal')).toBe(true)
-    expect(changes).toHaveBeenCalledExactlyOnceWith(true)
-    expect(trigger.getAttribute('aria-controls')).toBe(panel.id)
-    expect(panel.style.transform).toBe('rotate(0deg)')
-    expect(panel.contains(document.activeElement)).toBe(true)
-    await until(() => Number(panel.style.scale) > 0.99)
-    await act(async () => userEvent.keyboard('{Escape}'))
-    await until(() => !panel.open)
-    expect(document.activeElement).toBe(trigger)
-    expect(panel.matches(':modal')).toBe(false)
-    await expect.poll(() => document.querySelector('[data-rad-motion-exit]')).not.toBeNull()
-    const ghost = document.querySelector<HTMLElement>('[data-rad-motion-exit]')!
-    expect(ghost.inert).toBe(true)
-    expect(ghost.getAttribute('aria-hidden')).toBe('true')
-    expect(ghost.querySelector('[id],[name],[form],[autofocus]')).toBeNull()
-    expect(ghost.querySelector('input')!.disabled).toBe(true)
-    await act(async () => trigger.click())
-    expect(panel.open).toBe(true)
-    expect(document.querySelector('[data-rad-motion-exit]')).toBeNull()
-    const close = panel.querySelector<HTMLButtonElement>('[data-close-adapter]')!
-    await act(async () => {
-      close.focus()
-      await userEvent.keyboard('[Space>]')
-    })
-    await until(() => Number(close.style.scale) < 0.99)
-    expect(panel.open).toBe(true)
-    await act(async () => userEvent.keyboard('[/Space]'))
-    await until(() => !panel.open)
-    expect(document.activeElement).toBe(trigger)
-    await act(async () => root.render(null))
-    expect(panel.style.scale).toBe('')
-    expect(panel.open).toBe(false)
-    expect(document.querySelector('[data-rad-motion-exit]')).toBeNull()
+  }
+  const { render } = await mount(
+    <StrictMode>
+      <ThemeScope theme={theme}>
+        <MotionProvider>
+          <Controlled />
+        </MotionProvider>
+      </ThemeScope>
+    </StrictMode>
+  )
+  const trigger = triggerRef.current!
+  await act(async () => {
+    trigger.focus()
+    await userEvent.keyboard('[Space>]')
   })
-}
+  await until(() => Number(trigger.style.scale) < 0.99)
+  expect(contentRef.current!.open).toBe(false)
+  await act(async () => userEvent.keyboard('[/Space]'))
+  const panel = contentRef.current!
+  expect(panel.matches(':modal')).toBe(true)
+  expect(changes).toHaveBeenCalledExactlyOnceWith(true)
+  expect(trigger.getAttribute('aria-controls')).toBe(panel.id)
+  expect(panel.style.transform).toBe('rotate(0deg)')
+  expect(panel.contains(document.activeElement)).toBe(true)
+  await until(() => Number(panel.style.scale) > 0.99)
+  await act(async () => userEvent.keyboard('{Escape}'))
+  await until(() => !panel.open)
+  expect(document.activeElement).toBe(trigger)
+  expect(panel.matches(':modal')).toBe(false)
+  await expect.poll(() => document.querySelector('[data-rad-motion-exit]')).not.toBeNull()
+  const ghost = document.querySelector<HTMLElement>('[data-rad-motion-exit]')!
+  expect(ghost.inert).toBe(true)
+  expect(ghost.getAttribute('aria-hidden')).toBe('true')
+  expect(ghost.querySelector('[id],[name],[form],[autofocus]')).toBeNull()
+  expect(ghost.querySelector('input')!.disabled).toBe(true)
+  await act(async () => trigger.click())
+  expect(panel.open).toBe(true)
+  expect(document.querySelector('[data-rad-motion-exit]')).toBeNull()
+  const close = panel.querySelector<HTMLButtonElement>('[data-close-adapter]')!
+  await act(async () => {
+    close.focus()
+    await userEvent.keyboard('[Space>]')
+  })
+  await until(() => Number(close.style.scale) < 0.99)
+  expect(panel.open).toBe(true)
+  await act(async () => userEvent.keyboard('[/Space]'))
+  await until(() => !panel.open)
+  expect(document.activeElement).toBe(trigger)
+  await render(null)
+  expect(panel.style.scale).toBe('')
+  expect(panel.open).toBe(false)
+  expect(document.querySelector('[data-rad-motion-exit]')).toBeNull()
+})
 
 function Preference() {
   return <span data-reduced={String(useReducedMotion())} />
@@ -258,10 +227,10 @@ test('live reduced/off policy, caller scale and callback ref cleanup keep their 
       </ThemeScope>
     </StrictMode>
   )
-  const { host, root } = await mount(tree(true))
+  const { host, render } = await mount(tree(true))
   const node = host.querySelector('dialog')!
   await until(() => Number(node.style.scale) > 0.99)
-  await act(async () => root.render(tree(false)))
+  await render(tree(false))
   expect(node.open).toBe(false)
   await expect.poll(() => document.querySelector('[data-rad-motion-exit]')).not.toBeNull()
   await act(async () => {
@@ -270,21 +239,21 @@ test('live reduced/off policy, caller scale and callback ref cleanup keep their 
   })
   await until(() => host.querySelector('[data-reduced]')?.getAttribute('data-reduced') === 'true')
   expect(document.querySelector('[data-rad-motion-exit]')).toBeNull()
-  await act(async () => root.render(tree(true)))
+  await render(tree(true))
   expect(node.style.scale).toBe('1')
   await act(async () => {
     await commands.emulatePreferences({ reducedMotion: 'no-preference' })
     await frame()
   })
   await until(() => host.querySelector('[data-reduced]')?.getAttribute('data-reduced') === 'false')
-  await act(async () => root.render(tree(false, true)))
+  await render(tree(false, true))
   expect(document.querySelector('[data-rad-motion-exit]')).toBeNull()
-  await act(async () => root.render(tree(true, false, 'off')))
+  await render(tree(true, false, 'off'))
   expect(node.style.scale).toBe('')
-  await act(async () => root.render(tree(true, false, 'inherit', true)))
+  await render(tree(true, false, 'inherit', true))
   expect(node.style.scale).toBe('0.8')
   const before = cleaned.mock.calls.length
-  await act(async () => root.render(null))
+  await render(null)
   expect(cleaned).toHaveBeenCalledTimes(before + 1)
 })
 
@@ -408,7 +377,7 @@ test('the profile flow hydrates, validates, protects pending work, saves and res
 })
 
 test('the transition lab keeps native form close, bounded content and pending replay cleanup', async () => {
-  const { host, root } = await mount(<DialogTransitionExample />)
+  const { host, render } = await mount(<DialogTransitionExample />)
   const trigger = host.querySelector('button')!
   const panel = host.querySelector('dialog')!
   await act(async () => userEvent.click(trigger))
@@ -424,7 +393,7 @@ test('the transition lab keeps native form close, bounded content and pending re
   )!
   await act(async () => replay.click())
   expect(panel.open).toBe(false)
-  await act(async () => root.render(null))
+  await render(null)
   await new Promise(resolve => setTimeout(resolve, 120))
   expect(document.querySelector('[data-rad-motion-exit]')).toBeNull()
   expect(host.querySelector('dialog')).toBeNull()

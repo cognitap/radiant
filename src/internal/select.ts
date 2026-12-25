@@ -78,3 +78,20 @@ export function positionSelect(input: {
     maxHeight: height
   }
 }
+
+export function writePlacement(
+  node: HTMLElement,
+  prefix: string,
+  next: ReturnType<typeof positionSelect>
+) {
+  for (const [key, value] of Object.entries({
+    top: next.top,
+    left: next.left,
+    width: next.width,
+    'max-height': next.maxHeight
+  })) {
+    const property = `${prefix}-${key}`
+    if (node.style.getPropertyValue(property) !== `${value}px`)
+      node.style.setProperty(property, `${value}px`)
+  }
+}
