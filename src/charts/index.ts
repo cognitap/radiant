@@ -13,4 +13,3 @@ export {
   type ChartDatum,
   type ChartSeries
 } from './Charts.js'
-export { chartPalette } from './palette.js'

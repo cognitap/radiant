@@ -156,7 +156,7 @@ export const componentRegistry = {
     focusStyle: 'css',
     invalidBorder: 'css'
   },
-  timeInput: { periodColor: 'css', periodIndicatorColor: 'css' },
+  timeInput: { periodColor: 'css' },
   kbd: {
     background: 'css',
     color: 'css',
