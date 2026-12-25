@@ -1,5 +1,6 @@
 import { addDecimal } from './decimal.js'
 import { supportedLocale } from './locale.js'
+import { localizedDigits } from './localizedDigits.js'
 
 /** A bounded editable decimal adapter; Intl supplies display and locale symbols. */
 export type NumberFieldFormatOptions = {
@@ -47,15 +48,8 @@ export function createNumberAdapter(locale: string, options: NumberFieldFormatOp
     numberingSystem: resolved.numberingSystem,
     maximumFractionDigits: 20
   })
-  const digits = new Map<string, string>()
-  const digitFormatter = new Intl.NumberFormat(resolved.locale, {
-    localeMatcher: 'lookup',
-    numberingSystem: resolved.numberingSystem,
-    useGrouping: false
-  })
-  for (let index = 0; index < 10; index++) digits.set(digitFormatter.format(index), String(index))
-  const ascii = (text: string) =>
-    Array.from(clean(text), digit => digits.get(digit) ?? digit).join('')
+  const digits = localizedDigits(resolved.locale, resolved.numberingSystem)
+  const ascii = (text: string) => digits.ascii(clean(text))
   // Some locales write currencies with other separators than plain numbers: 12.50 CHF beside 12,5 in fr-CH.
   // The field's own notation comes first, so that the text it shows reads back as its value.
   const notations = [

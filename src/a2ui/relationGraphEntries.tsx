@@ -13,7 +13,7 @@ import { isPlainRecord } from '../catalog/coerce.js'
 import { RELATION_GRAPH_LIMITS } from './catalogGenerator.js'
 import { extensionSchema } from './extensionSchema.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
-import { hasText, type A2uiAccessibilityRule } from './accessibilityRules.js'
+import { labelRule } from './accessibilityRules.js'
 import {
   readA2uiValue,
   readList as list,
@@ -96,18 +96,6 @@ function templateFrom(label: Template): ((node: string, label?: string) => strin
   if (typeof label === 'function') return label
   if (typeof label !== 'string' || !label.trim()) return undefined
   return (node, edge) => `${label.replaceAll('{node}', node)}${edge ? `: ${edge}` : ''}`
-}
-
-/** Requires a RelationGraph to have a `label` that names it. */
-const relationGraphLabelRule: A2uiAccessibilityRule = {
-  id: 'relation-graph-label',
-  check(component) {
-    if (hasText(component.label)) return
-    return {
-      prop: 'label',
-      message: `RelationGraph "${String(component.id)}" has no label to name its graph.`
-    }
-  }
 }
 
 function A2uiRelationGraph({
@@ -278,7 +266,7 @@ function GraphSummary({
 
 const relationGraphEntry = createA2uiRegistryEntry({
   name: 'RelationGraph',
-  accessibility: [relationGraphLabelRule],
+  accessibility: [labelRule('relation-graph-label', 'graph')],
   component: [RelationGraph],
   schema,
   description: schema.description,

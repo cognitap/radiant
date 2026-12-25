@@ -1,0 +1,21 @@
+name: Set up pnpm, Node.js and dependencies
+description: Installs the pinned pnpm and Node.js, then the locked dependencies.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up pinned pnpm
+      uses: pnpm/action-setup@v6.1.0
+      with:
+        run_install: false
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v7.0.0
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+        cache-dependency-path: pnpm-lock.yaml
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

@@ -1,7 +1,7 @@
 import type { SeriesIndex } from '../themes/tokens.js'
 import { freezeTree, tokenDefaults } from '../themes/tokens.js'
 import { parseColor } from './colorValue.js'
-import { clamp, linearRgb, measureHex, srgbMapper } from './oklch.js'
+import { clamp, linearRgb, linearRgbToOklab, measureHex, srgbMapper } from './oklch.js'
 import type { ColorPalette } from './recommendColorPalette.js'
 
 type Mode = 'light' | 'dark'
@@ -79,19 +79,9 @@ const toLinear = ([L, a, b]: Lab): Lab =>
   linearRgb(L, Math.hypot(a, b), (Math.atan2(b, a) * 180) / Math.PI).map(n =>
     clamp(n)
   ) as unknown as Lab
-function toLab([r, g, b]: Lab): Lab {
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
-  return [
-    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
-  ]
-}
 const simulate = (value: Lab, matrix: Matrix) => {
   const rgb = toLinear(value)
-  return toLab(
+  return linearRgbToOklab(
     matrix.map(row => clamp(row.reduce((sum, k, i) => sum + k * rgb[i], 0))) as unknown as Lab
   )
 }

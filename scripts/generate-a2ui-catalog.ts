@@ -1,6 +1,3 @@
-import { readFile, writeFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-import { format } from 'oxfmt'
 import { radiantA2uiExtensionRegistry, radiantA2uiRegistry } from '../dist/library/a2ui/index.js'
 import { radiantCatalog } from '../dist/library/catalog/index.js'
 import {
@@ -8,8 +5,7 @@ import {
   findA2uiDescriptionViolations,
   generateA2uiCatalogs
 } from '../dist/library/a2ui/catalogGenerator.js'
-
-const check = process.argv.includes('--check')
+import { writeGenerated } from './write-generated.ts'
 
 // Each registry entry must carry the description generated for its own A2UI projection.
 const generated = generateA2uiCatalogs(radiantCatalog)
@@ -45,22 +41,12 @@ async function writeCatalog(registry: typeof radiantA2uiRegistry, file: string) 
       `A2UI ${file} descriptions do not fit the registry:\n- ${violations.join('\n- ')}`
     )
   }
-  const raw = `${JSON.stringify(document, null, 2)}\n`
-  const { code, errors } = await format(fileURLToPath(destination), raw, {
-    printWidth: 100,
-    tabWidth: 2
-  })
-  if (errors.length) {
-    throw new Error(`Cannot format generated A2UI ${file}: ${JSON.stringify(errors)}`)
-  }
-  const current = await readFile(destination, 'utf8').catch(error => {
-    if (error.code === 'ENOENT') return ''
-    throw error
-  })
-  if (current !== code) {
-    if (check) throw new Error(`A2UI ${file} is stale. Run pnpm catalog:generate.`)
-    await writeFile(destination, code)
-  }
+  await writeGenerated(
+    destination,
+    `${JSON.stringify(document, null, 2)}\n`,
+    { printWidth: 100, tabWidth: 2 },
+    `A2UI ${file} is stale. Run pnpm catalog:generate.`
+  )
 }
 
 await writeCatalog(radiantA2uiRegistry, 'catalog.json')

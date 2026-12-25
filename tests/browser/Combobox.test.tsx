@@ -1,7 +1,5 @@
-import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { act, createRef, StrictMode } from 'react'
+import { expect, test, vi } from 'vitest'
 import { userEvent, commands } from 'vitest/browser'
 import {
   Combobox,
@@ -26,9 +24,8 @@ import {
   useCombobox
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
-import '../../.storybook/styles.css'
+import { click, key as keys, mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const items = [
   { value: '', label: 'Anywhere' },
   { value: 'berlin', label: 'Berlin', disabled: true },
@@ -36,38 +33,6 @@ const items = [
   { value: 'oslo', label: 'Oslo' },
   { value: 'rome', label: 'Rome' }
 ]
-const mounted: { root: Root; host: HTMLDivElement }[] = []
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root!: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root, host })
-  expect(errors).toEqual([])
-  return { host, render: (tree: ReactNode) => act(async () => root.render(tree)) }
-}
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await commands.emulatePreferences({ reducedMotion: 'no-preference', forcedColors: 'none' })
-})
-const click = async (target: Element) =>
-  act(async () => {
-    await userEvent.click(target)
-  })
-const keys = async (text: string) =>
-  act(async () => {
-    await userEvent.keyboard(text)
-  })
 const input = (host: HTMLElement) =>
   host.querySelector<HTMLInputElement>('[data-slot="combobox-input"]')!
 const native = (host: HTMLElement) =>

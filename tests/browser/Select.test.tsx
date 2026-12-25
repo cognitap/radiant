@@ -1,8 +1,7 @@
-import { act, createElement, createRef, StrictMode, useState, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { act, createElement, createRef, StrictMode, useState } from 'react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
-import { userEvent, commands } from 'vitest/browser'
+import { expect, test, vi } from 'vitest'
+import { commands } from 'vitest/browser'
 import {
   Select,
   SelectItem,
@@ -20,47 +19,14 @@ import {
   DialogClose
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
-import '../../.storybook/styles.css'
+import { click, key as keys, mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const click = async (target: Element) =>
-  act(async () => {
-    await userEvent.click(target)
-  })
-const keys = async (text: string) =>
-  act(async () => {
-    await userEvent.keyboard(text)
-  })
 const items = [
   { value: 'oslo', label: 'Oslo' },
   { value: 'paris', label: 'Paris', disabled: true },
   { value: 'rome', label: 'Rome' },
   { value: 'tokyo', label: 'Tokyo' }
 ]
-const mounted: { root: Root; host: HTMLDivElement }[] = []
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root!: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root, host })
-  expect(errors).toEqual([])
-  return { host, root, render: (tree: ReactNode) => act(async () => root.render(tree)) }
-}
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await commands.emulatePreferences({ reducedMotion: 'no-preference', forcedColors: 'none' })
-})
 const trigger = (host: HTMLElement) =>
   host.querySelector<HTMLButtonElement>('[data-slot~="select-trigger"]')!
 const native = (host: HTMLElement) => host.querySelector<HTMLSelectElement>('select')!
@@ -328,7 +294,7 @@ test('SSR/hydration retain real hosts, Field IDs, callback refs, external form o
       </StrictMode>
     )
   }
-  const { host, root } = await mount(<App />, true)
+  const { host, render } = await mount(<App />, true)
   expect(trigger(host).id).toBe('my-city')
   expect(native(host).form?.id).toBe('external')
   expect(new FormData(host.querySelector('form')!).get('city')).toBe('rome')
@@ -338,7 +304,7 @@ test('SSR/hydration retain real hosts, Field IDs, callback refs, external form o
   })
   expect(trigger(host).textContent).toContain('Tokyo')
   expect(changes).toHaveBeenCalledExactlyOnceWith('tokyo')
-  await act(async () => root.render(null))
+  await render(null)
   expect(clean).toHaveBeenCalled()
 })
 
@@ -873,7 +839,7 @@ test('a late or replaced external form resets the mounted select and honours can
       )}
     </>
   )
-  const { host, root } = await mount(app(null))
+  const { host, render } = await mount(app(null))
   const select = native(host)
   const chooseTokyo = () =>
     act(async () => {
@@ -881,7 +847,7 @@ test('a late or replaced external form resets the mounted select and honours can
       select.dispatchEvent(new Event('change', { bubbles: true }))
     })
   for (const owner of ['first', 'replacement']) {
-    await act(async () => root.render(app(owner)))
+    await render(app(owner))
     const form = host.querySelector('form')!
     expect(select.form).toBe(form)
     await chooseTokyo()

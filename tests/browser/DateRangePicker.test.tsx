@@ -1,8 +1,7 @@
 import { act } from 'react'
 import { expect, test, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
 import { DateRangePicker, Field, LocaleProvider } from '../../src/index.js'
-import { mount, click, key, pause } from './familyHarness.js'
+import { mount, click, fill, key, pause } from './familyHarness.js'
 
 const labels = { startLabel: 'Start date', endLabel: 'End date', startName: 'from', endName: 'to' }
 function segment(host: ParentNode, endpoint: string, part: string) {
@@ -13,7 +12,6 @@ function segment(host: ParentNode, endpoint: string, part: string) {
 function submitted(host: ParentNode) {
   return Object.fromEntries(new FormData(host.querySelector('form')!))
 }
-const fill = (input: HTMLInputElement, text: string) => act(async () => userEvent.fill(input, text))
 
 test('date fields can be entered end first, reject a reversed range, and submit both ISO dates', async () => {
   const changes = vi.fn()

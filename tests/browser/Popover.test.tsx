@@ -1,9 +1,8 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- Verify caller-supplied semantics on PopoverContent's native div host. */
-import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { act, createRef, StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
+import { expect, test, vi } from 'vitest'
+import { commands } from 'vitest/browser'
 import {
   Popover,
   PopoverTrigger,
@@ -30,33 +29,7 @@ import {
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
 import { DeliveryTimePopover } from '../../.storybook/examples/PopoverExamples.js'
-import '../../.storybook/styles.css'
-
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: { host: HTMLDivElement; root: Root }[] = []
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root!: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: e => errors.push(e) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ host, root })
-  expect(errors).toEqual([])
-  return { host, render: (next: ReactNode) => act(async () => root.render(next)) }
-}
-afterEach(async () => {
-  for (const { host, root } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await commands.emulatePreferences({ reducedMotion: 'no-preference', forcedColors: 'none' })
-})
+import { click, key, mount, shown } from './familyHarness.js'
 
 test('native pointer dismissal includes empty page space and controlled owners receive one request per pointer gesture', async () => {
   const changes = vi.fn()
@@ -332,9 +305,6 @@ test('PopoverTrigger ignores toggle props and stays a disclosure', async () => {
   expect(shown(p.panel)).toBe(true)
   expect(onPressedChange).not.toHaveBeenCalled()
 })
-const click = (node: HTMLElement) => act(async () => userEvent.click(node))
-const key = (keys: string) => act(async () => userEvent.keyboard(keys))
-const shown = (node: HTMLElement) => node.matches(':popover-open')
 function Fixture({
   content,
   trigger,

@@ -1,6 +1,6 @@
 import { act, createRef, StrictMode } from 'react'
 import { expect, test, vi } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
+import { commands } from 'vitest/browser'
 import {
   Command,
   CommandTrigger,
@@ -21,7 +21,7 @@ import type {
   CommandContentProps,
   CommandInputProps
 } from '../../src/index.js'
-import { mount, click, key, pause } from './familyHarness.js'
+import { mount, click, fill, key, pause } from './familyHarness.js'
 const items = [
   { value: 'new', label: 'Create project', group: 'Projects', shortcut: ['Ctrl', 'N'] },
   { value: 'delete', label: 'Delete project', group: 'Projects', disabled: true },
@@ -51,7 +51,6 @@ function Palette({
     </Command>
   )
 }
-const fill = (node: HTMLInputElement, value: string) => act(async () => userEvent.fill(node, value))
 test('hydrates a real labelled native modal, focuses input, groups real options and keeps base identities/ref', async () => {
   const ref = createRef<HTMLDialogElement>(),
     inputRef = createRef<HTMLInputElement>()

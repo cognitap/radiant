@@ -1,13 +1,11 @@
-import { readFile, writeFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-import { format } from 'oxfmt'
+import { readFile } from 'node:fs/promises'
 import { Catalog } from '@a2ui/web_core/catalog'
 import { createBasicCatalogFunctions } from '@a2ui/web_core/catalogs/basic/v1'
+import { writeGenerated } from './write-generated.ts'
 
 // Copies the basic-catalog function schemas from @a2ui/web_core, whose catalog entry
 // installs a global customElements shim on import, so the package never imports it.
 const destination = new URL('../src/a2ui/basicFunctionSchemas.ts', import.meta.url)
-const check = process.argv.includes('--check')
 // `openUrl` navigates the window, and Radiant leaves navigation to the host, which can act on a
 // named action instead.
 const omitted = new Set(['openUrl'])
@@ -24,14 +22,9 @@ const {
   ignorePatterns: _ignore,
   ...options
 } = JSON.parse(await readFile(new URL('../.oxfmtrc.json', import.meta.url), 'utf8'))
-const { code, errors } = await format(fileURLToPath(destination), raw, options)
-if (errors.length) throw new Error(`Cannot format function schemas: ${JSON.stringify(errors)}`)
-
-const current = await readFile(destination, 'utf8').catch(error => {
-  if (error.code === 'ENOENT') return ''
-  throw error
-})
-if (current !== code) {
-  if (check) throw new Error('A2UI function schemas are stale. Run pnpm catalog:generate.')
-  await writeFile(destination, code)
-}
+await writeGenerated(
+  destination,
+  raw,
+  options,
+  'A2UI function schemas are stale. Run pnpm catalog:generate.'
+)

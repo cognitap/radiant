@@ -1,37 +1,10 @@
 import { act, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { Button, ThemeScope, ToggleGroup, ToggleGroupItem } from '../../src/index.js'
 import { themes } from '../../src/examples/index.js'
-import '../../.storybook/styles.css'
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const roots: Root[] = [],
-  hosts: HTMLElement[] = []
+import { mount } from './familyHarness.js'
 const strict = (children: ReactNode) => <StrictMode>{children}</StrictMode>
-async function mount(children: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  hosts.push(host)
-  if (hydrate) host.innerHTML = renderToString(strict(children))
-  const original = host.querySelector('button'),
-    errors: unknown[] = []
-  let root: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, strict(children), { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(strict(children))
-    roots.push(root)
-  })
-  return { host, root: root!, original, errors }
-}
-afterEach(async () => {
-  for (const root of roots.splice(0)) await act(async () => root.unmount())
-  hosts.splice(0).forEach(host => host.remove())
-  await commands.emulatePreferences({ reducedMotion: 'no-preference', forcedColors: 'none' })
-})
 
 test('uncontrolled toggles hydrate, keep a stable name, use native Space/Enter, and retain state through form reset', async () => {
   const calls: string[] = [],
@@ -59,10 +32,12 @@ test('uncontrolled toggles hydrate, keep a stable name, use native Space/Enter, 
       </Button>
     </form>
   )
-  const { host, root, original, errors } = await mount(view(), true),
+  let original: Element | null = null
+  const { host, render } = await mount(strict(view()), true, server => {
+      original = server.querySelector('button')
+    }),
     button = host.querySelector('button')!
   expect(button).toBe(original)
-  expect(errors).toEqual([])
   expect(calls).toEqual([])
   expect(button).toHaveAccessibleName('Bold')
   expect(button).toHaveAttribute('aria-pressed', 'true')
@@ -87,18 +62,18 @@ test('uncontrolled toggles hydrate, keep a stable name, use native Space/Enter, 
     'click',
     'pressed:false'
   ])
-  await act(async () => root.render(strict(view(false, true))))
+  await render(strict(view(false, true)))
   await act(async () => userEvent.click(button))
   expect(button).toHaveAttribute('aria-pressed', 'false')
   expect(calls.at(-1)).toBe('click')
   expect(calls).toHaveLength(7)
-  await act(async () => root.render(strict(view(true))))
+  await render(strict(view(true)))
   await act(async () => button.click())
   expect(calls).toHaveLength(7)
   expect(button).toHaveFocus()
   expect(button).toHaveAccessibleName('Bold')
   const cleaned = cleanup.mock.calls.length
-  await act(async () => root.render(null))
+  await render(null)
   expect(cleanup).toHaveBeenCalledTimes(cleaned + 1)
 })
 
@@ -119,27 +94,27 @@ test('controlled refusal, prop sync, disabled fieldsets and pending preserve one
       </Button>
     </fieldset>
   )
-  const { host, root } = await mount(view()),
+  const { host, render } = await mount(strict(view())),
     button = host.querySelector('button')!
   expect(button).toHaveAttribute('aria-pressed', 'false')
   await act(async () => userEvent.click(button))
   expect(changes.mock.calls).toEqual([[true]])
   expect(clicks).toHaveBeenCalledOnce()
   expect(button).toHaveAttribute('aria-pressed', 'false')
-  await act(async () => root.render(strict(view(true))))
+  await render(strict(view(true)))
   expect(changes).toHaveBeenCalledOnce()
   expect(button).toHaveAttribute('aria-pressed', 'true')
-  await act(async () => root.render(strict(view(true, true))))
+  await render(strict(view(true, true)))
   await act(async () =>
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   )
   expect(changes).toHaveBeenCalledOnce()
   expect(clicks).toHaveBeenCalledOnce()
-  await act(async () => root.render(strict(view(true, false, true))))
+  await render(strict(view(true, false, true)))
   await act(async () => button.click())
   expect(changes).toHaveBeenCalledOnce()
   expect(clicks).toHaveBeenCalledOnce()
-  await act(async () => root.render(strict(view(true))))
+  await render(strict(view(true)))
   await act(async () => userEvent.click(button))
   expect(changes.mock.calls).toEqual([[true], [false]])
   expect(button).toHaveAttribute('aria-pressed', 'true')
@@ -159,11 +134,11 @@ test('pressed cues persist after release, respect caller classes and remain dist
       </Button>
     </>
   )
-  const { host, root } = await mount(view()),
+  const { host, render } = await mount(strict(view())),
     button = host.querySelectorAll('button')[1]!
   expect(getComputedStyle(button).getPropertyValue('--tw-inset-ring-shadow')).toContain('2px')
   expect(button.style.transform).toBe('rotate(2deg)')
-  await act(async () => root.render(strict(view(true))))
+  await render(strict(view(true)))
   expect(getComputedStyle(button).getPropertyValue('--tw-inset-ring-shadow')).not.toContain('2px')
   await commands.emulatePreferences({ reducedMotion: 'reduce', forcedColors: 'active' })
   await act(async () => host.querySelector('button')!.focus())
@@ -203,59 +178,61 @@ for (const mode of ['light', 'dark'] as const) {
     const variants = ['solid', 'soft', 'outline', 'ghost'] as const,
       tones = ['accent', 'neutral'] as const
     const { host } = await mount(
-      <>
-        {themes.map(theme => (
-          <ThemeScope
-            key={theme.id}
-            theme={theme}
-            mode={mode}
-            data-theme-id={theme.id}
-          >
-            {variants.flatMap(variant =>
-              tones.map(tone => (
-                <span
-                  key={variant + tone}
-                  data-pair={`${variant} ${tone}`}
-                >
-                  {[false, true].map(pressed => (
-                    <Button
-                      key={String(pressed)}
-                      variant={variant}
-                      tone={tone}
-                      controlSize="small"
-                      aria-pressed={pressed}
-                    >
-                      Bold
-                    </Button>
-                  ))}
-                </span>
-              ))
-            )}
-            <ToggleGroup
-              aria-label="Format"
-              data-pair="toggle group"
-              defaultValue="bold"
+      strict(
+        <>
+          {themes.map(theme => (
+            <ThemeScope
+              key={theme.id}
+              theme={theme}
+              mode={mode}
+              data-theme-id={theme.id}
             >
-              <ToggleGroupItem value="italic">Italic</ToggleGroupItem>
-              <ToggleGroupItem value="bold">Bold</ToggleGroupItem>
-            </ToggleGroup>
-            <Button
-              aria-pressed
-              data-case="layer off"
-              style={{ '--rad-button-selected-layer': '0%' }}
-            >
-              Bold
-            </Button>
-            <span
-              data-case="role"
-              style={{
-                background: 'var(--rad-control-selected-background, transparent)',
-                color: 'var(--rad-control-selected-foreground, transparent)'
-              }}
-            />
-          </ThemeScope>
-        ))}
-      </>
+              {variants.flatMap(variant =>
+                tones.map(tone => (
+                  <span
+                    key={variant + tone}
+                    data-pair={`${variant} ${tone}`}
+                  >
+                    {[false, true].map(pressed => (
+                      <Button
+                        key={String(pressed)}
+                        variant={variant}
+                        tone={tone}
+                        controlSize="small"
+                        aria-pressed={pressed}
+                      >
+                        Bold
+                      </Button>
+                    ))}
+                  </span>
+                ))
+              )}
+              <ToggleGroup
+                aria-label="Format"
+                data-pair="toggle group"
+                defaultValue="bold"
+              >
+                <ToggleGroupItem value="italic">Italic</ToggleGroupItem>
+                <ToggleGroupItem value="bold">Bold</ToggleGroupItem>
+              </ToggleGroup>
+              <Button
+                aria-pressed
+                data-case="layer off"
+                style={{ '--rad-button-selected-layer': '0%' }}
+              >
+                Bold
+              </Button>
+              <span
+                data-case="role"
+                style={{
+                  background: 'var(--rad-control-selected-background, transparent)',
+                  color: 'var(--rad-control-selected-foreground, transparent)'
+                }}
+              />
+            </ThemeScope>
+          ))}
+        </>
+      )
     )
     const faint: string[] = []
     for (const scope of host.querySelectorAll<HTMLElement>('[data-theme-id]')) {

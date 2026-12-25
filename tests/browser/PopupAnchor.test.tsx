@@ -1,8 +1,7 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- Caller-supplied dialog semantics on PopoverContent's native div host. */
 import { act, useRef, useState, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, test, vi } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
+import { beforeEach, expect, test } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import {
   Button,
   HoverCard,
@@ -22,24 +21,10 @@ import {
   useTooltip,
   type PopoverContentProps
 } from '../../src/index.js'
-import '../../.storybook/styles.css'
+import { frame, mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: { host: HTMLDivElement; root: Root }[] = []
-async function mount(tree: ReactNode) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  const root = createRoot(host)
-  await act(async () => root.render(tree))
-  mounted.push({ host, root })
-  return { host, render: (next: ReactNode) => act(async () => root.render(next)) }
-}
-afterEach(async () => {
-  for (const { host, root } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await commands.emulatePreferences({ reducedMotion: 'no-preference', forcedColors: 'none' })
+beforeEach(async () => {
+  // The pointer can rest where an earlier test left it.
   await userEvent.unhover(document.body)
 })
 
@@ -48,7 +33,6 @@ const panelOf = (host: HTMLElement) =>
   host.querySelector<HTMLElement>('[data-slot~=popover-content], [role=tooltip]')!
 const near = (actual: number, expected: number) =>
   expect(Math.abs(actual - expected)).toBeLessThan(1)
-const frame = () => act(() => new Promise(resolve => requestAnimationFrame(() => resolve(null))))
 
 function Drawing({
   children,

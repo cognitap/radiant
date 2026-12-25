@@ -11,7 +11,11 @@ import {
   type PopoverAnchorRect,
   type PopoverSide
 } from '../internal/popover.js'
-import { observeAnchorLocale, syncPopupLocale } from '../internal/popupLocale.js'
+import {
+  observeAnchorLocale,
+  syncPopupLocale,
+  watchPopupAncestors
+} from '../internal/popupLocale.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 const frameAttributes = ['transform', 'viewBox', 'x', 'y', 'width', 'height']
@@ -59,10 +63,6 @@ export function usePopoverSurface<Node extends HTMLElement>(
     const node = nodeRef.current
     const host = node && (trigger ?? element ?? (anchored ? node.parentElement : null))
     if (!node || !host) return
-    const ancestors: HTMLElement[] = []
-    for (let parent = host.parentElement; parent; parent = parent.parentElement) {
-      if (parent.matches('dialog, [popover]')) ancestors.push(parent)
-    }
     const reconcile = () => {
       if (!latest.current.open) return
       const visible = host.checkVisibility()
@@ -73,15 +73,7 @@ export function usePopoverSurface<Node extends HTMLElement>(
         setGeneration(value => value + 1)
       } else if (visible && !node.matches(':popover-open')) setGeneration(value => value + 1)
     }
-    const observer = new node.ownerDocument.defaultView!.MutationObserver(reconcile)
-    for (const ancestor of ancestors) {
-      observer.observe(ancestor, { attributes: true, attributeFilter: ['open', 'data-state'] })
-      ancestor.addEventListener('toggle', reconcile)
-    }
-    return () => {
-      observer.disconnect()
-      for (const ancestor of ancestors) ancestor.removeEventListener('toggle', reconcile)
-    }
+    return watchPopupAncestors(host, reconcile)
   }, [nodeRef, trigger, element, anchored])
 
   useLayoutEffect(() => {

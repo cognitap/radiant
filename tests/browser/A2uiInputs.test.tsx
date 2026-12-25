@@ -525,6 +525,44 @@ const surface = (
   }
 })
 
+test('an inline labels object with equal fields does not re-render its consumers', async () => {
+  const messages: A2uiMessage[] = [
+    {
+      version: A2UI_PROTOCOL_VERSION,
+      createSurface: {
+        surfaceId: 's_choice_stable_labels',
+        catalogId: A2UI_BASIC_CATALOG_ID,
+        components: [
+          {
+            id: 'root',
+            component: 'ChoicePicker',
+            label: 'Land',
+            filterable: true,
+            options: [{ label: 'Schweiz', value: 'ch' }],
+            value: []
+          }
+        ]
+      }
+    }
+  ]
+  const surface = (filter: (label: string) => string) => (
+    <A2uiSurface
+      surfaceId="s_choice_stable_labels"
+      messages={messages}
+      labels={{ filter }}
+    />
+  )
+  const filter = vi.fn((label: string) => `${label} filtern`)
+  const { host, render } = await mount(surface(filter))
+  const calls = filter.mock.calls.length
+  await render(surface(filter))
+  expect(filter).toHaveBeenCalledTimes(calls)
+  await render(surface(label => `Filter ${label}`))
+  expect(host.querySelector<HTMLInputElement>('input[type="search"]')!.placeholder).toBe(
+    'Filter Land'
+  )
+})
+
 const fieldError = (host: HTMLElement, label: string) =>
   labelled(host, label).closest('[data-slot~="field"]')?.querySelector('[data-slot="field-error"]')
     ?.textContent ?? null

@@ -1,6 +1,5 @@
 import { act, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
   Accordion,
@@ -13,29 +12,9 @@ import {
   ThemeScope
 } from '../../src/index.js'
 import type { ThemeStyle } from '../../src/themes/defineTheme.js'
-import '../../.storybook/styles.css'
+import { mount as mountTree } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
-
-async function mount(tree: ReactNode) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  let root!: Root
-  await act(async () => {
-    root = createRoot(host)
-    root.render(<ThemeScope>{tree}</ThemeScope>)
-  })
-  mounted.push({ root, host })
-  return host
-}
-
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-})
+const mount = async (tree: ReactNode) => (await mountTree(<ThemeScope>{tree}</ThemeScope>)).host
 
 function collapsible(style: ThemeStyle) {
   return (

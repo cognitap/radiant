@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   Button,
   Card,
@@ -15,9 +15,7 @@ import {
   DialogTrigger,
   Field,
   Input,
-  ThemeScope,
-  type Theme,
-  type ThemeMode
+  ThemeScope
 } from '../../src/index.js'
 import { radiant } from '../../src/examples/index.js'
 import { MotionProvider, useReducedMotion } from '../../src/motion/react.js'
@@ -27,37 +25,21 @@ const clientSnapshot = () => true
 const serverSnapshot = () => false
 const initialProfile = { name: 'Ada Lovelace', email: 'ada@example.com' }
 
-export function DialogProfileExample({
-  theme = radiant,
-  mode = 'light'
-}: {
-  theme?: Theme
-  mode?: ThemeMode
-}) {
-  const [off, setOff] = useState(false)
-  const selected = useMemo<Theme>(
-    () => ({ ...theme, motion: { ...theme.motion, mode: off ? 'off' : theme.motion.mode } }),
-    [theme, off]
-  )
+export function DialogProfileExample() {
   return (
     <ThemeScope
-      theme={selected}
-      mode={mode}
+      theme={radiant}
+      mode="light"
       style={{ maxWidth: '40rem', minWidth: 0, padding: '.5rem', boxSizing: 'border-box' }}
     >
       <MotionProvider>
-        <Checkbox
-          label="Turn off spatial motion"
-          checked={off}
-          onChange={event => setOff(event.target.checked)}
-        />
-        <ProfileEditor off={selected.motion.mode === 'off'} />
+        <ProfileEditor />
       </MotionProvider>
     </ThemeScope>
   )
 }
 
-function ProfileEditor({ off }: { off: boolean }) {
+function ProfileEditor() {
   const ready = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
   const reduced = useReducedMotion()
   const [saved, setSaved] = useState(initialProfile)
@@ -232,49 +214,28 @@ function ProfileEditor({ off }: { off: boolean }) {
         </Dialog>
         <output>{feedback}</output>
         <CardDescription>
-          Spatial motion: {reduced ? 'reduced by system' : off ? 'off' : 'on'}. Focus and dismissal
-          stay native.
+          Spatial motion: {reduced ? 'reduced by system' : 'on'}. Focus and dismissal stay native.
         </CardDescription>
       </CardContent>
     </Card>
   )
 }
 
-export function DialogTransitionExample({
-  theme = radiant,
-  mode = 'light'
-}: {
-  theme?: Theme
-  mode?: ThemeMode
-}) {
-  const [off, setOff] = useState(false)
-  const selected = useMemo<Theme>(
-    () => ({ ...theme, motion: { ...theme.motion, mode: off ? 'off' : theme.motion.mode } }),
-    [theme, off]
-  )
+export function DialogTransitionExample() {
   return (
     <ThemeScope
-      theme={selected}
-      mode={mode}
+      theme={radiant}
+      mode="light"
       style={{ maxWidth: '40rem', minWidth: 0, padding: '.5rem', boxSizing: 'border-box' }}
     >
       <MotionProvider>
-        <TransitionLab
-          off={off}
-          onOffChange={setOff}
-        />
+        <TransitionLab />
       </MotionProvider>
     </ThemeScope>
   )
 }
 
-function TransitionLab({
-  off,
-  onOffChange
-}: {
-  off: boolean
-  onOffChange: (value: boolean) => void
-}) {
+function TransitionLab() {
   const ready = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
   const reduced = useReducedMotion()
   const [open, setOpen] = useState(false)
@@ -290,11 +251,6 @@ function TransitionLab({
   return (
     <div style={{ display: 'grid', justifyItems: 'start', gap: '1rem', minWidth: 0 }}>
       <p style={{ margin: 0 }}>A quick return, a longer read, or a quieter entrance.</p>
-      <Checkbox
-        label="Turn off spatial motion"
-        checked={off}
-        onChange={event => onOffChange(event.target.checked)}
-      />
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -312,11 +268,6 @@ function TransitionLab({
             label="More detail"
             checked={large}
             onChange={event => setLarge(event.target.checked)}
-          />
-          <Checkbox
-            label="Pause spatial motion"
-            checked={off}
-            onChange={event => onOffChange(event.target.checked)}
           />
           <Checkbox
             label="Disable content motion"
@@ -363,8 +314,7 @@ function TransitionLab({
             </Button>
           </form>
           <output>
-            Spatial motion:{' '}
-            {reduced ? 'reduced by system' : off ? 'off' : contentOff ? 'content off' : 'on'}.
+            Spatial motion: {reduced ? 'reduced by system' : contentOff ? 'content off' : 'on'}.
           </output>
         </DialogContent>
       </Dialog>

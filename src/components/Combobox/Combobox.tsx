@@ -786,14 +786,15 @@ export type ComboboxTriggerProps = WithoutToggle<
   >
 >
 export type ComboboxRenderProps = ButtonRenderProps
-export function ComboboxTrigger({
-  children,
+/** A Button inside the control whose toggle, type and state props stay locked. */
+function ComboboxAction({
+  wellClass,
   className,
   render,
-  onClick,
   onPointerDown,
   ...props
-}: ComboboxTriggerProps) {
+}: ComboboxTriggerProps &
+  Pick<ButtonProps, 'tabIndex' | 'aria-controls' | 'aria-expanded'> & { wellClass: string }) {
   const box = useComboboxContext()
   const inWell = useContext(WellContext)
   return (
@@ -813,10 +814,23 @@ export function ComboboxTrigger({
       render={resolved => {
         const native = {
           ...resolved,
-          className: cn(comboboxActionClass, inWell && 'absolute inset-y-1 end-1 w-8', className)
+          className: cn(comboboxActionClass, inWell && wellClass, className)
         }
         return render ? render(native) : <button {...native} />
       }}
+      onPointerDown={event => {
+        onPointerDown?.(event)
+        if (!event.defaultPrevented) event.preventDefault()
+      }}
+    />
+  )
+}
+export function ComboboxTrigger({ children, onClick, ...props }: ComboboxTriggerProps) {
+  const box = useComboboxContext()
+  return (
+    <ComboboxAction
+      {...props}
+      wellClass="absolute inset-y-1 end-1 w-8"
       tabIndex={-1}
       aria-label={props['aria-label'] ?? (box.textInput ? 'Show suggestions' : 'Show options')}
       aria-controls={box.open ? box.listId : undefined}
@@ -829,10 +843,6 @@ export function ComboboxTrigger({
         false,
         props['data-slot']
       )}
-      onPointerDown={event => {
-        onPointerDown?.(event)
-        if (!event.defaultPrevented) event.preventDefault()
-      }}
       onClick={event => {
         onClick?.(event)
         if (!event.defaultPrevented) {
@@ -862,20 +872,12 @@ export function ComboboxTrigger({
           }
         />
       )}
-    </Button>
+    </ComboboxAction>
   )
 }
 export type ComboboxClearProps = ComboboxTriggerProps
-export function ComboboxClear({
-  children,
-  className,
-  render,
-  onClick,
-  onPointerDown,
-  ...props
-}: ComboboxClearProps) {
+export function ComboboxClear({ children, onClick, ...props }: ComboboxClearProps) {
   const box = useComboboxContext()
-  const inWell = useContext(WellContext)
   if (
     box.textInput
       ? box.query === ''
@@ -883,26 +885,9 @@ export function ComboboxClear({
   )
     return null
   return (
-    <Button
-      variant="ghost"
-      tone="neutral"
+    <ComboboxAction
       {...props}
-      pressed={undefined}
-      defaultPressed={undefined}
-      onPressedChange={undefined}
-      aria-pressed={undefined}
-      type="button"
-      disabled={box.disabled || box.readOnly}
-      pending={false}
-      motion="off"
-      controlSize={box.controlSize}
-      render={resolved => {
-        const native = {
-          ...resolved,
-          className: cn(comboboxActionClass, inWell && 'self-stretch px-2', className)
-        }
-        return render ? render(native) : <button {...native} />
-      }}
+      wellClass="self-stretch px-2"
       tabIndex={box.multiple ? 0 : -1}
       aria-label={props['aria-label'] ?? (box.textInput ? 'Clear text' : 'Clear selection')}
       data-slot={componentSlot(
@@ -912,10 +897,6 @@ export function ComboboxClear({
         false,
         props['data-slot']
       )}
-      onPointerDown={event => {
-        onPointerDown?.(event)
-        if (!event.defaultPrevented) event.preventDefault()
-      }}
       onClick={event => {
         onClick?.(event)
         if (!event.defaultPrevented) box.commit(null)
@@ -941,7 +922,7 @@ export function ComboboxClear({
           }
         />
       )}
-    </Button>
+    </ComboboxAction>
   )
 }
 export function ComboboxPortal({ children }: { children?: ReactNode }) {

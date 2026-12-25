@@ -81,12 +81,12 @@ test('one tab stop spans actual Buttons, ToggleGroup, Link and Menu without ente
     bold = buttons.find(button => button.textContent === 'Bold')!,
     italic = buttons.find(button => button.textContent === 'Italic')!,
     more = buttons.find(button => button.textContent === 'More')!,
-    link = toolbar.querySelector('a')!
-  expect(
-    Array.from(toolbar.querySelectorAll<HTMLElement>('button,a')).filter(
-      item => item.tabIndex === 0
-    )
-  ).toEqual([undo])
+    link = toolbar.querySelector('a')!,
+    stops = () =>
+      Array.from(toolbar.querySelectorAll<HTMLElement>('button,a')).filter(
+        item => item.tabIndex === 0
+      )
+  expect(stops()).toEqual([undo])
   await act(async () => undo.focus())
   await act(async () => userEvent.keyboard('{ArrowRight}'))
   expect(bold).toHaveFocus()
@@ -94,6 +94,7 @@ test('one tab stop spans actual Buttons, ToggleGroup, Link and Menu without ente
   expect(bold).toHaveAttribute('aria-pressed', 'false')
   await act(async () => userEvent.keyboard('{ArrowRight}'))
   expect(italic).toHaveFocus()
+  expect(stops()).toEqual([italic])
   await act(async () => userEvent.keyboard('{ArrowRight}'))
   expect(more).toHaveFocus()
   await act(async () => userEvent.keyboard('{ArrowDown}'))

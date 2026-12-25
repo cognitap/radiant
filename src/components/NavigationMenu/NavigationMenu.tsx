@@ -33,6 +33,7 @@ import type { ValueOwner } from '../../react/useNativeOwner.js'
 import { useTransitionHost } from '../../motion/host.js'
 import type { ControlSize } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
+import { writeIndicatorTarget } from '../shared/indicatorTarget.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 
 export type NavigationMenuProps = Omit<
@@ -621,17 +622,8 @@ export function NavigationMenuViewport({
         (rtl ? anchor.right - rect.left : anchor.left - rect.left) / scale -
         root.clientLeft -
         (rtl ? width : 0)
-      const target = [
-        Math.max(0, Math.min(root.clientWidth - width, start)),
-        sideOffset,
-        width,
-        height
-      ]
-      for (const [index, axis] of ['x', 'y', 'width', 'height'].entries())
-        viewport.style.setProperty(`--_rad-indicator-target-${axis}`, `${target[index]}px`)
-      const serialized = JSON.stringify(target)
-      if (viewport.getAttribute('data-rad-indicator-target') !== serialized)
-        viewport.setAttribute('data-rad-indicator-target', serialized)
+      const x = Math.max(0, Math.min(root.clientWidth - width, start))
+      writeIndicatorTarget(viewport, [x, sideOffset, width, height])
     }
     let frame = 0
     const schedule = () => {

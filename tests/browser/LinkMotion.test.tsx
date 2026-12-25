@@ -1,16 +1,11 @@
 import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import { Button, Link, ThemeScope, defineTheme, type LinkVariant } from '../../src/index.js'
 import { MotionProvider, MotionLink, type MotionLinkProps } from '../../src/motion/react.js'
-import '../../.storybook/styles.css'
+import { mount as mountTree } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 const scale = (node: HTMLElement) => Number(node.style.scale || 1)
 const theme = defineTheme({
   id: 'link-motion',
@@ -24,26 +19,12 @@ const scope = (children: ReactNode) => (
     </ThemeScope>
   </StrictMode>
 )
-async function mount(children: ReactNode) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  const root = createRoot(host)
-  mounted.push({ root, host })
-  await act(async () => root.render(scope(children)))
-  return { host, root }
-}
+const mount = (children: ReactNode) => mountTree(scope(children))
 function pointer(node: HTMLElement, type: string, pointerId = 1) {
   node.dispatchEvent(
     new PointerEvent(type, { bubbles: true, button: 0, pointerId, isPrimary: true })
   )
 }
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await act(async () => commands.emulatePreferences({ reducedMotion: 'no-preference' }))
-})
 
 test('lost capture releases the same physical spring as Button and forwards the consumer once', async () => {
   const lost = vi.fn()
@@ -166,7 +147,7 @@ test('action/inline changes, local off and live reduced motion preserve refs, sc
       Destination
     </MotionLink>
   )
-  const { host, root } = await mount(render())
+  const { host, render: rerender } = await mount(render())
   const link = host.querySelector('a')!
   pointer(link, 'pointerdown')
   await until(() => scale(link) < 0.99)
@@ -176,32 +157,30 @@ test('action/inline changes, local off and live reduced motion preserve refs, sc
   for (let i = 0; i < 6; i++) await frame()
   expect(scale(link)).toBe(1)
   for (const variant of ['inline', 'subtle'] as const satisfies readonly LinkVariant[]) {
-    await act(async () => root.render(scope(render({ variant }))))
+    await rerender(scope(render({ variant })))
     pointer(link, 'pointerdown')
     for (let i = 0; i < 6; i++) await frame()
     expect(link.style.scale).toBe('')
   }
-  await act(async () => root.render(scope(render())))
+  await rerender(scope(render()))
   pointer(link, 'pointerdown')
   await until(() => scale(link) < 0.99)
-  await act(async () => root.render(scope(render({ motion: 'off' }))))
+  await rerender(scope(render({ motion: 'off' })))
   expect(link.style.scale).toBe('')
-  await act(async () =>
-    root.render(scope(render({ style: { scale: '.9', transform: 'rotate(3deg)' } })))
-  )
+  await rerender(scope(render({ style: { scale: '.9', transform: 'rotate(3deg)' } })))
   pointer(link, 'pointerdown')
   await frame()
   expect(link.style.scale).toBe('0.9')
   expect(link.style.transform).toBe('rotate(3deg)')
   const cleaned = cleanup.mock.calls.length
-  await act(async () => root.render(null))
+  await rerender(null)
   expect(cleanup).toHaveBeenCalledTimes(cleaned + 1)
   expect(link.style.scale).toBe('0.9')
 })
 
 test('keyboard Enter springs without changing native Space or cancelled input behavior', async () => {
   const clicked = vi.fn<NonNullable<MotionLinkProps['onClick']>>(event => event.preventDefault())
-  const { host, root } = await mount(
+  const { host, render: rerender } = await mount(
     <MotionLink
       href="#destination"
       variant="solid"
@@ -222,17 +201,15 @@ test('keyboard Enter springs without changing native Space or cancelled input be
   expect(clicked).toHaveBeenCalledOnce()
   await act(async () => userEvent.keyboard('[/Enter]'))
   await until(() => scale(link) === 1)
-  await act(async () =>
-    root.render(
-      scope(
-        <MotionLink
-          href="#destination"
-          variant="solid"
-          onPointerDown={event => event.preventDefault()}
-        >
-          Cancelled
-        </MotionLink>
-      )
+  await rerender(
+    scope(
+      <MotionLink
+        href="#destination"
+        variant="solid"
+        onPointerDown={event => event.preventDefault()}
+      >
+        Cancelled
+      </MotionLink>
     )
   )
   pointer(link, 'pointerdown')
@@ -251,18 +228,11 @@ test('MotionLink hydrates onto one native anchor and ordinary inline Link stays 
       Destination
     </MotionLink>
   )
-  const html = renderToString(tree)
-  const host = document.createElement('div')
-  host.innerHTML = html
-  document.body.append(host)
-  const link = host.querySelector('a')!
-  expect(link.style.scale).toBe('')
-  const errors: unknown[] = []
-  await act(async () => {
-    const root = hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-    mounted.push({ root, host })
+  let link: Element | null = null
+  await mountTree(tree, true, host => {
+    link = host.querySelector('a')
+    expect(host.querySelector('a')!.style.scale).toBe('')
   })
-  expect(errors).toEqual([])
   expect(ref.current).toBe(link)
   const plain = await mount(<Link href="#destination">Inline reference</Link>)
   pointer(plain.host.querySelector('a')!, 'pointerdown')

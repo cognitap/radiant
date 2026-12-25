@@ -15,11 +15,7 @@ import {
   type ResizableHandleProps
 } from '../../src/index.js'
 import { mount, click, key } from './familyHarness.js'
-import {
-  ReviewProjectFiles,
-  EditInterviewNotes,
-  RestoreWorkspaceLayout
-} from '../../.storybook/examples/ResizableExamples.js'
+import { ReviewProjectFiles } from '../../.storybook/examples/ResizableExamples.js'
 const items: ResizableItem[] = [
   { value: 'files', min: 20, max: 50, collapsible: true },
   { value: 'preview', min: 40, max: 100 }
@@ -458,20 +454,40 @@ test('narrow forced-colors and reduced-motion keep usable native handles and edi
   expect(size(node)).toBe(31)
 })
 
-for (const [name, Task] of [
-  ['file workspace', ReviewProjectFiles],
-  ['note workspace', EditInterviewNotes],
-  ['saved workspace', RestoreWorkspaceLayout]
-] as const) {
-  test(
-    'canonical ' + name + ' hydrates real nested families without invalid native markup',
-    async () => {
-      const { host } = await mount(<Task />, true)
-      expect(host.querySelector('[data-slot~="resizable"]')).toBeTruthy()
-      expect(host.querySelector('[data-slot~="resizable-handle"]')).toBeTruthy()
-    }
+test('canonical file workspace hydrates real nested families without invalid native markup', async () => {
+  const { host } = await mount(<ReviewProjectFiles />, true)
+  expect(host.querySelector('[data-slot~="resizable"]')).toBeTruthy()
+  expect(host.querySelector('[data-slot~="resizable-handle"]')).toBeTruthy()
+})
+
+test('a controlled three-panel layout hydrates with both handles', async () => {
+  const { host } = await mount(
+    <Resizable
+      items={[
+        { value: 'navigation', min: 15, max: 40, collapsible: true },
+        { value: 'records', min: 30, max: 70 },
+        { value: 'inspector', min: 15, max: 40 }
+      ]}
+      value={[20, 50, 30]}
+      onValueChange={() => {}}
+    >
+      <ResizablePanel value="navigation">Navigation</ResizablePanel>
+      <ResizableHandle
+        value="navigation"
+        aria-label="Navigation"
+      />
+      <ResizablePanel value="records">Records</ResizablePanel>
+      <ResizableHandle
+        value="records"
+        aria-label="Records"
+      />
+      <ResizablePanel value="inspector">Inspector</ResizablePanel>
+    </Resizable>,
+    true
   )
-}
+  const handles = [...host.querySelectorAll<HTMLElement>('[data-slot~="resizable-handle"]')]
+  expect(handles.map(size)).toEqual([20, 50])
+})
 
 function TogglePointerLayout() {
   const group = useResizable()

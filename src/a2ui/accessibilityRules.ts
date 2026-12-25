@@ -75,6 +75,20 @@ export function controlLabelRule(options: ControlLabelRuleOptions = {}): A2uiAcc
   }
 }
 
+/** Requires a component to have a `label` that names its `named` part, such as `graph`. */
+export function labelRule(id: string, named: string): A2uiAccessibilityRule {
+  return {
+    id,
+    check(component) {
+      if (hasText(component.label)) return
+      return {
+        prop: 'label',
+        message: `${describe(component)} has no label to name its ${named}.`
+      }
+    }
+  }
+}
+
 /** Built-in components whose renderer announces `accessibility.label` as their name. */
 const LABEL_RENDERING_COMPONENTS = new Set(['Icon', 'Image', 'Video', 'AudioPlayer'])
 

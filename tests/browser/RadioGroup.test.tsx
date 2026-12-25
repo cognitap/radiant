@@ -1,35 +1,8 @@
-import { act, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { act, StrictMode } from 'react'
+import { expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Radio, RadioGroup } from '../../src/index.js'
-import '../../.storybook/styles.css'
-
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: { host: HTMLDivElement; root: Root }[] = []
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root!: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ host, root })
-  expect(errors).toEqual([])
-  return host
-}
-afterEach(async () => {
-  for (const { host, root } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-})
+import { mount } from './familyHarness.js'
 
 function Plans({ name }: { name?: string }) {
   return (
@@ -66,7 +39,7 @@ function Plans({ name }: { name?: string }) {
 }
 
 test('an unnamed group still groups its radios, moves with arrows and submits one value', async () => {
-  const host = await mount(
+  const { host } = await mount(
     <StrictMode>
       <Plans />
     </StrictMode>,
@@ -96,7 +69,7 @@ test('an unnamed group still groups its radios, moves with arrows and submits on
 })
 
 test('a named group submits under that name', async () => {
-  const host = await mount(<Plans name="plan" />)
+  const { host } = await mount(<Plans name="plan" />)
   const form = host.querySelector('form')!
   const [free] = host.querySelectorAll('input')
   await act(async () => free.click())
@@ -104,7 +77,7 @@ test('a named group submits under that name', async () => {
 })
 
 test('a radio description is announced with the input, merged with caller ids and styled by its part', async () => {
-  const host = await mount(
+  const { host } = await mount(
     <>
       <p id="note">Billed yearly</p>
       <RadioGroup label="Plan">
@@ -136,7 +109,7 @@ test('a radio description is announced with the input, merged with caller ids an
 })
 
 test('a root form reaches every radio, so a group outside its form still submits', async () => {
-  const host = await mount(
+  const { host } = await mount(
     <>
       <form id="checkout" />
       <RadioGroup
@@ -165,7 +138,7 @@ test('a root form reaches every radio, so a group outside its form still submits
 })
 
 test('only an invalid group paints and marks its radios invalid', async () => {
-  const host = await mount(
+  const { host } = await mount(
     <div data-invalid="">
       <RadioGroup
         label="Invalid"
@@ -200,7 +173,7 @@ test('only an invalid group paints and marks its radios invalid', async () => {
 })
 
 test('each radio carries the group error before its own ids; the fieldset keeps help and caller ids', async () => {
-  const host = await mount(
+  const { host } = await mount(
     <form>
       <p id="group-note">Group note</p>
       <p id="option-note">Option note</p>
@@ -257,7 +230,7 @@ test('each radio carries the group error before its own ids; the fieldset keeps 
 })
 
 test('a valid group keeps help on the fieldset; an empty invalid group keeps its error there', async () => {
-  const host = await mount(
+  const { host } = await mount(
     <>
       <RadioGroup
         label="Plan"

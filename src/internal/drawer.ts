@@ -141,19 +141,14 @@ export function bindDrawer(
     }
     if (prior?.handle.hasPointerCapture(prior.id)) prior.handle.releasePointerCapture(prior.id)
   }
+  function resolveSide() {
+    const rtl = view.getComputedStyle(node).direction === 'rtl'
+    if (options.side !== 'start' && options.side !== 'end') return options.side
+    return (options.side === 'start') === rtl ? 'right' : 'left'
+  }
   function sync() {
     if (destroyed) return
-    const rtl = view.getComputedStyle(node).direction === 'rtl'
-    const side =
-      options.side === 'start'
-        ? rtl
-          ? 'right'
-          : 'left'
-        : options.side === 'end'
-          ? rtl
-            ? 'left'
-            : 'right'
-          : options.side
+    const side = resolveSide()
     if (side !== physical) {
       cancel()
       physical = side
@@ -270,18 +265,7 @@ export function bindDrawer(
   const observer = new view.MutationObserver(sync)
   observer.observe(node, { attributes: true, attributeFilter: ['open'] })
   const direction = new view.MutationObserver(() => {
-    const rtl = view.getComputedStyle(node).direction === 'rtl'
-    const expected =
-      options.side === 'start'
-        ? rtl
-          ? 'right'
-          : 'left'
-        : options.side === 'end'
-          ? rtl
-            ? 'left'
-            : 'right'
-          : options.side
-    if (physical !== expected) sync()
+    if (physical !== resolveSide()) sync()
   })
   for (let ancestor: HTMLElement | null = node; ancestor; ancestor = ancestor.parentElement)
     direction.observe(ancestor, { attributes: true, attributeFilter: ['dir', 'class', 'style'] })

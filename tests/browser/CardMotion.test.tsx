@@ -1,17 +1,8 @@
-import {
-  act,
-  createElement,
-  createRef,
-  StrictMode,
-  useLayoutEffect,
-  useRef,
-  type ReactNode
-} from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { act, createElement, createRef, StrictMode, useLayoutEffect, useRef } from 'react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import {
   Card,
   CardHeader,
@@ -25,38 +16,12 @@ import {
 } from '../../src/index.js'
 import { useSpringLayout, useReducedMotion } from '../../src/motion/react.js'
 import { CardDashboardExample } from '../../.storybook/examples/CardExamples.js'
-import '../../.storybook/styles.css'
+import { mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const theme = defineTheme({
   id: 'card-proof',
   name: 'Card proof',
   motion: { spring: { stiffness: 180, damping: 16 } }
-})
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  const errors: unknown[] = []
-  let root: Root
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root: root!, host })
-  expect(errors).toEqual([])
-  return { root: root!, host }
-}
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await commands.emulatePreferences({ reducedMotion: 'no-preference' })
 })
 
 test('parts keep native hosts, heading semantics, caller styling, additive identities and DOM refs', async () => {
@@ -71,7 +36,7 @@ test('parts keep native hosts, heading semantics, caller styling, additive ident
       card.current = node
       return cleanup
     })
-  const { host, root } = await mount(
+  const { host, render } = await mount(
     <Card
       ref={ref}
       title="Caller surface"
@@ -106,7 +71,7 @@ test('parts keep native hosts, heading semantics, caller styling, additive ident
   expect(description.current!.tagName).toBe('P')
   expect(content.current!.tagName).toBe('DIV')
   expect(footer.current!.tagName).toBe('DIV')
-  await act(async () => root.render(null))
+  await render(null)
   expect(cleanup).toHaveBeenCalledTimes(1)
 })
 
@@ -241,7 +206,7 @@ for (const mode of ['light', 'dark'] as const) {
         </ThemeScope>
       </StrictMode>
     )
-    const { host, root } = await mount(tree(2))
+    const { host, render } = await mount(tree(2))
     const slot = host.querySelector<HTMLElement>('[data-key=a]')!,
       part = slot.firstElementChild as HTMLElement,
       card = slot.querySelector<HTMLElement>('[data-slot=card]')!,
@@ -251,7 +216,7 @@ for (const mode of ['light', 'dark'] as const) {
       await userEvent.type(input, 'Keep this draft')
       input.setSelectionRange(2, 6)
     })
-    await act(async () => root.render(tree(1, true, true)))
+    await render(tree(1, true, true))
     await until(() => layout!.isAnimating())
     expect(host.querySelector('[data-key=a]')).toBe(slot)
     expect(document.activeElement).toBe(input)
@@ -265,7 +230,7 @@ for (const mode of ['light', 'dark'] as const) {
     expect(card.style.translate).toBe('')
     expect(part.style.scale).toBe('')
     expect(part.style.transform).toBe('')
-    await act(async () => root.render(tree(2, false)))
+    await render(tree(2, false))
     await until(() => !layout!.isAnimating())
     expect(part.style.position).toBe('')
     expect(part.style.width).toBe('')
@@ -291,11 +256,11 @@ test('live theme off/reduced motion settle layout and disposal restores dedicate
       </ThemeScope>
     </StrictMode>
   )
-  const { host, root } = await mount(tree(2))
+  const { host, render } = await mount(tree(2))
   const slot = host.querySelector<HTMLElement>('[data-key=a]')!,
     part = slot.firstElementChild as HTMLElement,
     card = slot.querySelector<HTMLElement>('[data-slot=card]')!
-  await act(async () => root.render(tree(1)))
+  await render(tree(1))
   await until(() => layout!.isAnimating())
   await act(async () => {
     await commands.emulatePreferences({ reducedMotion: 'reduce' })
@@ -307,12 +272,12 @@ test('live theme off/reduced motion settle layout and disposal restores dedicate
     await commands.emulatePreferences({ reducedMotion: 'no-preference' })
   })
   await until(() => host.querySelector('[data-reduced]')?.getAttribute('data-reduced') === 'false')
-  await act(async () => root.render(tree(2, true)))
+  await render(tree(2, true))
   expect(layout!.isAnimating()).toBe(false)
   expect(part.style.width).toBe('')
-  await act(async () => root.render(tree(1)))
+  await render(tree(1))
   await until(() => layout!.isAnimating())
-  await act(async () => root.render(null))
+  await render(null)
   expect(part.style.position).toBe('')
   expect(slot.style.height).toBe('')
   expect(card.style.transform).toBe('translateX(2px)')
@@ -386,8 +351,8 @@ test('wide-to-narrow dashboard reflow contains moving parts before they settle',
       <CardDashboardExample />
     </div>
   )
-  const { host, root } = await mount(tree('900px'))
-  await act(async () => root.render(tree('280px')))
+  const { host, render } = await mount(tree('900px'))
+  await render(tree('280px'))
   const board = host.querySelector<HTMLElement>('[data-board]')!
   expect(board.scrollWidth).toBeLessThanOrEqual(280)
   for (let i = 0; i < 12; i++) {

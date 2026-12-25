@@ -74,6 +74,7 @@ import {
 import {
   A2uiLabelsContext,
   A2uiToastHostContext,
+  EMPTY_LABELS,
   type A2uiSurfaceLabels
 } from './surfaceContext.js'
 import {
@@ -812,6 +813,11 @@ function createSurfaceStore(
 
 const zeroPlaceholders = () => 0
 
+function sameLabels(a: A2uiSurfaceLabels, b: A2uiSurfaceLabels) {
+  const keys = Object.keys({ ...a, ...b }) as (keyof A2uiSurfaceLabels)[]
+  return keys.every(key => Object.is(a[key], b[key]))
+}
+
 /**
  * Renders an A2UI 1.0 surface directly onto Radiant components via `@a2ui/web_core`.
  * Merges appended patches incrementally by stable node ID to keep local state, focus,
@@ -880,117 +886,11 @@ export function A2uiSurface({
     zeroPlaceholders
   )
   const waiting = !rootNode && phase !== 'closed' && phase !== 'refused'
-  const modalClose = labels?.modalClose
-  const toastClose = labels?.toastClose
   const notifications = labels?.notifications?.trim()
-  const revealPrevious = labels?.revealPrevious
-  const revealNext = labels?.revealNext
-  const revealPosition = labels?.revealPosition
-  const revealPlay = labels?.revealPlay
-  const revealPause = labels?.revealPause
-  const filter = labels?.filter
-  const sortableInstructions = labels?.sortableInstructions
-  const sortablePickUp = labels?.sortablePickUp
-  const sortableMove = labels?.sortableMove
-  const sortableDrop = labels?.sortableDrop
-  const sortableCancel = labels?.sortableCancel
-  const sortableHandle = labels?.sortableHandle
-  const dragDropInstructions = labels?.dragDropInstructions
-  const dragDropPickUp = labels?.dragDropPickUp
-  const dragDropMove = labels?.dragDropMove
-  const dragDropDrop = labels?.dragDropDrop
-  const dragDropCancel = labels?.dragDropCancel
-  const dragDropFull = labels?.dragDropFull
-  const dragDropHandle = labels?.dragDropHandle
-  const audioPlay = labels?.audioPlay
-  const audioPause = labels?.audioPause
-  const audioSeek = labels?.audioSeek
-  const timerStart = labels?.timerStart
-  const timerPause = labels?.timerPause
-  const timerSeek = labels?.timerSeek
-  const audioError = labels?.audioError
-  const zoomIn = labels?.zoomIn
-  const zoomOut = labels?.zoomOut
-  const zoomReset = labels?.zoomReset
-  const relationOutgoing = labels?.relationOutgoing
-  const relationIncoming = labels?.relationIncoming
-  const relationGraphSummary = labels?.relationGraphSummary
-  const labelValue = useMemo(
-    () => ({
-      modalClose,
-      notifications,
-      toastClose,
-      revealPrevious,
-      revealNext,
-      revealPosition,
-      revealPlay,
-      revealPause,
-      filter,
-      sortableInstructions,
-      sortablePickUp,
-      sortableMove,
-      sortableDrop,
-      sortableCancel,
-      sortableHandle,
-      dragDropInstructions,
-      dragDropPickUp,
-      dragDropMove,
-      dragDropDrop,
-      dragDropCancel,
-      dragDropFull,
-      dragDropHandle,
-      audioPlay,
-      audioPause,
-      audioSeek,
-      timerStart,
-      timerPause,
-      timerSeek,
-      audioError,
-      zoomIn,
-      zoomOut,
-      zoomReset,
-      relationOutgoing,
-      relationIncoming,
-      relationGraphSummary
-    }),
-    [
-      modalClose,
-      notifications,
-      toastClose,
-      revealPrevious,
-      revealNext,
-      revealPosition,
-      revealPlay,
-      revealPause,
-      filter,
-      sortableInstructions,
-      sortablePickUp,
-      sortableMove,
-      sortableDrop,
-      sortableCancel,
-      sortableHandle,
-      dragDropInstructions,
-      dragDropPickUp,
-      dragDropMove,
-      dragDropDrop,
-      dragDropCancel,
-      dragDropFull,
-      dragDropHandle,
-      audioPlay,
-      audioPause,
-      audioSeek,
-      timerStart,
-      timerPause,
-      timerSeek,
-      audioError,
-      zoomIn,
-      zoomOut,
-      zoomReset,
-      relationOutgoing,
-      relationIncoming,
-      relationGraphSummary
-    ]
-  )
+  const nextLabels = labels ?? EMPTY_LABELS
+  const [heldLabels, setHeldLabels] = useState(nextLabels)
+  // Equal labels keep one identity, so inline objects do not re-render every label consumer.
+  if (!sameLabels(heldLabels, nextLabels)) setHeldLabels(nextLabels)
   const surface = (
     <div
       ref={surfaceRef}
@@ -1005,7 +905,7 @@ export function A2uiSurface({
     >
       {rootNode ? (
         <A2uiRefusedContext.Provider value={phase === 'refused'}>
-          <A2uiLabelsContext.Provider value={labelValue}>
+          <A2uiLabelsContext.Provider value={heldLabels}>
             <A2uiHeadingScope level={headingLevel}>
               <A2uiNodeRenderer
                 node={rootNode}

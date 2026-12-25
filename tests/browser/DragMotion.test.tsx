@@ -1,29 +1,11 @@
-import { act, useEffect, useRef, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, test, vi } from 'vitest'
+import { act, useEffect, useRef } from 'react'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
+import { mount } from './familyHarness.js'
 import { Button, ThemeScope, defineTheme } from '../../src/index.js'
 import { createSpring, createSpringDrag, bindSpringDrag } from '../../src/motion/index.js'
 import { useSpringDrag } from '../../src/motion/react.js'
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const roots: Root[] = []
-const hosts: HTMLElement[] = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-async function mount(children: ReactNode) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  hosts.push(host)
-  const root = createRoot(host)
-  roots.push(root)
-  await act(async () => root.render(children))
-  return { host, root }
-}
-afterEach(async () => {
-  for (const root of roots.splice(0)) await act(async () => root.unmount())
-  hosts.splice(0).forEach(node => node.remove())
-  await commands.emulatePreferences({ reducedMotion: 'no-preference' })
-})
 test('release seeds signed velocity into Motion physics and re-grab freezes current presentation', async () => {
   const spring = createSpring(60)
   spring.to(0, 500)
@@ -149,7 +131,7 @@ function Handle() {
   )
 }
 test('theme and live reduced motion retain functional controls without animated replay', async () => {
-  const { host, root } = await mount(
+  const { host, render } = await mount(
     <ThemeScope theme={defineTheme({ id: 'drag-proof', name: 'Drag' })}>
       <Handle />
     </ThemeScope>
@@ -168,7 +150,7 @@ test('theme and live reduced motion retain functional controls without animated 
   expect(hookControl.get()).toBe(0)
   await commands.dragHandle('#hook-handle', 50, false, true)
   expect([0, 80, 160]).toContain(hookControl.get())
-  await act(async () => root.render(null))
+  await render(null)
   expect(host.querySelector('button')).toBeNull()
   expect(hookControl.isAnimating()).toBe(false)
 })

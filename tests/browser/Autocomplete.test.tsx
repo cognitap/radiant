@@ -1,7 +1,7 @@
 import { act, createRef, StrictMode } from 'react'
 import { createPortal } from 'react-dom'
 import { expect, test, vi } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
+import { commands } from 'vitest/browser'
 import {
   Autocomplete,
   AutocompleteInput,
@@ -13,17 +13,13 @@ import {
   ThemeScope,
   defineTheme
 } from '../../src/index.js'
-import { mount, click, key, pause, shown } from './familyHarness.js'
+import { mount, click, fill, key, pause, shown } from './familyHarness.js'
 const items = [
   { value: 'Budapest', label: 'Budapest' },
   { value: 'Berlin', label: 'Berlin' },
   { value: 'Lisbon', label: 'Lisbon', disabled: true },
   { value: 'maya@example.com', label: 'Maya Chen' }
 ]
-const fill = (node: HTMLInputElement, value: string) =>
-  act(async () => {
-    await userEvent.fill(node, value)
-  })
 test('native text hydrates with Field relationships, one submitted host and real composition identities', async () => {
   const ref = createRef<HTMLInputElement>(),
     { host } = await mount(

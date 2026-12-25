@@ -9,8 +9,12 @@ test('every Node.js version pin names the release in .nvmrc', () => {
   assert.match(version, /^\d+\.\d+\.\d+$/)
   assert.equal(JSON.parse(read('package.json')).devEngines.runtime.version, version)
   assert.equal(read('pnpm-workspace.yaml').match(/^nodeVersion: (.+)$/m)?.[1], version)
-  for (const file of readdirSync(new URL('../.github/workflows/', import.meta.url))) {
-    const workflow = read(`.github/workflows/${file}`)
+  const workflows = readdirSync(new URL('../.github/workflows/', import.meta.url))
+  for (const file of [
+    '.github/actions/setup/action.yml',
+    ...workflows.map(name => `.github/workflows/${name}`)
+  ]) {
+    const workflow = read(file)
     assert.equal(
       workflow.match(/node-version-file: \.nvmrc/g)?.length ?? 0,
       workflow.match(/uses: actions\/setup-node@/g)?.length ?? 0,

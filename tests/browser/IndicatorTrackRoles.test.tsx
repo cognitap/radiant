@@ -175,6 +175,21 @@ test('checkbox labels use regular weight and allow a caller to make them bold', 
   expect(labels.map(label => getComputedStyle(label).fontWeight)).toEqual(['400', '700'])
 })
 
+test('caller indicator styles reach both checkbox marks', async () => {
+  const { host } = await mount(
+    <Checkbox
+      label="Choice"
+      parts={{ indicator: { style: { scale: '.8', opacity: 0.6 } } }}
+    />
+  )
+  const marks = host.querySelectorAll<HTMLElement>('[data-slot="checkbox-indicator"]')
+  expect(marks).toHaveLength(2)
+  for (const mark of marks) {
+    expect(mark.style.scale).toBe('0.8')
+    expect(mark.style.opacity).toBe('0.6')
+  }
+})
+
 test('pressing a checkbox scales its box and mark together, never under reduced motion', async () => {
   const { host } = await mount(<ThemeScope theme={jelly}>{family}</ThemeScope>)
   const { checkbox } = parts(host)
@@ -185,6 +200,7 @@ test('pressing a checkbox scales its box and mark together, never under reduced 
   await expect.poll(() => getComputedStyle(wrapper).scale).toBe('0.9')
   expect(getComputedStyle(label).scale).toBe('none')
   await act(async () => userEvent.keyboard('{/Space}'))
+  expect(getComputedStyle(checkbox).outlineStyle).not.toBe('none')
   await expect.poll(() => getComputedStyle(wrapper).scale).toBe('none')
   await commands.emulatePreferences({ reducedMotion: 'reduce' })
   await act(async () => userEvent.keyboard('{Space>}'))

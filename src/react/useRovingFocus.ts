@@ -20,7 +20,6 @@ type Options<Node extends HTMLElement> = {
   preferred?: string | null
   orientation: 'horizontal' | 'vertical'
   loop: boolean
-  active?: boolean
   deferTo?: string
   includeAriaDisabled?: boolean
 }
@@ -33,7 +32,6 @@ export function useRovingFocus<Node extends HTMLElement>({
   preferred,
   orientation,
   loop,
-  active = true,
   deferTo,
   includeAriaDisabled = false
 }: Options<Node>) {
@@ -43,7 +41,6 @@ export function useRovingFocus<Node extends HTMLElement>({
     preferred,
     orientation,
     loop,
-    active,
     deferTo,
     includeAriaDisabled
   }
@@ -52,8 +49,7 @@ export function useRovingFocus<Node extends HTMLElement>({
   const settleRef = useRef<(node: Node, measure?: boolean) => ReturnType<LayoutRead>>(() => {})
   const binding = useRef<{ node: Node; layout: LayoutWatch; cleanup: () => void } | null>(null)
   const ownsFocus = (node: Node) => {
-    const { active, deferTo } = latest.current
-    if (!active) return false
+    const { deferTo } = latest.current
     const parent = deferTo ? node.parentElement?.closest(deferTo) : null
     const surface = node.closest('[popover], dialog')
     // React context crosses portals; native focus ownership stops at a new surface.
@@ -121,7 +117,7 @@ export function useRovingFocus<Node extends HTMLElement>({
   })
   useLayoutEffect(() => {
     binding.current?.layout.measure()
-  }, [host, selector, scope, preferred, active, deferTo, includeAriaDisabled])
+  }, [host, selector, scope, preferred, deferTo, includeAriaDisabled])
   useLayoutEffect(() => {
     const node = host.current
     if (!node || binding.current?.node === node) {

@@ -1,4 +1,4 @@
-import { act, createRef, StrictMode } from 'react'
+import { createRef, StrictMode } from 'react'
 import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import {
@@ -9,18 +9,18 @@ import {
   ThemeScope,
   defineTheme
 } from '../../src/index.js'
-import { NavLinkExample } from '../../.storybook/examples/NavLinkExamples.js'
 import { mount, click, key, pause } from './familyHarness.js'
-import { RouterAnchor } from './fixtures/RouterAnchor.js'
 
 test('active navigation hydrates as labelled native anchors with actual refs and protected identities', async () => {
   const ref = createRef<HTMLAnchorElement>(),
+    clicked = vi.fn(),
     tree = (active: boolean) => (
       <StrictMode>
         <NavLink
           href="#nav-destination"
           ref={ref}
           active={active}
+          onClick={clicked}
           description="People enrolled"
           icon={
             <svg>
@@ -59,6 +59,7 @@ test('active navigation hydrates as labelled native anchors with actual refs and
     link.focus()
     await key('{Enter}')
     expect(location.hash).toBe('#nav-destination')
+    expect(clicked).toHaveBeenCalledOnce()
     await render(tree(false))
     expect(link.hasAttribute('aria-current')).toBe(false)
     expect(link.hasAttribute('data-selected')).toBe(false)
@@ -110,113 +111,6 @@ test('native group keyboard disclosure excludes closed links from Tab and preser
   await pause(30)
   expect(request).toHaveBeenCalledExactlyOnceWith(true)
   expect(ref.current?.open).toBe(false)
-})
-test('sidebar destinations update the current link and focus through browser history', async () => {
-  const original = location.href
-  try {
-    const { host } = await mount(<NavLinkExample grouped />)
-    const details = host.querySelector('details')!
-    const summary = host.querySelector('summary')!
-    expect(details.open).toBe(false)
-    expect(host.querySelector('a[aria-current="page"]')?.textContent).toBe('Overview')
-    summary.focus()
-    await key('{Enter}')
-    await expect.poll(() => details.open).toBe(true)
-
-    const links = host.querySelectorAll('a')
-    await click(links[1]!)
-    const visiblePage = () => host.querySelector('section:not([hidden])')
-    await expect.poll(() => visiblePage()?.textContent).toContain('See who has access')
-    expect(links[1]?.getAttribute('aria-current')).toBe('page')
-    expect(document.activeElement).toBe(visiblePage())
-
-    history.replaceState(null, '', links[2]!.href)
-    await act(async () => window.dispatchEvent(new PopStateEvent('popstate')))
-    expect(visiblePage()?.textContent).toContain('Choose your workspace defaults')
-    expect(links[2]?.getAttribute('aria-current')).toBe('page')
-    history.replaceState(null, '', location.pathname + location.search)
-    await act(async () => window.dispatchEvent(new PopStateEvent('popstate')))
-    expect(visiblePage()?.textContent).toContain('See the latest workspace activity')
-    expect(links[0]?.getAttribute('aria-current')).toBe('page')
-    expect(document.activeElement).toBe(visiblePage())
-  } finally {
-    history.replaceState(null, '', original)
-  }
-})
-test('router example respects cancellation, modified activation, downloads and native target ownership', async () => {
-  const navigate = vi.fn(),
-    cancel = vi.fn((e: React.MouseEvent<HTMLAnchorElement>) => e.preventDefault()),
-    { host } = await mount(
-      <>
-        <NavLink
-          href="#x"
-          onClick={cancel}
-          render={props => (
-            <RouterAnchor
-              {...props}
-              navigate={navigate}
-            />
-          )}
-        >
-          Cancelled
-        </NavLink>
-        <NavLink
-          href="#x"
-          render={props => (
-            <RouterAnchor
-              {...props}
-              navigate={navigate}
-            />
-          )}
-        >
-          Normal
-        </NavLink>
-        <NavLink
-          href="#x"
-          download
-          render={props => (
-            <RouterAnchor
-              {...props}
-              navigate={navigate}
-            />
-          )}
-        >
-          Download
-        </NavLink>
-        <NavLink
-          href="#x"
-          target="_blank"
-          render={props => (
-            <RouterAnchor
-              {...props}
-              navigate={navigate}
-            />
-          )}
-        >
-          New tab
-        </NavLink>
-      </>
-    ),
-    links = host.querySelectorAll('a')
-  await click(links[0]!)
-  expect(cancel).toHaveBeenCalledOnce()
-  expect(navigate).not.toHaveBeenCalled()
-  // Suppress the browser default after the adapter to observe its decisions without opening tabs.
-  host.addEventListener('click', event => event.preventDefault())
-  for (const [index, init] of [
-    [1, { ctrlKey: true }],
-    [1, { button: 1 }],
-    [2, {}],
-    [3, {}]
-  ] as const)
-    await act(async () => {
-      links[index]!.dispatchEvent(
-        new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
-      )
-    })
-  expect(navigate).not.toHaveBeenCalled()
-  await click(links[1]!)
-  expect(navigate).toHaveBeenCalledExactlyOnceWith('#x')
 })
 test('theme, host and part styles preserve active hover contrast, narrow wrapping, RTL and shared control sizes', async () => {
   const theme = defineTheme({

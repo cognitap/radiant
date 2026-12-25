@@ -1,6 +1,5 @@
 import { dragSegmentBox } from '../shared/dragSelection.js'
-
-const axes = ['x', 'y', 'width', 'height'] as const
+import { writeIndicatorTarget } from '../shared/indicatorTarget.js'
 
 /** The selected tab's box in the list's scrolled content, or null when no tab is selected. */
 export function readTabIndicator(
@@ -35,13 +34,5 @@ export function writeTabIndicator(
 ) {
   if (mark.hidden !== !target) mark.hidden = !target
   list.toggleAttribute('data-selection-indicator', !!target)
-  if (!target) {
-    mark.removeAttribute('data-rad-indicator-target')
-    return
-  }
-  const serialized = JSON.stringify(target)
-  if (mark.getAttribute('data-rad-indicator-target') === serialized) return
-  for (const [index, axis] of axes.entries())
-    mark.style.setProperty(`--_rad-indicator-target-${axis}`, `${target[index]}px`)
-  mark.setAttribute('data-rad-indicator-target', serialized)
+  writeIndicatorTarget(mark, target)
 }

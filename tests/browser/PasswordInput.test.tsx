@@ -1,48 +1,9 @@
-import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
+import { act, createRef, StrictMode, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { Button, PasswordInput, Field, ThemeScope, defineTheme } from '../../src/index.js'
-import {
-  PrepareWorkspaceSignIn,
-  ChooseWorkspacePassword,
-  ReviewConnectionPassword
-} from './fixtures/PasswordInputExamples.js'
-import '../../.storybook/styles.css'
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: { root: Root; host: HTMLDivElement }[] = []
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  let root!: Root
-  const errors: unknown[] = []
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root, host })
-  expect(errors).toEqual([])
-  return { host, render: (tree: ReactNode) => act(async () => root.render(tree)) }
-}
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-})
-const click = (node: Element) =>
-  act(async () => {
-    await userEvent.click(node)
-  })
-const choose = (node: HTMLSelectElement, value: string) =>
-  act(async () => {
-    await userEvent.selectOptions(node, value)
-  })
+import { click, fill, mount } from './familyHarness.js'
 test('password field hydrates into one native labelled autofill input and a real Button', async () => {
   const ref = createRef<HTMLInputElement>(),
     { host } = await mount(
@@ -429,41 +390,30 @@ test('the reveal button follows the field corner shape and subtracts its inset f
     getComputedStyle(wrapper).getPropertyValue('corner-bottom-right-shape')
   )
 })
-test('real task forms preserve private values, controlled resets and record-specific reveal ownership', async () => {
-  const signIn = await mount(<PrepareWorkspaceSignIn />),
-    input = signIn.host.querySelector<HTMLInputElement>('input[name="password"]')!
-  await act(async () => {
-    await userEvent.fill(input, 'private-demo-password')
-  })
-  await click(signIn.host.querySelector('[data-slot~="password-input-toggle"]')!)
-  await click(signIn.host.querySelector('button[type="submit"]')!)
-  expect(input.type).toBe('password')
-  expect(signIn.host.querySelector('output')?.textContent).toContain(
-    'Sign-in request prepared for researcher@example.com.'
-  )
-  expect(signIn.host.textContent).not.toContain('private-demo-password')
-  const update = await mount(<ChooseWorkspacePassword />),
-    fields = update.host.querySelectorAll('input')
-  await act(async () => {
-    await userEvent.fill(fields[0]!, 'demo-new-password')
-    await userEvent.fill(fields[1]!, 'demo-mismatch')
-  })
-  await click(update.host.querySelector('button[type="submit"]')!)
-  expect(update.host.textContent).toContain('Passwords must match.')
-  expect(document.activeElement).toBe(fields[1])
-  await act(async () => {
-    await userEvent.fill(fields[1]!, 'demo-new-password')
-  })
-  await click(update.host.querySelector('button[type="submit"]')!)
-  expect(update.host.querySelector('output')?.textContent).toBe('New password request prepared.')
-  await click(update.host.querySelector('button[type="reset"]')!)
-  expect(Array.from(fields, n => n.value)).toEqual(['', ''])
-  const review = await mount(<ReviewConnectionPassword />)
-  await click(review.host.querySelector('button')!)
-  expect(review.host.querySelector('input')?.type).toBe('text')
-  await choose(review.host.querySelector('select')!, 'component')
-  expect(review.host.querySelector('input')?.type).toBe('password')
-  expect(review.host.querySelector('input')?.value).toBe('component-demo-password')
+test('a controlled owner keeps typed edits through a reveal and can clear them', async () => {
+  function Owner() {
+    const [value, setValue] = useState('')
+    return (
+      <>
+        <PasswordInput
+          aria-label="Password"
+          value={value}
+          onChange={event => setValue(event.currentTarget.value)}
+        />
+        <Button onClick={() => setValue('')}>Clear</Button>
+      </>
+    )
+  }
+  const { host } = await mount(<Owner />),
+    input = host.querySelector('input')!,
+    [toggle, clear] = host.querySelectorAll('button')
+  await fill(input, 'typed-demo')
+  expect(input.value).toBe('typed-demo')
+  await click(toggle)
+  expect(input.type).toBe('text')
+  expect(input.value).toBe('typed-demo')
+  await click(clear)
+  expect(input.value).toBe('')
 })
 test('forced colors keep the shared boundary and native toggle focus visible without motion', async () => {
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'reduce' })

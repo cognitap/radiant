@@ -58,20 +58,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up pinned pnpm
-        uses: pnpm/action-setup@v6.1.0
-        with:
-          run_install: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up pnpm, Node.js and dependencies
+        uses: ./.github/actions/setup
 
       - name: Check source, library build and the packed package
         run: pnpm check:library
@@ -98,20 +86,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up pinned pnpm
-        uses: pnpm/action-setup@v6.1.0
-        with:
-          run_install: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up pnpm, Node.js and dependencies
+        uses: ./.github/actions/setup
 
       - name: Install headless Chromium
         run: pnpm exec playwright install --only-shell chromium
@@ -144,20 +120,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up pinned pnpm
-        uses: pnpm/action-setup@v6.1.0
-        with:
-          run_install: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up pnpm, Node.js and dependencies
+        uses: ./.github/actions/setup
 
       - name: Install headless Chromium
         run: pnpm exec playwright install --only-shell chromium
@@ -190,20 +154,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up pinned pnpm
-        uses: pnpm/action-setup@v6.1.0
-        with:
-          run_install: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up pnpm, Node.js and dependencies
+        uses: ./.github/actions/setup
 
       - name: Install headless Chromium
         run: pnpm exec playwright install --only-shell chromium
@@ -237,20 +189,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up pinned pnpm
-        uses: pnpm/action-setup@v6.1.0
-        with:
-          run_install: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up pnpm, Node.js and dependencies
+        uses: ./.github/actions/setup
 
       - name: Install headless Chromium
         run: pnpm exec playwright install --only-shell chromium

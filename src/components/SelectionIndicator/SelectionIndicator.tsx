@@ -7,6 +7,7 @@ import { watchLayout } from '../../internal/layoutPass.js'
 import { useTransitionHost } from '../../motion/host.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
+import { writeIndicatorTarget } from '../shared/indicatorTarget.js'
 
 export type SelectionIndicatorProps = Omit<
   ComponentProps<'span'>,
@@ -34,7 +35,6 @@ export type SelectionIndicatorProps = Omit<
   'data-slot'?: string
 }
 
-const axes = ['x', 'y', 'width', 'height'] as const
 const indicatorClass = [
   'pointer-events-none absolute top-0 left-0 z-[-1]',
   '[translate:calc(var(--_rad-indicator-x,var(--_rad-indicator-target-x,0px))_-_var(--rad-selection-indicator-outset-inline,0px))_calc(var(--_rad-indicator-y,var(--_rad-indicator-target-y,0px))_-_var(--rad-selection-indicator-outset-block,0px))]',
@@ -106,12 +106,7 @@ export function SelectionIndicator({
       const target = selected ? boxWithin(selected, container) : null
       return () => {
         if (mark.hidden !== !target) mark.hidden = !target
-        if (!target) return mark.removeAttribute('data-rad-indicator-target')
-        const serialized = JSON.stringify(target)
-        if (mark.getAttribute('data-rad-indicator-target') === serialized) return
-        for (const [index, axis] of axes.entries())
-          mark.style.setProperty(`--_rad-indicator-target-${axis}`, `${target[index]}px`)
-        mark.setAttribute('data-rad-indicator-target', serialized)
+        writeIndicatorTarget(mark, target)
       }
     })
     const observe = () => layout.observe([...matches(itemSelector), ...matches(selector)])

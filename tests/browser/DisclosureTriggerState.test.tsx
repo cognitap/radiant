@@ -1,6 +1,5 @@
-import { act, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, expect, test, vi } from 'vitest'
+import type { ReactNode } from 'react'
+import { expect, test } from 'vitest'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -63,16 +62,7 @@ import {
   TooltipPortal,
   TooltipTrigger
 } from '../../src/index.js'
-import '../../.storybook/styles.css'
-
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: { host: HTMLDivElement; root: Root }[] = []
-afterEach(async () => {
-  for (const { host, root } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-})
+import { mount } from './familyHarness.js'
 
 const items = [
   { value: 'oslo', label: 'Oslo' },
@@ -267,12 +257,9 @@ const cases: { family: string; triggers: string[]; tree: (open: boolean) => Reac
 test.each(cases)(
   '$family triggers mirror aria-expanded in data-state',
   async ({ tree, triggers }) => {
-    const host = document.createElement('div')
-    document.body.append(host)
-    const root = createRoot(host)
-    mounted.push({ host, root })
+    const { render } = await mount(null)
     for (const open of [false, true, false]) {
-      await act(async () => root.render(tree(open)))
+      await render(tree(open))
       for (const slot of triggers) {
         const nodes = document.querySelectorAll(`[data-slot~="${slot}"]`)
         expect(nodes.length, slot).toBeGreaterThan(0)
@@ -290,19 +277,13 @@ test.each(cases)(
 )
 
 test('a tooltip trigger opens nothing, so it carries no disclosure state', async () => {
-  const host = document.createElement('div')
-  document.body.append(host)
-  const root = createRoot(host)
-  mounted.push({ host, root })
-  await act(async () =>
-    root.render(
-      <Tooltip open>
-        <TooltipTrigger>Export</TooltipTrigger>
-        <TooltipPortal>
-          <TooltipContent>Download a CSV file.</TooltipContent>
-        </TooltipPortal>
-      </Tooltip>
-    )
+  const { host } = await mount(
+    <Tooltip open>
+      <TooltipTrigger>Export</TooltipTrigger>
+      <TooltipPortal>
+        <TooltipContent>Download a CSV file.</TooltipContent>
+      </TooltipPortal>
+    </Tooltip>
   )
   const trigger = host.querySelector('[data-slot~="tooltip-trigger"]')!
   expect(trigger.hasAttribute('data-state')).toBe(false)

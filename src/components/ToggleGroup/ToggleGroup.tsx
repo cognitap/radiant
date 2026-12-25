@@ -30,6 +30,7 @@ import { watchLayout, type LayoutWatch } from '../../internal/layoutPass.js'
 import type { ControlSize, Orientation, PartStyle } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { dragSegmentBox, nearestSegment, type SegmentBox } from '../shared/dragSelection.js'
+import { writeIndicatorTarget } from '../shared/indicatorTarget.js'
 
 export type ToggleGroupVariant = 'buttons' | 'segmented'
 export type ToggleGroupValue = Selection
@@ -477,7 +478,7 @@ function Indicator({
         return () => {
           measured.current = true
           if (!mark.hidden) mark.hidden = true
-          mark.removeAttribute('data-rad-indicator-target')
+          writeIndicatorTarget(mark, null)
         }
       const active = gesture.current
       const source = offsetBox(selected)
@@ -489,11 +490,7 @@ function Indicator({
       return () => {
         measured.current = true
         if (mark.hidden) mark.hidden = false
-        const serialized = JSON.stringify(target)
-        if (mark.getAttribute('data-rad-indicator-target') === serialized) return
-        for (const [index, axis] of ['x', 'y', 'width', 'height'].entries())
-          mark.style.setProperty(`--_rad-indicator-target-${axis}`, `${target[index]}px`)
-        mark.setAttribute('data-rad-indicator-target', serialized)
+        writeIndicatorTarget(mark, target)
       }
     })
     const observe = () => layout.observe(items())

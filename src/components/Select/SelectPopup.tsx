@@ -3,8 +3,8 @@
 import { useLayoutEffect, useRef, type ComponentProps, type RefObject } from 'react'
 import { cn } from 'cn'
 import { joinIds } from '../../internal/ids.js'
-import { positionSelect } from '../../internal/select.js'
-import { observeAnchorLocale, syncPopupLocale } from '../../internal/popupLocale.js'
+import { positionSelect, writePlacement } from '../../internal/select.js'
+import { syncPopupLocale, watchPlacement } from '../../internal/popupLocale.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useTransitionHost } from '../../motion/host.js'
 import type { ControlSize } from '../../presentation.js'
@@ -146,14 +146,7 @@ export function SelectPopup({
         aligned: position === 'item-aligned',
         rtl
       })
-      for (const [key, value] of Object.entries({
-        top: next.top,
-        left: next.left,
-        width: next.width,
-        'max-height': next.maxHeight
-      }))
-        if (node.style.getPropertyValue(`--_rad-select-${key}`) !== `${value}px`)
-          node.style.setProperty(`--_rad-select-${key}`, `${value}px`)
+      writePlacement(node, '--_rad-select', next)
     }
     place()
     const active = doc.activeElement as HTMLElement | null
@@ -176,39 +169,16 @@ export function SelectPopup({
       if (target instanceof win.Node && !node.contains(target) && !trigger.contains(target))
         latest.current.close(false)
     }
-    const scroll = (event: Event) => {
+    const move = (event: Event) => {
       if (!(event.target instanceof win.Node) || !node.contains(event.target)) place()
     }
-    let frame = 0
-    const schedule = () => {
-      if (!frame)
-        frame = win.requestAnimationFrame(() => {
-          frame = 0
-          place()
-        })
-    }
-    const observer = new win.ResizeObserver(schedule)
-    const mutations = new win.MutationObserver(schedule)
-    mutations.observe(node, { childList: true, subtree: true, characterData: true })
-    observeAnchorLocale(mutations, trigger)
-    observer.observe(trigger)
-    observer.observe(node)
+    const unwatch = watchPlacement(node, trigger, trigger, place, move)
     doc.addEventListener('pointerdown', outside, true)
     doc.addEventListener('focusin', focusOut)
-    doc.addEventListener('scroll', scroll, true)
-    win.addEventListener('resize', place)
-    win.visualViewport?.addEventListener('resize', place)
-    win.visualViewport?.addEventListener('scroll', place)
     return () => {
-      observer.disconnect()
-      mutations.disconnect()
-      win.cancelAnimationFrame(frame)
+      unwatch()
       doc.removeEventListener('pointerdown', outside, true)
       doc.removeEventListener('focusin', focusOut)
-      doc.removeEventListener('scroll', scroll, true)
-      win.removeEventListener('resize', place)
-      win.visualViewport?.removeEventListener('resize', place)
-      win.visualViewport?.removeEventListener('scroll', place)
     }
   }, [
     select.open,

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import {
   Button,
   Card,
@@ -11,8 +11,7 @@ import {
   RadioGroup,
   ThemeScope,
   useField,
-  type RadioProps,
-  type Theme
+  type RadioProps
 } from '../../src/index.js'
 import { radiant } from '../../src/examples/index.js'
 import { MotionProvider, useReducedMotion, useSpring } from '../../src/motion/react.js'
@@ -104,14 +103,9 @@ const plans = [
 ]
 
 export function RadioPlanExample() {
-  const [off, setOff] = useState(false)
-  const selected = useMemo<Theme>(
-    () => ({ ...radiant, motion: { ...radiant.motion, mode: off ? 'off' : radiant.motion.mode } }),
-    [off]
-  )
   return (
     <ThemeScope
-      theme={selected}
+      theme={radiant}
       mode="light"
       style={{
         maxWidth: '42rem',
@@ -122,18 +116,13 @@ export function RadioPlanExample() {
       }}
     >
       <MotionProvider>
-        <Checkbox
-          label="Turn off spatial motion"
-          checked={off}
-          onChange={event => setOff(event.target.checked)}
-        />
-        <PlanEditor off={selected.motion.mode === 'off'} />
+        <PlanEditor />
       </MotionProvider>
     </ThemeScope>
   )
 }
 
-function PlanEditor({ off }: { off: boolean }) {
+function PlanEditor() {
   const id = useId()
   const first = useRef<HTMLInputElement>(null)
   const ready = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
@@ -294,8 +283,8 @@ function PlanEditor({ off }: { off: boolean }) {
           <output style={{ overflowWrap: 'anywhere' }}>{feedback}</output>
         </form>
         <CardDescription>
-          Spatial motion: {reduced ? 'reduced by system' : off ? 'off' : 'on'}. Selection, keyboard
-          and form values update immediately.
+          Spatial motion: {reduced ? 'reduced by system' : 'on'}. Selection, keyboard and form
+          values update immediately.
         </CardDescription>
       </CardContent>
     </Card>

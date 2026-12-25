@@ -1,9 +1,7 @@
 import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { until } from './controlledTime.js'
+import { frame, until } from './controlledTime.js'
 import {
   Button,
   ThemeScope,
@@ -15,11 +13,7 @@ import {
   DialogClose
 } from '../../src/index.js'
 import { MotionProvider, MotionLink } from '../../src/motion/react.js'
-import '../../.storybook/styles.css'
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const roots: Root[] = []
-const hosts: HTMLElement[] = []
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+import { mount as mountTree } from './familyHarness.js'
 const theme = defineTheme({
   id: 'press-proof',
   name: 'Press proof',
@@ -32,20 +26,7 @@ const scope = (children: ReactNode) => (
     </ThemeScope>
   </StrictMode>
 )
-async function mount(children: ReactNode) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  hosts.push(host)
-  const root = createRoot(host)
-  roots.push(root)
-  await act(async () => root.render(scope(children)))
-  return { host, root }
-}
-afterEach(async () => {
-  for (const root of roots.splice(0)) await act(async () => root.unmount())
-  hosts.splice(0).forEach(node => node.remove())
-  await commands.emulatePreferences({ reducedMotion: 'no-preference' })
-})
+const mount = (children: ReactNode) => mountTree(scope(children))
 function pointer(node: HTMLElement, type: string, pointerId = 1) {
   node.dispatchEvent(
     new PointerEvent(type, {
@@ -112,12 +93,12 @@ test('pending and disabled changes neutralize a held press without losing native
       Save changes
     </Button>
   )
-  const { host, root } = await mount(render())
+  const { host, render: rerender } = await mount(render())
   const button = host.querySelector('button')!
   await act(async () => button.focus())
   pointer(button, 'pointerdown')
   await until(() => scale(button) < 0.99)
-  await act(async () => root.render(scope(render(true))))
+  await rerender(scope(render(true)))
   expect(scale(button)).toBe(1)
   expect(button).toHaveFocus()
   expect(button).toHaveAccessibleName('Save changes')
@@ -125,18 +106,18 @@ test('pending and disabled changes neutralize a held press without losing native
   expect(button).not.toBeDisabled()
   await act(async () => button.click())
   expect(clicks).not.toHaveBeenCalled()
-  await act(async () => root.render(scope(render())))
+  await rerender(scope(render()))
   for (let i = 0; i < 5; i++) await frame()
   expect(scale(button)).toBe(1)
   pointer(button, 'pointerdown')
   await until(() => scale(button) < 0.99)
-  await act(async () => root.render(scope(render(false, true))))
+  await rerender(scope(render(false, true)))
   expect(scale(button)).toBe(1)
   expect(button).toBeDisabled()
   expect(button).toHaveAttribute('name', 'intent')
   expect(button).toHaveAttribute('value', 'save')
   const cleaned = cleanup.mock.calls.length
-  await act(async () => root.render(null))
+  await rerender(null)
   expect(cleanup).toHaveBeenCalledTimes(cleaned + 1)
   expect(button.style.scale).toBe('')
 })
@@ -148,7 +129,7 @@ test('theme motion off suppresses CSS lift and press shifts for Button and compo
     motion: { mode: 'off' },
     components: { button: { hoverLift: '-6px', pressShift: '4px', pressShiftX: '3px' } }
   })
-  const { host, root } = await mount(null)
+  const { host, render: rerender } = await mount(null)
   for (const provider of [false, true]) {
     const actions = (
       <>
@@ -164,12 +145,10 @@ test('theme motion off suppresses CSS lift and press shifts for Button and compo
         </MotionLink>
       </>
     )
-    await act(async () =>
-      root.render(
-        <ThemeScope theme={disabledTheme}>
-          {provider ? <MotionProvider>{actions}</MotionProvider> : actions}
-        </ThemeScope>
-      )
+    await rerender(
+      <ThemeScope theme={disabledTheme}>
+        {provider ? <MotionProvider>{actions}</MotionProvider> : actions}
+      </ThemeScope>
     )
     for (const action of host.querySelectorAll<HTMLElement>('button, a')) {
       await userEvent.hover(action)
@@ -185,7 +164,7 @@ test('theme motion off suppresses CSS lift and press shifts for Button and compo
 })
 
 test('unrelated filter and transition styles do not opt out of springs; scale ownership still wins', async () => {
-  const { host, root } = await mount(
+  const { host, render: rerender } = await mount(
     <Button
       className="grayscale-0"
       style={{ transition: 'opacity 100ms allow-discrete' }}
@@ -196,15 +175,13 @@ test('unrelated filter and transition styles do not opt out of springs; scale ow
   const button = host.querySelector('button')!
   pointer(button, 'pointerdown')
   await until(() => scale(button) < 0.99)
-  await act(async () =>
-    root.render(scope(<Button style={{ scale: '.9', transform: 'rotate(4deg)' }}>Owned</Button>))
-  )
+  await rerender(scope(<Button style={{ scale: '.9', transform: 'rotate(4deg)' }}>Owned</Button>))
   expect(button.style.scale).toBe('0.9')
   pointer(button, 'pointerdown')
   for (let i = 0; i < 5; i++) await frame()
   expect(button.style.scale).toBe('0.9')
   expect(button.style.transform).toBe('rotate(4deg)')
-  await act(async () => root.render(null))
+  await rerender(null)
   expect(button.style.scale).toBe('0.9')
 })
 
@@ -214,7 +191,7 @@ test('live local, theme and reduced-motion changes cancel a hold without replayi
       <Button motion={off ? 'off' : 'inherit'}>Live policy</Button>
     </ThemeScope>
   )
-  const { host, root } = await mount(view())
+  const { host, render: rerender } = await mount(view())
   const button = host.querySelector('button')!
   const stoppedTheme = defineTheme({ id: 'stopped', name: 'Stopped', motion: { mode: 'off' } })
   for (const policy of ['local', 'theme', 'system'] as const) {
@@ -222,14 +199,14 @@ test('live local, theme and reduced-motion changes cancel a hold without replayi
     await until(() => scale(button) < 0.99)
     await act(async () => {
       if (policy === 'system') await commands.emulatePreferences({ reducedMotion: 'reduce' })
-      else if (policy === 'local') root.render(scope(view(true)))
-      else root.render(scope(view(false, stoppedTheme)))
+      else if (policy === 'local') await rerender(scope(view(true)))
+      else await rerender(scope(view(false, stoppedTheme)))
     })
     const stopped = host.querySelector('button')!
     await until(() => scale(stopped) === 1)
     await act(async () => {
       if (policy === 'system') await commands.emulatePreferences({ reducedMotion: 'no-preference' })
-      else root.render(scope(view()))
+      else await rerender(scope(view()))
     })
     for (let i = 0; i < 8; i++) await frame()
     expect(scale(host.querySelector('button')!)).toBe(1)
@@ -303,7 +280,7 @@ test('native submit, Enter/Space, repeat, caller cancellation, disabled/pending 
       </fieldset>
     </form>
   )
-  const { host, root } = await mount(render())
+  const { host, render: rerender } = await mount(render())
   const button = host.querySelector('button')!
   expect(ref.current).toBe(button)
   await userEvent.click(button)
@@ -320,21 +297,19 @@ test('native submit, Enter/Space, repeat, caller cancellation, disabled/pending 
   await until(() => scale(button) < 0.999)
   host.querySelector('fieldset')!.disabled = true
   await until(() => scale(button) === 1)
-  await act(async () => root.render(scope(<Button pending>Busy</Button>)))
+  await rerender(scope(<Button pending>Busy</Button>))
   const busy = host.querySelector('button')!
   pointer(busy, 'pointerdown')
   await frame()
   expect(scale(busy)).toBe(1)
-  await act(async () =>
-    root.render(scope(<Button onPointerDown={event => event.preventDefault()}>Cancelled</Button>))
-  )
+  await rerender(scope(<Button onPointerDown={event => event.preventDefault()}>Cancelled</Button>))
   const cancelled = host.querySelector('button')!
   pointer(cancelled, 'pointerdown')
   await frame()
   expect(scale(cancelled)).toBe(1)
 })
 test('off/reduced motion, styling ownership, real Dialog actions and hydration', async () => {
-  const { host, root } = await mount(
+  const { host, render: rerender } = await mount(
     <>
       <Button motion="off">Off</Button>
       <Button style={{ scale: '.85' }}>Owned</Button>
@@ -369,37 +344,24 @@ test('off/reduced motion, styling ownership, real Dialog actions and hydration',
   await act(async () => userEvent.keyboard('{Escape}'))
   await until(() => !host.querySelector('dialog')!.open)
   expect(document.activeElement).toBe(open)
-  await act(async () =>
-    root.render(
-      scope(
-        <MotionLink
-          variant="solid"
-          href="#local"
-          onClick={event => event.preventDefault()}
-        >
-          Link
-        </MotionLink>
-      )
+  await rerender(
+    scope(
+      <MotionLink
+        variant="solid"
+        href="#local"
+        onClick={event => event.preventDefault()}
+      >
+        Link
+      </MotionLink>
     )
   )
   const link = host.querySelector('a')!
   expect(link.getAttribute('href')).toBe('#local')
-  const html = renderToString(scope(<Button>Hydrate</Button>))
-  const container = document.createElement('div')
-  container.innerHTML = html
-  document.body.append(container)
-  hosts.push(container)
-  const original = container.querySelector('button')
-  const errors: unknown[] = []
-  await act(async () => {
-    roots.push(
-      hydrateRoot(container, scope(<Button>Hydrate</Button>), {
-        onRecoverableError: error => errors.push(error)
-      })
-    )
+  let original: Element | null = null
+  const hydrated = await mountTree(scope(<Button>Hydrate</Button>), true, container => {
+    original = container.querySelector('button')
   })
-  expect(errors).toEqual([])
-  expect(container.querySelector('button')).toBe(original)
+  expect(hydrated.host.querySelector('button')).toBe(original)
 })
 
 test('actual touch submit and cancellation preserve native activation', async () => {
