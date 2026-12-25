@@ -1128,7 +1128,7 @@ export function a2uiExtensionInstructions(
 /**
  * Generates the A2UI 1.0 basic catalog and the Radiant extension catalog from a canonical
  * Radiant catalog. Entries added through `extendCatalog` join the extension catalog.
- * The basic catalog defines the basic functions Radiant runs, without `A2UI_OMITTED_FUNCTIONS`,
+ * The basic catalog defines the basic functions Radiant runs, without `openUrl`,
  * and the extension catalog the functions Radiant adds.
  */
 export function generateA2uiCatalogs(catalog: Catalog): GeneratedA2uiCatalogs {
@@ -1199,11 +1199,7 @@ function generateUncached(catalog: Catalog): GeneratedA2uiCatalogs {
     )
   }
 
-  const known = new Set([
-    ...Object.keys(catalog.entries),
-    ...A2UI_GENERATED_COMPONENT_NAMES,
-    ...customNames
-  ])
+  const known = new Set([...Object.keys(catalog.entries), ...A2UI_GENERATED_COMPONENT_NAMES])
   const basicSet = new Set(Object.keys(basicComponents))
   const violations = [
     ...findA2uiDescriptionViolations(basicComponents, basicSet, known),

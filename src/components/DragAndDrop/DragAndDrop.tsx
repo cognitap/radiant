@@ -449,7 +449,6 @@ export function DragAndDrop({
     item.style.translate = `${state.x - state.startX - (bounds.left - state.slot.left)}px ${state.y - state.startY - (bounds.top - state.slot.top)}px`
   }
 
-  const containerIndex = (container: string) => containers.indexOf(container)
   // Event handlers registered outside React read the latest render through this ref.
   const actions = {
     committed,
@@ -632,7 +631,7 @@ export function DragAndDrop({
       const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
       if (step) {
         event.preventDefault()
-        const next = containers[containerIndex(grab.to) + (rtl() ? -step : step)]
+        const next = containers[containers.indexOf(grab.to) + (rtl() ? -step : step)]
         if (next) actions.move(next, order[next]!.filter(other => other !== item).length)
         return
       }

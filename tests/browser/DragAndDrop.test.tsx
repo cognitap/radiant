@@ -13,7 +13,6 @@ import {
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
 import { key, mount, pause } from './familyHarness.js'
-import type {} from './touchCommands.js'
 
 const text = {
   instructionsText:

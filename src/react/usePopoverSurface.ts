@@ -87,7 +87,7 @@ export function usePopoverSurface<Node extends HTMLElement>(
   useLayoutEffect(() => {
     const node = nodeRef.current
     const host = node && (trigger ?? element ?? (anchored ? node.parentElement : null))
-    if (!node || !host || !open || generation < 0) return
+    if (!node || !host || !open) return
     // WebKit can report a newly mounted anchor as hidden until layout.
     if (!host.checkVisibility() && (!host.getClientRects().length || !host.checkVisibility()))
       return

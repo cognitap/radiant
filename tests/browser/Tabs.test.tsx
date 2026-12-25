@@ -17,7 +17,6 @@ import {
 } from '../../src/index.js'
 import { TabsOverflowExample } from '../../.storybook/examples/TabsExamples.js'
 import { MotionProvider } from '../../src/motion/react.js'
-import type {} from './touchCommands.js'
 import type {} from './scrollCommands.js'
 import '../../.storybook/styles.css'
 

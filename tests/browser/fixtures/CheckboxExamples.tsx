@@ -1,6 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
@@ -10,17 +9,10 @@ import {
   Field,
   ThemeScope,
   useField,
-  type CheckboxProps,
-  type ControlSize,
-  type Theme,
-  type ThemeMode
+  type CheckboxProps
 } from '../../../src/index.js'
 import { radiant } from '../../../src/examples/index.js'
-import { MotionProvider, useReducedMotion, useSpring } from '../../../src/motion/react.js'
-
-const subscribe = () => () => {}
-const clientSnapshot = () => true
-const serverSnapshot = () => false
+import { MotionProvider, useSpring } from '../../../src/motion/react.js'
 
 /** Local controlled adapter: the input stays native; only its decorative indicator springs. */
 export function CheckboxFeedback({
@@ -102,24 +94,11 @@ const permissions = [
   }
 ]
 
-export function CheckboxPermissionsExample({
-  theme = radiant,
-  mode = 'light',
-  controlSize = 'medium'
-}: {
-  theme?: Theme
-  mode?: ThemeMode
-  controlSize?: ControlSize
-}) {
-  const [off, setOff] = useState(false)
-  const selected = useMemo<Theme>(
-    () => ({ ...theme, motion: { ...theme.motion, mode: off ? 'off' : theme.motion.mode } }),
-    [theme, off]
-  )
+export function CheckboxPermissionsExample() {
   return (
     <ThemeScope
-      theme={selected}
-      mode={mode}
+      theme={radiant}
+      mode="light"
       style={{
         maxWidth: '42rem',
         minWidth: 0,
@@ -129,32 +108,17 @@ export function CheckboxPermissionsExample({
       }}
     >
       <MotionProvider>
-        <Checkbox
-          label="Turn off spatial motion"
-          checked={off}
-          onChange={event => setOff(event.target.checked)}
-        />
-        <PermissionsEditor
-          controlSize={controlSize}
-          off={selected.motion.mode === 'off'}
-        />
+        <PermissionsEditor />
       </MotionProvider>
     </ThemeScope>
   )
 }
 
-function PermissionsEditor({ controlSize, off }: { controlSize: ControlSize; off: boolean }) {
+function PermissionsEditor() {
   const id = useId()
-  const first = useRef<HTMLInputElement>(null)
-  const ready = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
-  const reduced = useReducedMotion()
   const [selected, setSelected] = useState(['invite'])
-  const [locked, setLocked] = useState(false)
-  const [touched, setTouched] = useState(false)
-  const [feedback, setFeedback] = useState('Choose what your collaborators can do.')
   const all = selected.length === permissions.length
   const mixed = selected.length > 0 && !all
-  const error = touched && !locked && selected.length === 0 ? 'Choose at least one permission.' : ''
   return (
     <Card style={{ marginTop: '1rem', minWidth: 0 }}>
       <CardHeader>
@@ -165,73 +129,44 @@ function PermissionsEditor({ controlSize, off }: { controlSize: ControlSize; off
         </CardDescription>
       </CardHeader>
       <CardContent style={{ display: 'grid', gap: '1.25rem' }}>
-        <Checkbox
-          label="Lock permissions"
-          checked={locked}
-          onChange={event => setLocked(event.target.checked)}
-        />
         <form
           aria-label="Collaborator permissions"
           noValidate
           style={{ display: 'grid', gap: '1.5rem' }}
-          onReset={() => {
-            setSelected(['invite'])
-            setTouched(false)
-            setFeedback('Reset to invite-only access.')
-          }}
-          onSubmit={event => {
-            event.preventDefault()
-            setTouched(true)
-            if (!locked && selected.length === 0) {
-              first.current?.focus()
-              setFeedback('Choose access before saving.')
-              return
-            }
-            const data = new FormData(event.currentTarget)
-            setFeedback(
-              `Saved locally: ${data.getAll('permissions').join(', ') || 'permissions omitted (locked)'} · summary ${data.has('summary') ? 'on' : 'off'}.`
-            )
-          }}
+          onReset={() => setSelected(['invite'])}
         >
           <Field
             layout="group"
             label="Team permissions"
             required
-            disabled={locked}
             description="Select all includes the three editable permissions. Audit access is managed by the owner."
-            error={error}
           >
             <CheckboxFeedback
               label="Select all editable permissions"
               checked={all}
               indeterminate={mixed}
-              controlSize={controlSize}
-              onChange={event => {
+              onChange={event =>
                 setSelected(event.target.checked ? permissions.map(item => item.value) : [])
-                setTouched(true)
-              }}
+              }
             />
-            {permissions.map((item, index) => (
+            {permissions.map(item => (
               <div
                 key={item.value}
                 style={{ display: 'grid', gap: '.25rem', paddingBlock: '.5rem', minWidth: 0 }}
               >
                 <CheckboxFeedback
-                  ref={index === 0 ? first : undefined}
                   label={item.label}
                   name="permissions"
                   value={item.value}
                   checked={selected.includes(item.value)}
-                  controlSize={controlSize}
                   aria-describedby={`${id}-${item.value}`}
-                  onChange={event => {
+                  onChange={event =>
                     setSelected(values =>
                       event.target.checked
                         ? [...values, item.value]
                         : values.filter(value => value !== item.value)
                     )
-                    setTouched(true)
-                  }}
+                  }
                 />
                 <CardDescription id={`${id}-${item.value}`}>{item.description}</CardDescription>
               </div>
@@ -242,7 +177,6 @@ function PermissionsEditor({ controlSize, off }: { controlSize: ControlSize; off
               value="audit"
               checked
               disabled
-              controlSize={controlSize}
             />
           </Field>
           <Checkbox
@@ -250,30 +184,8 @@ function PermissionsEditor({ controlSize, off }: { controlSize: ControlSize; off
             name="summary"
             value="email"
             defaultChecked
-            controlSize={controlSize}
           />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem' }}>
-            <Button
-              type="submit"
-              disabled={!ready}
-              style={{ minWidth: 0, maxWidth: '100%' }}
-            >
-              Save permissions
-            </Button>
-            <Button
-              type="reset"
-              variant="outline"
-              tone="neutral"
-            >
-              Reset draft
-            </Button>
-          </div>
-          <output style={{ overflowWrap: 'anywhere' }}>{feedback}</output>
         </form>
-        <CardDescription>
-          Spatial motion: {reduced ? 'reduced by system' : off ? 'off' : 'on'}. Selection, keyboard
-          and form values update immediately.
-        </CardDescription>
       </CardContent>
     </Card>
   )

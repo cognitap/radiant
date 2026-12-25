@@ -8,6 +8,8 @@ import { createBasicCatalogFunctions } from '@a2ui/web_core/catalogs/basic/v1'
 // installs a global customElements shim on import, so the package never imports it.
 const destination = new URL('../src/a2ui/basicFunctionSchemas.ts', import.meta.url)
 const check = process.argv.includes('--check')
+// `openUrl` navigates the window, and Radiant leaves navigation to the host, which can act on a
+// named action instead.
 const omitted = new Set(['openUrl'])
 
 const functions = createBasicCatalogFunctions().filter(fn => !omitted.has(fn.name))

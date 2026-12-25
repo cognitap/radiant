@@ -20,15 +20,13 @@ import {
 import { MotionProvider } from '../../src/motion/react.js'
 import { SiteSections } from '../../.storybook/examples/NavigationMenuExamples.js'
 import { mount, click, key, pause } from './familyHarness.js'
-import type {} from './touchCommands.js'
 type Options = Omit<Partial<NavigationMenuProps>, 'value' | 'defaultValue' | 'children'> & {
   value?: string | null
   initial?: string | null
   trigger?: Partial<NavigationMenuTriggerProps>
-  motion?: 'inherit' | 'off'
   extra?: boolean
 }
-function Sample({ value, initial = null, trigger, motion, extra, ...options }: Options) {
+function Sample({ value, initial = null, trigger, extra, ...options }: Options) {
   const owner = value === undefined ? { defaultValue: initial } : { value }
   return (
     <>
@@ -63,7 +61,7 @@ function Sample({ value, initial = null, trigger, motion, extra, ...options }: O
             <NavigationMenuLink href="#nav-direct">Direct</NavigationMenuLink>
           </NavigationMenuItem>
         </NavigationMenuList>
-        <NavigationMenuViewport motion={motion}>
+        <NavigationMenuViewport>
           <NavigationMenuContent
             value="learn"
             style={{ width: '260px' }}

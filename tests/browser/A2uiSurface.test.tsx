@@ -40,7 +40,6 @@ import { Button, Input, ThemeScope, defaultTheme, defineTheme } from '../../src/
 import { useSpringDrag } from '../../src/motion/react.js'
 import { themes } from '../../src/examples/index.js'
 import { mount } from './familyHarness.js'
-import type {} from './mediaCommands.js'
 
 afterEach(async () => {
   await commands.emulatePreferences({ reducedMotion: 'no-preference' })

@@ -149,13 +149,10 @@ test('the group gap and passive addons focus the input while its Button keeps fo
 })
 test('pointer cancellation and disabled native owners prevent addon focus handoff', async () => {
   const seen = vi.fn()
-  const tree = (disabled = false) => (
+  const tree = (
     <>
       <Button>Before</Button>
-      <Field
-        label="Budget"
-        disabled={disabled}
-      >
+      <Field label="Budget">
         <InputGroup
           onPointerDown={event => {
             seen()
@@ -168,7 +165,7 @@ test('pointer cancellation and disabled native owners prevent addon focus handof
       </Field>
     </>
   )
-  const { host, render } = await mount(tree())
+  const { host, render } = await mount(tree)
   const before = host.querySelector('button')!
   await click(before)
   await click(host.querySelector('[data-slot~="input-group-addon"]')!)

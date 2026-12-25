@@ -24,31 +24,16 @@ import {
   RadioGroup
 } from '../../src/index.js'
 
-/** One production-component specimen, shared with the packed consumer gate. */
 export function TypographyComponents() {
   return (
-    <section
-      data-testid="type-components"
-      style={{ maxWidth: '40rem', display: 'grid', gap: '1rem' }}
-    >
+    <section style={{ maxWidth: '40rem', display: 'grid', gap: '1rem' }}>
       <Card>
         <CardHeader>
-          <CardTitle data-testid="component-title">
-            A longer workspace title that can wrap
-          </CardTitle>
-          <CardDescription data-testid="component-supporting">
-            Supporting information stays connected to its title.
-          </CardDescription>
+          <CardTitle>A longer workspace title that can wrap</CardTitle>
+          <CardDescription>Supporting information stays connected to its title.</CardDescription>
         </CardHeader>
-        <CardContent data-testid="component-body">
-          Shared interface copy with an{' '}
-          <Link
-            href="#component-footer"
-            data-testid="component-inline"
-          >
-            inline link
-          </Link>
-          .
+        <CardContent>
+          Shared interface copy with an <Link href="#component-footer">inline link</Link>.
         </CardContent>
       </Card>
       <Field
@@ -61,7 +46,6 @@ export function TypographyComponents() {
       {(['small', 'medium', 'large'] as const).map(controlSize => (
         <div
           key={controlSize}
-          data-testid={`component-${controlSize}`}
           style={{ display: 'grid', minWidth: 0, gap: '0.5rem' }}
         >
           <Button controlSize={controlSize}>Save changes</Button>
@@ -114,16 +98,10 @@ export function TypographyComponents() {
           <p>Dialog body copy.</p>
         </DialogContent>
       </Dialog>
-      <CardTitle
-        className="type-app-override text-3xl leading-loose font-mono font-bold tracking-wide"
-        data-testid="component-caller"
-      >
+      <CardTitle className="type-app-override text-3xl leading-loose font-mono font-bold tracking-wide">
         Caller typography wins
       </CardTitle>
-      <CardTitle
-        style={{ '--rad-card-title-size': '27px', '--rad-card-title-weight': 725 }}
-        data-testid="component-exception"
-      >
+      <CardTitle style={{ '--rad-card-title-size': '27px', '--rad-card-title-weight': 725 }}>
         A deliberate local exception
       </CardTitle>
       <footer id="component-footer">Component specimen</footer>

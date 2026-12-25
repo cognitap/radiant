@@ -5,7 +5,6 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { Button, ThemeScope, ToggleGroup, ToggleGroupItem } from '../../src/index.js'
 import { themes } from '../../src/examples/index.js'
-import type {} from './mediaCommands.js'
 import '../../.storybook/styles.css'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = [],

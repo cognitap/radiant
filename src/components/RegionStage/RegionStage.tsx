@@ -679,7 +679,6 @@ export function RegionStageViewport({
   className,
   children,
   overlay,
-  onPointerDown,
   onClickCapture,
   preserveAspectRatio = 'xMidYMid meet',
   ...props
@@ -910,7 +909,6 @@ export function RegionStageViewport({
         data-zoomed={view.zoom > 1 ? '' : undefined}
         data-panning={panning ? '' : undefined}
         className={cn(viewportClass, className)}
-        onPointerDown={onPointerDown}
         onClickCapture={event => {
           onClickCapture?.(event)
           if (!suppressClick.current) return

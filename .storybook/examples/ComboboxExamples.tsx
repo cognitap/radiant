@@ -31,11 +31,8 @@ export function ComboboxAsyncExample(options: ComboboxExampleOptions) {
     error?: string
   }>({ query: '', items: [], loading: true })
   useEffect(() => {
-    // The delayed lookup stands in for fetch; cleanup prevents stale results from winning.
-    let current = true
-
+    // The delayed lookup stands in for fetch; clearing the timer prevents stale results.
     const timer = setTimeout(() => {
-      if (!current) return
       if (query.toLowerCase() === 'error')
         setResult({
           query,
@@ -52,10 +49,7 @@ export function ComboboxAsyncExample(options: ComboboxExampleOptions) {
           loading: false
         })
     }, 650)
-    return () => {
-      current = false
-      clearTimeout(timer)
-    }
+    return () => clearTimeout(timer)
   }, [query])
   return (
     <div style={{ width: 'min(24rem,100%)' }}>

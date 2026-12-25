@@ -125,7 +125,6 @@ const DRAG_THRESHOLD = 3
 const PREVIEW_TRANSLATE = '--_rad-sortable-list-preview-translate'
 
 type PointerDrag = {
-  pointerId: number
   value: string
   startY: number
   y: number
@@ -473,7 +472,6 @@ export function SortableList({
         }
       })
       drag.current = {
-        pointerId,
         value: item,
         startY: event.clientY,
         y: event.clientY,

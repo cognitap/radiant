@@ -22,7 +22,7 @@ import {
 } from '../../src/index.js'
 
 export type FormOwner = 'native' | 'tanstack'
-export type FormPlacement = 'standalone' | 'card' | 'dialog'
+export type FormPlacement = 'card' | 'dialog'
 type Profile = { email: string; updates: boolean; plan: string }
 type FormCallbacks = { onSaved: (profile: Profile) => void; onReset: () => void; label?: string }
 
@@ -289,7 +289,7 @@ export function ProfileExample({
           </CardHeader>
           <CardContent>{content}</CardContent>
         </Card>
-      ) : placement === 'dialog' ? (
+      ) : (
         <Dialog
           open={open}
           onOpenChange={setOpen}
@@ -307,8 +307,6 @@ export function ProfileExample({
             </DialogClose>
           </DialogContent>
         </Dialog>
-      ) : (
-        content
       )}
       <output aria-live="polite">
         {saved

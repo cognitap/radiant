@@ -145,7 +145,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Generated color/canvas and bounded geometry use the existing document compiler and ThemeScope. The canonical workspace exercises all ten families; the probes verify control sizes and shared/component/caller/nested scope precedence. Public workshop UI belongs to radiant-docs.'
+          'Generated color/canvas and bounded geometry use the existing document compiler and ThemeScope. The canonical workspace exercises the core families; the probes verify control sizes and shared/component/caller/nested scope precedence. Public workshop UI belongs to radiant-docs.'
       }
     }
   }

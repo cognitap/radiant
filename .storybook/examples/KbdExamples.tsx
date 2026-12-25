@@ -14,43 +14,32 @@ import {
   Tooltip,
   TooltipTrigger,
   TooltipPortal,
-  TooltipContent,
-  type KbdProps
+  TooltipContent
 } from '../../src/index.js'
-export type KbdTaskOptions = Pick<KbdProps, 'className' | 'style'> & {
-  modifier?: 'Control' | 'Command'
-}
-function matches(event: KeyboardEvent, modifier: 'Control' | 'Command', letter: string) {
+function matches(event: KeyboardEvent, letter: string) {
   return (
-    (modifier === 'Command' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) &&
+    event.ctrlKey &&
+    !event.metaKey &&
     !event.altKey &&
     !event.shiftKey &&
     event.key.toLowerCase() === letter
   )
 }
-function Chord({
-  modifier = 'Control',
-  letter,
-  hidden,
-  ...props
-}: KbdTaskOptions & { letter: string; hidden?: boolean }) {
+function Chord({ letter, hidden }: { letter: string; hidden?: boolean }) {
   return (
-    <KbdGroup
-      {...props}
-      aria-hidden={hidden || undefined}
-    >
-      <Kbd {...props}>{modifier}</Kbd>
+    <KbdGroup aria-hidden={hidden || undefined}>
+      <Kbd>Control</Kbd>
       <span>+</span>
-      <Kbd {...props}>{letter.toUpperCase()}</Kbd>
+      <Kbd>{letter.toUpperCase()}</Kbd>
     </KbdGroup>
   )
 }
-export function FindProjectWithShortcut({ modifier = 'Control', ...caps }: KbdTaskOptions) {
+export function FindProjectWithShortcut() {
   const ref = useRef<HTMLInputElement>(null),
     [query, setQuery] = useState('')
   const projects = ['Reader study', 'Component kit', 'Release checklist']
   const onShortcut = (event: KeyboardEvent) => {
-    if (matches(event, modifier, 'k')) {
+    if (matches(event, 'k')) {
       event.preventDefault()
       ref.current?.focus()
     }
@@ -62,14 +51,12 @@ export function FindProjectWithShortcut({ modifier = 'Control', ...caps }: KbdTa
     >
       <Button
         onKeyDown={onShortcut}
-        aria-keyshortcuts={`${modifier === 'Command' ? 'Meta' : 'Control'}+K`}
+        aria-keyshortcuts="Control+K"
         onClick={() => ref.current?.focus()}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           Find project
           <Chord
-            {...caps}
-            modifier={modifier}
             letter="k"
             hidden
           />
@@ -96,7 +83,7 @@ export function FindProjectWithShortcut({ modifier = 'Control', ...caps }: KbdTa
     </section>
   )
 }
-export function DuplicateNoteWithShortcut({ modifier = 'Control', ...caps }: KbdTaskOptions) {
+export function DuplicateNoteWithShortcut() {
   const [count, setCount] = useState(1),
     [open, setOpen] = useState(false),
     [message, setMessage] = useState('One study note.')
@@ -106,7 +93,7 @@ export function DuplicateNoteWithShortcut({ modifier = 'Control', ...caps }: Kbd
     setOpen(false)
   }
   const onShortcut = (event: KeyboardEvent) => {
-    if (matches(event, modifier, 'd')) {
+    if (matches(event, 'd')) {
       event.preventDefault()
       duplicate()
     }
@@ -125,14 +112,12 @@ export function DuplicateNoteWithShortcut({ modifier = 'Control', ...caps }: Kbd
           <MenuContent style={{ minWidth: '18rem' }}>
             <MenuItem
               onKeyDown={onShortcut}
-              aria-keyshortcuts={`${modifier === 'Command' ? 'Meta' : 'Control'}+D`}
+              aria-keyshortcuts="Control+D"
               onClick={duplicate}
             >
               <span style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
                 Duplicate note
                 <Chord
-                  {...caps}
-                  modifier={modifier}
                   letter="d"
                   hidden
                 />
@@ -150,11 +135,11 @@ export function DuplicateNoteWithShortcut({ modifier = 'Control', ...caps }: Kbd
     </section>
   )
 }
-export function SaveNoteWithShortcut({ modifier = 'Control', ...caps }: KbdTaskOptions) {
+export function SaveNoteWithShortcut() {
   const form = useRef<HTMLFormElement>(null),
     [message, setMessage] = useState('Edit the note, then save it.')
   const onShortcut = (event: KeyboardEvent) => {
-    if (matches(event, modifier, 's')) {
+    if (matches(event, 's')) {
       event.preventDefault()
       form.current?.requestSubmit()
     }
@@ -183,7 +168,7 @@ export function SaveNoteWithShortcut({ modifier = 'Control', ...caps }: KbdTaskO
         <Button
           onKeyDown={onShortcut}
           type="submit"
-          aria-keyshortcuts={`${modifier === 'Command' ? 'Meta' : 'Control'}+S`}
+          aria-keyshortcuts="Control+S"
         >
           Save note
         </Button>
@@ -197,13 +182,7 @@ export function SaveNoteWithShortcut({ modifier = 'Control', ...caps }: KbdTaskO
           </TooltipTrigger>
           <TooltipPortal>
             <TooltipContent>
-              Save with{' '}
-              <Chord
-                {...caps}
-                modifier={modifier}
-                letter="s"
-              />{' '}
-              while focus is in this note.
+              Save with <Chord letter="s" /> while focus is in this note.
             </TooltipContent>
           </TooltipPortal>
         </Tooltip>

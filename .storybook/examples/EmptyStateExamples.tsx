@@ -28,10 +28,9 @@ import {
   TableHeader,
   TableCell,
   TableContainer,
-  type EmptyStateProps,
   type EmptyStateHeadingLevel
 } from '../../src/index.js'
-export type EmptyStateTaskOptions = Pick<EmptyStateProps, 'tone' | 'className' | 'style'> & {
+export type EmptyStateTaskOptions = {
   dir?: 'ltr' | 'rtl'
   level?: EmptyStateHeadingLevel
 }
@@ -65,31 +64,18 @@ function SearchMark(props: ComponentProps<'svg'>) {
     </svg>
   )
 }
-export function EmptyMessage({
-  variant = 'first-use',
-  level = 3,
-  ...options
-}: EmptyStateTaskOptions & Pick<EmptyStateProps, 'variant'>) {
-  const text =
-    variant === 'error'
-      ? ['Reports unavailable', 'Reconnect the catalog to continue searching.']
-      : variant === 'no-results'
-        ? ['No matching projects', 'Try a different name or clear your search.']
-        : ['No projects yet', 'Create a study project to organize participants and reports.']
+export function EmptyMessage() {
   return (
-    <EmptyState
-      {...options}
-      variant={variant}
-    >
+    <EmptyState variant="no-results">
       <EmptyStateIcon>
         <SearchMark />
       </EmptyStateIcon>
-      <EmptyStateTitle level={level}>{text[0]}</EmptyStateTitle>
-      <EmptyStateDescription>{text[1]}</EmptyStateDescription>
+      <EmptyStateTitle level={3}>No matching projects</EmptyStateTitle>
+      <EmptyStateDescription>Try a different name or clear your search.</EmptyStateDescription>
     </EmptyState>
   )
 }
-export function CreateStudyProject({ level = 3, ...options }: EmptyStateTaskOptions) {
+export function CreateStudyProject() {
   const [created, setCreated] = useState(false),
     [opened, setOpened] = useState(false),
     [message, setMessage] = useState('No study projects.')
@@ -104,7 +90,6 @@ export function CreateStudyProject({ level = 3, ...options }: EmptyStateTaskOpti
   return (
     <section
       aria-label="Project table"
-      dir={options.dir}
       style={appStyle}
     >
       <TableContainer aria-label="Study projects">
@@ -143,14 +128,11 @@ export function CreateStudyProject({ level = 3, ...options }: EmptyStateTaskOpti
             ) : (
               <TableRow>
                 <TableCell colSpan={3}>
-                  <EmptyState
-                    {...options}
-                    variant="first-use"
-                  >
+                  <EmptyState variant="first-use">
                     <EmptyStateIcon>
                       <SearchMark />
                     </EmptyStateIcon>
-                    <EmptyStateTitle level={level}>No projects yet</EmptyStateTitle>
+                    <EmptyStateTitle level={3}>No projects yet</EmptyStateTitle>
                     <EmptyStateDescription>
                       Create a study project to organize participants and reports.
                     </EmptyStateDescription>
@@ -191,7 +173,7 @@ const projects = [
   { value: 'reader', label: 'Reader study' },
   { value: 'retention', label: 'Retention study' }
 ]
-export function FindStudyProject({ level = 3, ...options }: EmptyStateTaskOptions) {
+export function FindStudyProject() {
   const [value, setValue] = useState<string | null>(null),
     [query, setQuery] = useState(''),
     [open, setOpen] = useState(false),
@@ -200,7 +182,6 @@ export function FindStudyProject({ level = 3, ...options }: EmptyStateTaskOption
   return (
     <form
       aria-label="Project finder"
-      dir={options.dir}
       style={appStyle}
       onSubmit={e => {
         e.preventDefault()
@@ -228,13 +209,7 @@ export function FindStudyProject({ level = 3, ...options }: EmptyStateTaskOption
           onQueryChange={setQuery}
           open={open}
           onOpenChange={setOpen}
-          emptyText={
-            <EmptyMessage
-              {...options}
-              level={level}
-              variant="no-results"
-            />
-          }
+          emptyText={<EmptyMessage />}
         >
           <div className="relative w-full min-w-0">
             <ComboboxInput
@@ -284,7 +259,7 @@ const reports = [
   { value: 'reader', label: 'Reader study report' },
   { value: 'completion', label: 'Session completion report' }
 ]
-export function RecoverStudyReports({ level = 3, ...options }: EmptyStateTaskOptions) {
+export function RecoverStudyReports({ dir, level = 3 }: EmptyStateTaskOptions) {
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(''),
     [connected, setConnected] = useState(false),
@@ -299,14 +274,10 @@ export function RecoverStudyReports({ level = 3, ...options }: EmptyStateTaskOpt
     focusReport = useRef(false)
   useEffect(() => {
     if (!connected) return
-    let current = true
     const timer = setTimeout(() => {
-      if (current) setResult({ attempt, items: reports })
+      setResult({ attempt, items: reports })
     }, 350)
-    return () => {
-      current = false
-      clearTimeout(timer)
-    }
+    return () => clearTimeout(timer)
   }, [connected, attempt])
   useEffect(() => {
     if (!open && focusReport.current) {
@@ -322,7 +293,7 @@ export function RecoverStudyReports({ level = 3, ...options }: EmptyStateTaskOpt
   return (
     <section
       aria-label="Report recovery"
-      dir={options.dir}
+      dir={dir}
       style={appStyle}
     >
       <Command
@@ -339,9 +310,9 @@ export function RecoverStudyReports({ level = 3, ...options }: EmptyStateTaskOpt
         errorText={
           !connected ? (
             <EmptyState
-              {...options}
+              dir={dir}
               variant="error"
-              tone={options.tone ?? 'danger'}
+              tone="danger"
             >
               <EmptyStateIcon>
                 <SearchMark />
@@ -358,7 +329,7 @@ export function RecoverStudyReports({ level = 3, ...options }: EmptyStateTaskOpt
         }
       >
         <CommandTrigger>Find a study report</CommandTrigger>
-        <CommandContent dir={options.dir}>
+        <CommandContent dir={dir}>
           <CommandTitle>Study reports</CommandTitle>
           <CommandDescription>Search reports and explicitly open a result.</CommandDescription>
           <CommandInput

@@ -7,7 +7,7 @@ export type {
   ThemeMode,
   ThemeStyle,
   ThemeTokens
-} from './types.js'
+} from './defineTheme.js'
 export type { SeriesIndex, SeriesNumber, SeriesTokens } from './tokens.js'
 export { defineTheme } from './defineTheme.js'
 export { updateThemeAppearance } from './updateThemeAppearance.js'

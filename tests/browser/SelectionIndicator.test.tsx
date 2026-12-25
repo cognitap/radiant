@@ -10,7 +10,6 @@ import {
   type SelectionIndicatorProps
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
-import type {} from './mediaCommands.js'
 import '../../.storybook/styles.css'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)

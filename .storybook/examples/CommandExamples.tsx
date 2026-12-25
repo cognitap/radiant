@@ -11,18 +11,9 @@ import {
   Button,
   Kbd,
   KbdGroup,
-  type CommandContentProps,
-  type CommandProps,
   type CommandOption
 } from '../../src/index.js'
-export type CommandTaskOptions = Pick<CommandContentProps, 'className' | 'style' | 'motion'> &
-  Pick<CommandProps, 'controlSize' | 'closeOnEscape' | 'closeOnBackdrop' | 'modal'> & {
-    dir?: 'ltr' | 'rtl'
-    applicationLabel?: string
-    initialOpen?: boolean
-    disabled?: boolean
-  }
-export const projectActions: CommandOption[] = [
+const projectActions: CommandOption[] = [
   { value: 'create', label: 'Create study project', group: 'Projects', shortcut: ['Ctrl/⌘', 'N'] },
   { value: 'duplicate', label: 'Duplicate current project', group: 'Projects' },
   { value: 'archive', label: 'Archive current project', group: 'Projects' },
@@ -32,14 +23,12 @@ function Shortcut({
   onOpen,
   onNew,
   applicationLabel,
-  children,
-  dir
+  children
 }: {
   onOpen: () => void
   applicationLabel: string
   onNew?: () => void
   children: ReactNode
-  dir?: 'ltr' | 'rtl'
 }) {
   const shortcut = (event: KeyboardEvent) => {
     if (
@@ -61,7 +50,6 @@ function Shortcut({
   return (
     <section
       aria-label={applicationLabel}
-      dir={dir}
       onKeyDownCapture={shortcut}
       style={{ display: 'grid', gap: '1rem', width: '100%', maxWidth: '32rem', minWidth: 0 }}
     >
@@ -69,18 +57,9 @@ function Shortcut({
     </section>
   )
 }
-export function CommandSurface({
-  title,
-  description,
-  ...options
-}: CommandTaskOptions & { title: string; description: string }) {
+function CommandSurface({ title, description }: { title: string; description: string }) {
   return (
-    <CommandContent
-      dir={options.dir}
-      className={options.className}
-      style={options.style}
-      motion={options.motion}
-    >
+    <CommandContent>
       <CommandTitle>{title}</CommandTitle>
       <CommandDescription>{description}</CommandDescription>
       <CommandInput
@@ -97,20 +76,9 @@ export function CommandSurface({
     </CommandContent>
   )
 }
-function PaletteTrigger({
-  children,
-  disabled,
-  controlSize
-}: {
-  children: ReactNode
-  disabled?: boolean
-  controlSize?: CommandProps['controlSize']
-}) {
+function PaletteTrigger({ children }: { children: ReactNode }) {
   return (
-    <CommandTrigger
-      disabled={disabled}
-      controlSize={controlSize}
-    >
+    <CommandTrigger>
       <span style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
         {children}
         <KbdGroup aria-hidden="true">
@@ -121,8 +89,8 @@ function PaletteTrigger({
     </CommandTrigger>
   )
 }
-export function ManageStudyProjects({ initialOpen = false, ...options }: CommandTaskOptions) {
-  const [open, setOpen] = useState(initialOpen),
+export function ManageStudyProjects() {
+  const [open, setOpen] = useState(false),
     [projects, setProjects] = useState([{ id: 1, name: 'Reader study', archived: false }]),
     [current, setCurrent] = useState(1),
     [message, setMessage] = useState('Reader study is active.')
@@ -147,17 +115,12 @@ export function ManageStudyProjects({ initialOpen = false, ...options }: Command
   }
   return (
     <Shortcut
-      applicationLabel={options.applicationLabel ?? 'Project command application'}
-      dir={options.dir}
+      applicationLabel="Project command application"
       onNew={() => {
-        if (!options.disabled) {
-          action('create')
-          setOpen(false)
-        }
+        action('create')
+        setOpen(false)
       }}
-      onOpen={() => {
-        if (!options.disabled) setOpen(true)
-      }}
+      onOpen={() => setOpen(true)}
     >
       <p>Focus this application, then press Ctrl or ⌘ with K to find an action.</p>
       <Command
@@ -165,19 +128,9 @@ export function ManageStudyProjects({ initialOpen = false, ...options }: Command
         open={open}
         onOpenChange={setOpen}
         onAction={action}
-        controlSize={options.controlSize}
-        modal={options.modal}
-        closeOnEscape={options.closeOnEscape}
-        closeOnBackdrop={options.closeOnBackdrop}
       >
-        <PaletteTrigger
-          disabled={options.disabled}
-          controlSize={options.controlSize}
-        >
-          Project commands
-        </PaletteTrigger>
+        <PaletteTrigger>Project commands</PaletteTrigger>
         <CommandSurface
-          {...options}
           title="Project commands"
           description="Create, duplicate or archive a local study project."
         />
@@ -199,8 +152,8 @@ const pages: CommandOption[] = [
   { value: 'settings', label: 'Open workspace settings', group: 'Navigate' },
   { value: 'billing', label: 'Open billing details', group: 'Navigate', disabled: true }
 ]
-export function NavigateWorkspace({ initialOpen = false, ...options }: CommandTaskOptions) {
-  const [open, setOpen] = useState(initialOpen),
+export function NavigateWorkspace() {
+  const [open, setOpen] = useState(false),
     [page, setPage] = useState('overview'),
     heading = useRef<HTMLHeadingElement>(null),
     pendingFocus = useRef(false)
@@ -212,11 +165,8 @@ export function NavigateWorkspace({ initialOpen = false, ...options }: CommandTa
   }, [open, page])
   return (
     <Shortcut
-      applicationLabel={options.applicationLabel ?? 'Workspace navigation application'}
-      dir={options.dir}
-      onOpen={() => {
-        if (!options.disabled) setOpen(true)
-      }}
+      applicationLabel="Workspace navigation application"
+      onOpen={() => setOpen(true)}
     >
       <Command
         items={pages}
@@ -226,19 +176,9 @@ export function NavigateWorkspace({ initialOpen = false, ...options }: CommandTa
           setPage(value)
           pendingFocus.current = true
         }}
-        controlSize={options.controlSize}
-        modal={options.modal}
-        closeOnEscape={options.closeOnEscape}
-        closeOnBackdrop={options.closeOnBackdrop}
       >
-        <PaletteTrigger
-          disabled={options.disabled}
-          controlSize={options.controlSize}
-        >
-          Navigate workspace
-        </PaletteTrigger>
+        <PaletteTrigger>Navigate workspace</PaletteTrigger>
         <CommandSurface
-          {...options}
           title="Navigate workspace"
           description="Open a workspace page. Billing requires an administrator."
         />
@@ -270,160 +210,5 @@ export function NavigateWorkspace({ initialOpen = false, ...options }: CommandTa
         )}
       </section>
     </Shortcut>
-  )
-}
-const reports: CommandOption[] = [
-  { value: 'reader', label: 'Open reader study report', group: 'Reports' },
-  { value: 'retention', label: 'Open retention report', group: 'Reports' },
-  { value: 'completion', label: 'Open completion report', group: 'Reports' }
-]
-export function FindStudyReport({ initialOpen = false, ...options }: CommandTaskOptions) {
-  const [open, setOpen] = useState(initialOpen),
-    [query, setQuery] = useState(''),
-    [online, setOnline] = useState(true),
-    [result, setResult] = useState<{ query: string | null; items: CommandOption[] }>({
-      query: null,
-      items: []
-    }),
-    [report, setReport] = useState<string | null>(null)
-  useEffect(() => {
-    if (!online) return
-    let current = true
-    const timer = setTimeout(() => {
-      if (current)
-        setResult({
-          query,
-          items: reports.filter(item =>
-            item.label?.toString().toLowerCase().includes(query.toLowerCase())
-          )
-        })
-    }, 350)
-    return () => {
-      current = false
-      clearTimeout(timer)
-    }
-  }, [query, online])
-  return (
-    <Shortcut
-      applicationLabel={options.applicationLabel ?? 'Report search application'}
-      dir={options.dir}
-      onOpen={() => {
-        if (!options.disabled) setOpen(true)
-      }}
-    >
-      <Command
-        items={result.items}
-        open={open}
-        onOpenChange={setOpen}
-        query={query}
-        onQueryChange={setQuery}
-        filter={null}
-        loading={online && result.query !== query}
-        errorText={online ? undefined : 'Report search is disconnected.'}
-        emptyText="No matching reports."
-        onAction={setReport}
-        controlSize={options.controlSize}
-        modal={options.modal}
-        closeOnEscape={options.closeOnEscape}
-        closeOnBackdrop={options.closeOnBackdrop}
-      >
-        <PaletteTrigger
-          disabled={options.disabled}
-          controlSize={options.controlSize}
-        >
-          Find study report
-        </PaletteTrigger>
-        <CommandContent
-          dir={options.dir}
-          className={options.className}
-          style={options.style}
-          motion={options.motion}
-        >
-          <CommandTitle>Find study report</CommandTitle>
-          <CommandDescription>
-            Search the local report catalog, then explicitly open a result.
-          </CommandDescription>
-          <CommandInput
-            aria-label="Search commands"
-            placeholder="Search reports…"
-          />
-          <CommandList />
-          <Button
-            variant="outline"
-            tone="neutral"
-            onClick={() => setOnline(value => !value)}
-          >
-            {online ? 'Disconnect search' : 'Reconnect search'}
-          </Button>
-          <CommandClose
-            variant="ghost"
-            tone="neutral"
-          >
-            Close commands
-          </CommandClose>
-        </CommandContent>
-      </Command>
-      {report ? (
-        <section aria-label="Selected report">
-          <h3>{reports.find(item => item.value === report)!.label}</h3>
-          <p>Completed sessions: {report === 'reader' ? 24 : report === 'retention' ? 18 : 32}.</p>
-        </section>
-      ) : (
-        <p>No report is open. Search results do not open themselves.</p>
-      )}
-    </Shortcut>
-  )
-}
-export function ControlProjectCommands({ initialOpen = false, ...options }: CommandTaskOptions) {
-  const [open, setOpen] = useState(initialOpen),
-    [query, setQuery] = useState(''),
-    [action, setAction] = useState<string | null>(null)
-  return (
-    <section
-      aria-label="Controlled project commands"
-      dir={options.dir}
-      style={{ display: 'grid', gap: '1rem', width: '100%', maxWidth: '32rem', minWidth: 0 }}
-    >
-      <Command
-        items={projectActions.map(({ shortcut: _shortcut, ...item }) => item)}
-        open={open}
-        onOpenChange={setOpen}
-        query={query}
-        onQueryChange={setQuery}
-        onAction={value => setAction(value)}
-        controlSize={options.controlSize}
-        modal={options.modal}
-        closeOnEscape={options.closeOnEscape}
-        closeOnBackdrop={options.closeOnBackdrop}
-      >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem' }}>
-          <CommandTrigger
-            disabled={options.disabled}
-            controlSize={options.controlSize}
-          >
-            Open commands
-          </CommandTrigger>
-          <Button
-            variant="outline"
-            disabled={options.disabled}
-            controlSize={options.controlSize}
-            onClick={() => {
-              setQuery('archive')
-              setOpen(true)
-            }}
-          >
-            Find archive actions
-          </Button>
-        </div>
-        <CommandSurface
-          {...options}
-          title="Project commands"
-          description="Search for a project action."
-        />
-      </Command>
-      <p style={{ margin: 0 }}>
-        {action ? `Last action: ${action}.` : `Search: ${query || 'empty'}.`}
-      </p>
-    </section>
   )
 }

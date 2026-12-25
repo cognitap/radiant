@@ -18,7 +18,6 @@ import {
   streamedFixtureMessages
 } from '../../src/a2ui/fixtures.js'
 import { mount } from './familyHarness.js'
-import type {} from './mediaCommands.js'
 
 afterEach(async () => {
   await commands.emulatePreferences({ reducedMotion: 'no-preference' })

@@ -7,12 +7,6 @@ import type { A2uiFunctions, ExecuteA2uiFunction } from './functions.js'
 
 type Args = Record<string, unknown>
 
-/**
- * Basic-catalog functions Radiant does not offer. `openUrl` navigates the window, and Radiant
- * leaves navigation to the host, which can act on a named action instead.
- */
-export const A2UI_OMITTED_FUNCTIONS: readonly string[] = ['openUrl']
-
 const result = (valid: boolean, message: string) => (valid ? { valid } : { valid, message })
 const num = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v : undefined)
 const truthy = (v: unknown) =>

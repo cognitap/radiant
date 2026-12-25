@@ -25,7 +25,6 @@ import {
 } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
 import { mount, key, click, pause, shown } from './familyHarness.js'
-import type {} from './touchCommands.js'
 function Fixture(props: HoverCardProps) {
   return (
     <p>

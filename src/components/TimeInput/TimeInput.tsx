@@ -345,25 +345,19 @@ export function TimeInput({
       }}
     >
       <WithoutField>
-        {firstClock >= 0 ? (
-          <>
-            {format.parts.slice(0, firstClock).map((part, index) => renderPart(part, index))}
-            <span
-              dir="ltr"
-              data-slot="time-input-clock"
-              className="inline-flex items-center gap-0.5 [corner-shape:inherit]"
-            >
-              {format.parts
-                .slice(firstClock, lastClock + 1)
-                .map((part, offset) => renderPart(part, firstClock + offset))}
-            </span>
-            {format.parts
-              .slice(lastClock + 1)
-              .map((part, offset) => renderPart(part, lastClock + 1 + offset))}
-          </>
-        ) : (
-          format.parts.map(renderPart)
-        )}
+        {format.parts.slice(0, firstClock).map((part, index) => renderPart(part, index))}
+        <span
+          dir="ltr"
+          data-slot="time-input-clock"
+          className="inline-flex items-center gap-0.5 [corner-shape:inherit]"
+        >
+          {format.parts
+            .slice(firstClock, lastClock + 1)
+            .map((part, offset) => renderPart(part, firstClock + offset))}
+        </span>
+        {format.parts
+          .slice(lastClock + 1)
+          .map((part, offset) => renderPart(part, lastClock + 1 + offset))}
       </WithoutField>
       <input
         ref={carrier}

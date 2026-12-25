@@ -20,8 +20,6 @@ const root = new URL('../', import.meta.url)
 const webCore = new URL('node_modules/@a2ui/web_core/', root)
 const specCatalogFile = new URL('src/v1_0/schemas/catalogs/basic/catalog.json', webCore)
 const spec = JSON.parse(readFileSync(specCatalogFile, 'utf8'))
-// Fixture files the suite deliberately leaves out, with the reason beside each.
-const excludedFixtureFiles = new Set([])
 const stories = readFileSync(new URL('src/a2ui/A2uiConformance.stories.tsx', root), 'utf8')
 
 function specRequired(name) {
@@ -54,8 +52,8 @@ test('Radiant serves the official basic catalog id and every specification compo
 })
 
 test('the suite reads every A2UI fixture file', () => {
-  const files = readdirSync(new URL('src/a2ui/', root)).filter(
-    file => /^(\w+F|f)ixtures\.tsx?$/.test(file) && !excludedFixtureFiles.has(file)
+  const files = readdirSync(new URL('src/a2ui/', root)).filter(file =>
+    /^(\w+F|f)ixtures\.tsx?$/.test(file)
   )
   assert.deepEqual(files.sort(), [...A2UI_CONFORMANCE_FIXTURE_FILES].sort())
 })

@@ -266,11 +266,8 @@ export function DialogContent({
       closeDialog(node)
       previousModal.current = dialog.modal
     }
-    if (dialog.open) {
-      if (!dialogIsOpen(node)) openDialog(node, dialog.modal)
-      return
-    }
-    if (dialogIsOpen(node)) closeDialog(node)
+    if (dialog.open) openDialog(node, dialog.modal)
+    else closeDialog(node)
   }, [dialog.modal, dialog.open, generation])
 
   return (

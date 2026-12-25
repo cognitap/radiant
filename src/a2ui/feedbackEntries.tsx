@@ -483,7 +483,6 @@ function A2uiTableRow({
       {columns.map((column, index) => (
         <TableCell
           // Cells are positional; a column has no other stable identity.
-          // oxlint-disable-next-line react/no-array-index-key
           key={index}
           className={ALIGN_CLASS[column.align]}
         >

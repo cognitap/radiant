@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  createContext,
-  useContext,
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState
-} from 'react'
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode, SyntheticEvent } from 'react'
 import { Field, hasFieldContent, type FieldProps } from '../Field/Field.js'
 import { Alert, type AlertProps } from '../Alert/Alert.js'
@@ -136,30 +128,27 @@ export function Form({
   const operation = useRef<AbortController | null>(null)
   const revision = useRef(0)
   useEffect(() => () => operation.current?.abort(), [])
-  const focusInvalid = useCallback(
-    (next: FormErrors = errors) => {
-      const form = localRef.current
-      if (!form) return
-      const target = controls(form).find(
-        control =>
-          !control.disabled &&
-          control.type !== 'hidden' &&
-          Boolean(
-            namedError(next, fieldName(control)) ||
-            (control.willValidate && !control.validity.valid) ||
-            control.getAttribute('aria-invalid') === 'true'
-          )
-      )
-      if (target) {
-        const field = target.closest('[data-slot~="field"]')
-        const replacement = field?.querySelector<HTMLElement>(
-          'input:not([type="hidden"]):not([disabled]),textarea:not([disabled]),select:not([hidden]):not([disabled]),button[aria-haspopup]:not([disabled])'
+  function focusInvalid(next: FormErrors = errors) {
+    const form = localRef.current
+    if (!form) return
+    const target = controls(form).find(
+      control =>
+        !control.disabled &&
+        control.type !== 'hidden' &&
+        Boolean(
+          namedError(next, fieldName(control)) ||
+          (control.willValidate && !control.validity.valid) ||
+          control.getAttribute('aria-invalid') === 'true'
         )
-        ;(target.getClientRects().length ? target : replacement)?.focus()
-      } else if (next.form) form.querySelector<HTMLElement>('[data-slot~="form-error"]')?.focus()
-    },
-    [errors]
-  )
+    )
+    if (target) {
+      const field = target.closest('[data-slot~="field"]')
+      const replacement = field?.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not([disabled]),textarea:not([disabled]),select:not([hidden]):not([disabled]),button[aria-haspopup]:not([disabled])'
+      )
+      ;(target.getClientRects().length ? target : replacement)?.focus()
+    } else if (next.form) form.querySelector<HTMLElement>('[data-slot~="form-error"]')?.focus()
+  }
   const state: FormState = { errors, pending, focusInvalid: () => focusInvalid() }
   // Multiple endpoints can commit within one React event, before a controlled errors prop updates.
   const editedErrors = useRef<{ source: FormErrors; next: FormErrors } | null>(null)

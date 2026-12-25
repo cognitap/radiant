@@ -10,26 +10,17 @@ import {
   MenuPortal,
   MenuContent,
   MenuItem,
-  type ButtonGroupProps,
-  type ButtonProps
+  type ButtonGroupProps
 } from '../../src/index.js'
 import { StandardIcon } from '../../src/components/IconProvider/IconProvider.js'
 export type ButtonGroupTaskOptions = Pick<
   ButtonGroupProps,
   'orientation' | 'dir' | 'className' | 'style'
-> &
-  Pick<ButtonProps, 'controlSize' | 'disabled' | 'pending' | 'motion'>
-export function EditProjectActions({
-  orientation,
-  dir,
-  className,
-  style,
-  ...buttons
-}: ButtonGroupTaskOptions) {
+>
+export function EditProjectActions() {
   const [message, setMessage] = useState('Edit the project title before saving.')
   return (
     <form
-      dir={dir}
       style={{ display: 'grid', gap: '1rem', width: 'min(30rem,100%)' }}
       onSubmit={event => {
         event.preventDefault()
@@ -46,21 +37,14 @@ export function EditProjectActions({
           defaultValue="Reader study"
         />
       </Field>
-      <ButtonGroup
-        aria-label="Project actions"
-        orientation={orientation}
-        className={className}
-        style={style}
-      >
+      <ButtonGroup aria-label="Project actions">
         <Button
-          {...buttons}
           type="submit"
           variant="outline"
         >
           Save project
         </Button>
         <Button
-          {...buttons}
           type="reset"
           variant="outline"
         >
@@ -75,8 +59,7 @@ export function PublishReportActions({
   orientation,
   dir,
   className,
-  style,
-  ...buttons
+  style
 }: ButtonGroupTaskOptions) {
   const [message, setMessage] = useState('The report is ready to publish.')
   return (
@@ -91,15 +74,9 @@ export function PublishReportActions({
         className={className}
         style={style}
       >
-        <Button
-          {...buttons}
-          onClick={() => setMessage('Report published.')}
-        >
-          Publish report
-        </Button>
+        <Button onClick={() => setMessage('Report published.')}>Publish report</Button>
         <Menu>
           <MenuTrigger
-            {...buttons}
             iconOnly
             aria-label="More publication actions"
           >

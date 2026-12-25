@@ -57,7 +57,7 @@ import {
   createOverridingA2uiRegistry,
   type A2uiAdapterContext
 } from './registry.js'
-import { isA2uiChildNode } from './adapterValues.js'
+import { isA2uiChildNode, writeA2uiBinding } from './adapterValues.js'
 import type { A2uiAccessibilityRule } from './accessibilityRules.js'
 import { controlLabelRule } from './accessibilityRules.js'
 import {
@@ -68,8 +68,7 @@ import {
   SR_ONLY_LABEL_PARTS,
   unwrapBoolean,
   unwrapDisplayText,
-  unwrapString,
-  writeBinding
+  unwrapString
 } from './entries.js'
 import { a2uiExtensionFunctions } from './extensionFunctions.js'
 import { feedbackEntries } from './feedbackEntries.js'
@@ -198,7 +197,7 @@ const selectEntry = createA2uiRegistryEntry({
           current={unwrapString(props.value)}
           placeholder={unwrapString(props.placeholder)}
           controlSize={readControlSize(props)}
-          onSelect={next => writeBinding(props.value, next)}
+          onSelect={next => writeA2uiBinding(props.value, next)}
           onStale={value =>
             context.reportDiagnostic?.({
               kind: 'fallback',
@@ -345,9 +344,9 @@ const comboboxEntry = createA2uiRegistryEntry({
           loading={unwrapBoolean(props.loading) === true}
           hostFiltered={queryBound || search !== undefined}
           search={search}
-          onQuery={next => writeBinding(props.query, next)}
+          onQuery={next => writeA2uiBinding(props.query, next)}
           onSelect={next =>
-            writeBinding(props.value, writesString && !multiple ? (next[0] ?? '') : [...next])
+            writeA2uiBinding(props.value, writesString && !multiple ? (next[0] ?? '') : [...next])
           }
         />
       </Field>
@@ -369,7 +368,7 @@ const radioGroupEntry = createA2uiRegistryEntry({
         {...fieldProps(props, context.node.componentId)}
         controlSize={readControlSize(props)}
         value={options.some(o => o.value === current) ? current! : null}
-        onValueChange={next => writeBinding(props.value, next)}
+        onValueChange={next => writeA2uiBinding(props.value, next)}
       >
         {options.map(option => (
           <Radio
@@ -397,7 +396,7 @@ const switchEntry = createA2uiRegistryEntry({
         <Switch
           checked={unwrapBoolean(props.checked) ?? false}
           controlSize={readControlSize(props)}
-          onChange={event => writeBinding(props.checked, event.currentTarget.checked)}
+          onChange={event => writeA2uiBinding(props.checked, event.currentTarget.checked)}
         />
       </Field>
     )
@@ -419,7 +418,7 @@ const textareaEntry = createA2uiRegistryEntry({
           rows={Math.min(20, Math.max(2, Math.round(rows)))}
           placeholder={unwrapString(props.placeholder)}
           controlSize={readControlSize(props)}
-          onChange={event => writeBinding(props.value, event.currentTarget.value)}
+          onChange={event => writeA2uiBinding(props.value, event.currentTarget.value)}
         />
       </Field>
     )
@@ -540,7 +539,7 @@ const sortableListEntry = createA2uiRegistryEntry({
           items={readOptions(props.items)}
           value={Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : []}
           controlSize={readControlSize(props)}
-          onReorder={next => writeBinding(props.value, next)}
+          onReorder={next => writeA2uiBinding(props.value, next)}
           nodeId={context.node.componentId}
           report={context.reportDiagnostic}
         />
@@ -831,7 +830,7 @@ const dragAndDropEntry = createA2uiRegistryEntry({
           items={readOptions(props.items)}
           value={readPlacement(props.value)}
           controlSize={readControlSize(props)}
-          onMove={next => writeBinding(props.value, next)}
+          onMove={next => writeA2uiBinding(props.value, next)}
           nodeId={context.node.componentId}
           report={context.reportDiagnostic}
         />

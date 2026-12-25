@@ -4,7 +4,6 @@ import { commands, userEvent } from 'vitest/browser'
 import { SortableList, SortableListItem, type SortableListProps } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
 import { key, mount, pause } from './familyHarness.js'
-import type {} from './touchCommands.js'
 
 const text = {
   instructionsText: 'Press Space to pick up. Use arrows to move, Space to drop, Escape to cancel.',

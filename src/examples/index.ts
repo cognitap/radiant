@@ -1,5 +1,5 @@
 import { defaultTheme } from '../themes/default.js'
-import type { Theme, ThemeDefinition } from '../themes/types.js'
+import type { Theme, ThemeDefinition } from '../themes/defineTheme.js'
 import { freezeTree } from '../themes/tokens.js'
 import { radiant, radiantDefinition } from './radiant.js'
 import { soft, softDefinition } from './soft-squircle.js'
