@@ -8,7 +8,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'One assembled interface across all ten Radiant families. Card contains Accordion and a native Collapsible; Edit profile opens the canonical Field/Input/Checkbox/RadioGroup form in Dialog, whose actions compose Button. Link keeps native navigation. Every part inherits the global theme and mode; no local preset or duplicated form styling.'
+          'One assembled interface across Radiant families. Card contains Accordion and a native Collapsible; Edit profile opens the canonical Field/Input/Checkbox/RadioGroup form in Dialog, whose actions compose Button. Link keeps native navigation. Every part inherits the global theme and mode; no local preset or duplicated form styling.'
       }
     }
   }

@@ -1,5 +1,5 @@
 export type Axis = { readonly name: string; readonly values: readonly unknown[] }
-export type Combination = Readonly<Record<string, unknown>>
+type Combination = Readonly<Record<string, unknown>>
 
 /**
  * Deterministic greedy all-pairs reduction: every value of every axis meets every value of every

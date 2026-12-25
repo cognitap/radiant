@@ -437,15 +437,11 @@ function freezeDeep<T>(value: T): T {
   return Object.freeze(value)
 }
 
-function clonePlain<T>(value: T): T {
-  return structuredClone(value)
-}
-
 /**
  * Validates and freezes a canonical catalog definition.
  */
 export function defineCatalog(input: CatalogInput): Catalog {
-  const catalog = clonePlain(input) as Catalog
+  const catalog = structuredClone(input) as Catalog
   assertValidCatalog(catalog)
   return freezeDeep(catalog)
 }
@@ -476,8 +472,8 @@ export function extendCatalog(base: Catalog, extension: CatalogExtension): Catal
     description: extension.description ?? base.description,
     extends: base.id,
     entries: {
-      ...clonePlain(base.entries),
-      ...clonePlain(extension.entries)
+      ...structuredClone(base.entries),
+      ...structuredClone(extension.entries)
     }
   }
   assertValidCatalog(merged)

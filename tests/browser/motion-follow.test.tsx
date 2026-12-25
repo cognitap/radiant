@@ -12,7 +12,6 @@ import {
   type SpringSource
 } from '../../src/motion/index.js'
 import { useSpringFollow, useReducedMotion } from '../../src/motion/react.js'
-import type {} from './mediaCommands.js'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 let reduced = true

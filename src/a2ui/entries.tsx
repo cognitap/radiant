@@ -1,18 +1,8 @@
 'use client'
 
-import {
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useState,
-  type ChangeEvent,
-  type ReactNode,
-  type Ref
-} from 'react'
+import { useContext, useEffect, useId, useMemo, useState, type ReactNode, type Ref } from 'react'
 import {
   isComponentNode,
-  isWritable,
   ResolvedBinding,
   type ComponentNode,
   type NodeAction
@@ -107,10 +97,6 @@ function unwrapNumber(value: unknown): number | undefined {
 export function unwrapStringList(value: unknown): string[] {
   const raw = readA2uiValue(value)
   return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : []
-}
-
-export function writeBinding(raw: unknown, nextValue: unknown) {
-  writeA2uiBinding(raw, nextValue)
 }
 
 export function readValidationError(props: Readonly<Record<string, unknown>>): string | undefined {
@@ -521,16 +507,8 @@ const textFieldEntry = createA2uiRegistryEntry({
     const label = unwrapString(props.label) ?? ''
     const placeholder = unwrapString(props.placeholder)
     const error = readValidationError(props)
-    const rawValue = props.value
-    const valueBinding = rawValue instanceof ResolvedBinding ? rawValue : undefined
-    const value = unwrapString(rawValue) ?? ''
+    const value = unwrapString(props.value) ?? ''
     const variant = typeof props.variant === 'string' ? props.variant : 'shortText'
-
-    const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      if (valueBinding && isWritable(valueBinding)) {
-        valueBinding.set(event.currentTarget.value)
-      }
-    }
 
     return (
       <Field
@@ -541,14 +519,14 @@ const textFieldEntry = createA2uiRegistryEntry({
           <Textarea
             value={value}
             placeholder={placeholder}
-            onChange={handleChange}
+            onChange={event => writeA2uiBinding(props.value, event.currentTarget.value)}
           />
         ) : (
           <Input
             type={TEXT_FIELD_INPUT_TYPE[variant] ?? 'text'}
             value={value}
             placeholder={placeholder}
-            onChange={handleChange}
+            onChange={event => writeA2uiBinding(props.value, event.currentTarget.value)}
           />
         )}
       </Field>
@@ -669,7 +647,7 @@ const checkBoxEntry = createA2uiRegistryEntry({
       >
         <Checkbox
           checked={checked}
-          onChange={event => writeBinding(props.value, event.currentTarget.checked)}
+          onChange={event => writeA2uiBinding(props.value, event.currentTarget.checked)}
         />
       </Field>
     )
@@ -879,7 +857,7 @@ const choicePickerEntry = createA2uiRegistryEntry({
         chips={props.displayStyle === 'chips'}
         filterable={props.filterable === true}
         context={context}
-        onSelect={next => writeBinding(props.value, next)}
+        onSelect={next => writeA2uiBinding(props.value, next)}
       />
     )
   }
@@ -916,7 +894,7 @@ const sliderEntry = createA2uiRegistryEntry({
           max={max}
           step={step}
           value={value}
-          onValueChange={next => writeBinding(props.value, next)}
+          onValueChange={next => writeA2uiBinding(props.value, next)}
         />
       </Field>
     )
@@ -1100,7 +1078,10 @@ const dateTimeInputEntry = createA2uiRegistryEntry({
           min={bound(props.min, 'min')}
           max={bound(props.max, 'max')}
           onChange={event =>
-            writeBinding(props.value, fromNativeDateTime(event.currentTarget.value, type, current))
+            writeA2uiBinding(
+              props.value,
+              fromNativeDateTime(event.currentTarget.value, type, current)
+            )
           }
         />
       </Field>

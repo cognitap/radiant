@@ -20,14 +20,9 @@ import {
   ResizableHandle,
   useResizable,
   type ResizableProps,
-  type ResizableItem,
-  type ThemeStyle
+  type ResizableItem
 } from '../../src/index.js'
 
-export type ResizableTaskOptions = Pick<
-  ResizableProps,
-  'orientation' | 'disabled' | 'dir' | 'className' | 'style'
-> & { step?: number; largeStep?: number; handleClassName?: string; handleStyle?: ThemeStyle }
 const shell = { display: 'grid', gap: '1rem', width: 'min(54rem,100%)', minWidth: 0 }
 const pane = {
   display: 'grid',
@@ -44,19 +39,6 @@ const layout = {
   borderRadius: '0.5rem',
   overflow: 'hidden'
 }
-const rootOptions = ({ orientation, disabled, dir, className, style }: ResizableTaskOptions) => ({
-  orientation,
-  disabled,
-  dir,
-  className,
-  style
-})
-const handleOptions = ({
-  step,
-  largeStep,
-  handleClassName,
-  handleStyle
-}: ResizableTaskOptions) => ({ step, largeStep, className: handleClassName, style: handleStyle })
 function SizingActions({ panel, label }: { panel: string; label: string }) {
   const group = useResizable()
   if (!group) throw new Error('SizingActions requires Resizable.')
@@ -113,13 +95,13 @@ const splitFrame = {
   background: 'var(--rad-color-surface)'
 }
 
-export function SplitPanels(options: ResizableTaskOptions) {
+export function SplitPanels(options: Pick<ResizableProps, 'orientation' | 'disabled' | 'dir'>) {
   return (
     <Resizable
-      {...rootOptions(options)}
+      {...options}
       items={splitItems}
       defaultValue={[50, 50]}
-      style={{ ...splitFrame, ...options.style }}
+      style={splitFrame}
     >
       <ResizablePanel
         value="files"
@@ -130,7 +112,6 @@ export function SplitPanels(options: ResizableTaskOptions) {
       <ResizableHandle
         value="files"
         aria-label="Files"
-        {...handleOptions(options)}
       />
       <ResizablePanel
         value="preview"
@@ -165,22 +146,20 @@ const files = [
       'Which passage was easier to follow?\nWhat made the second paragraph clearer?\nWould you change the text spacing?'
   }
 ]
-export function ReviewProjectFiles(options: ResizableTaskOptions) {
+export function ReviewProjectFiles() {
   const [selected, setSelected] = useState(files[0]!)
   return (
     <section
       aria-label="Project file workspace"
-      dir={options.dir}
       style={shell}
     >
       <p style={{ margin: 0 }}>
         Choose a project document. Drag the divider or use the buttons to change the file pane.
       </p>
       <Resizable
-        {...rootOptions(options)}
         items={fileItems}
         defaultValue={[32, 68]}
-        style={{ ...layout, ...options.style }}
+        style={layout}
       >
         <ResizablePanel value="files">
           <ScrollArea
@@ -206,7 +185,6 @@ export function ReviewProjectFiles(options: ResizableTaskOptions) {
         <ResizableHandle
           value="files"
           aria-label="Project files"
-          {...handleOptions(options)}
         />
         <ResizablePanel value="preview">
           <ScrollArea
@@ -235,7 +213,7 @@ const noteItems: ResizableItem[] = [
   { value: 'preview', min: 20, max: 75 }
 ]
 const noteInitial = [55, 45]
-export function EditInterviewNotes({ orientation = 'vertical', ...options }: ResizableTaskOptions) {
+export function EditInterviewNotes() {
   const [notes, setNotes] = useState(
     'The participant compared both reading passages.\n\nLarger text spacing made the second paragraph easier to follow.'
   )
@@ -244,15 +222,13 @@ export function EditInterviewNotes({ orientation = 'vertical', ...options }: Res
   return (
     <section
       aria-label="Interview notes workspace"
-      dir={options.dir}
       style={shell}
     >
       <Resizable
-        {...rootOptions(options)}
-        orientation={orientation}
+        orientation="vertical"
         items={noteItems}
         defaultValue={noteInitial}
-        style={{ ...layout, height: '34rem', ...options.style }}
+        style={{ ...layout, height: '34rem' }}
       >
         <ResizablePanel value="editor">
           <ScrollArea
@@ -283,7 +259,6 @@ export function EditInterviewNotes({ orientation = 'vertical', ...options }: Res
         <ResizableHandle
           value="editor"
           aria-label="Interview note editor"
-          {...handleOptions(options)}
         />
         <ResizablePanel value="preview">
           <ScrollArea
@@ -391,7 +366,7 @@ const records = [
   { id: 'S-106', name: 'Alex', accuracy: 91 },
   { id: 'S-109', name: 'Sam', accuracy: 94 }
 ]
-export function RestoreWorkspaceLayout(options: ResizableTaskOptions) {
+export function RestoreWorkspaceLayout() {
   const [sizes, setSizes] = useState(initial),
     [keepNavigation, setKeepNavigation] = useState(true),
     [feedback, setFeedback] = useState(''),
@@ -399,7 +374,6 @@ export function RestoreWorkspaceLayout(options: ResizableTaskOptions) {
   return (
     <section
       aria-label="Saved research workspace"
-      dir={options.dir}
       style={shell}
     >
       <Checkbox
@@ -463,7 +437,6 @@ export function RestoreWorkspaceLayout(options: ResizableTaskOptions) {
         </Button>
       </div>
       <Resizable
-        {...rootOptions(options)}
         items={savedItems}
         value={sizes}
         onValueChange={value => {
@@ -474,7 +447,7 @@ export function RestoreWorkspaceLayout(options: ResizableTaskOptions) {
           setSizes(value)
           setFeedback('')
         }}
-        style={{ ...layout, height: '28rem', ...options.style }}
+        style={{ ...layout, height: '28rem' }}
       >
         <ResizablePanel value="navigation">
           <ScrollArea
@@ -491,7 +464,6 @@ export function RestoreWorkspaceLayout(options: ResizableTaskOptions) {
         <ResizableHandle
           value="navigation"
           aria-label="Workspace navigation"
-          {...handleOptions(options)}
         />
         <ResizablePanel value="records">
           <ScrollArea
@@ -537,7 +509,6 @@ export function RestoreWorkspaceLayout(options: ResizableTaskOptions) {
         <ResizableHandle
           value="records"
           aria-label="Participant records"
-          {...handleOptions(options)}
         />
         <ResizablePanel value="inspector">
           <ScrollArea

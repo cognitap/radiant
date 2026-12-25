@@ -430,10 +430,8 @@ export function ResizableHandle({
     if (!current) return
     drag.current = null
     current.cleanup()
-    try {
-      if (current.node.hasPointerCapture(current.pointer))
-        current.node.releasePointerCapture(current.pointer)
-    } catch {}
+    if (current.node.hasPointerCapture(current.pointer))
+      current.node.releasePointerCapture(current.pointer)
     finishGesture(current.token)
   }, [finishGesture])
   useEffect(() => () => finish(), [finish])

@@ -362,7 +362,7 @@ const itemSchema = (prop: Schema): Schema | undefined =>
  * Every enum and boolean prop a component's schema allows, as matrix axes. A prop of array items,
  * such as `columns[].align`, applies its value to every item the seed provides.
  */
-export function axesFor(schema: Schema): Axis[] {
+function axesFor(schema: Schema): Axis[] {
   return Object.entries(properties(schema))
     .filter(([name]) => name !== 'component' && !NON_VISUAL.has(name))
     .flatMap(([name, prop]): Axis[] => {

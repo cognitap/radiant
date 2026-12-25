@@ -6,7 +6,6 @@ import { commands, userEvent } from 'vitest/browser'
 import { Button, ThemeScope, defineTheme } from '../../src/index.js'
 import { bindSpringLayout } from '../../src/motion/index.js'
 import { useSpringLayout, useReducedMotion } from '../../src/motion/react.js'
-import type {} from './mediaCommands.js'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))

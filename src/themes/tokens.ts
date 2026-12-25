@@ -522,23 +522,6 @@ export function flattenTokens(tokens: ThemeTokens): ThemeVariableValues {
   return result
 }
 
-/** Registry-derived CSS names keyed by canonical dotted authoring paths. */
-function collectTokenVariables(
-  tree: object,
-  path: string[] = []
-): Record<string, `--rad-${string}`> {
-  const variables: Record<string, `--rad-${string}`> = {}
-  for (const [key, value] of Object.entries(tree)) {
-    const next = [...path, key]
-    if (typeof value === 'object' && value !== null)
-      Object.assign(variables, collectTokenVariables(value, next))
-    else variables[next.join('.')] = `--rad-${next.map(kebabCase).join('-')}`
-  }
-  return variables
-}
-
-export const tokenVariables = Object.freeze(collectTokenVariables(light))
-
 /** Select values through inherited CSS flags; no browser APIs or first-render mode guesses. */
 export function modeStyle(
   light: Readonly<ThemeVariableValues>,

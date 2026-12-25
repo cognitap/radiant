@@ -2,13 +2,10 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 
-const { budget, budgets, banned, legacy } = JSON.parse(
-  readFileSync('docs-policy.json', 'utf8')
-) as {
+const { budget, budgets, banned } = JSON.parse(readFileSync('docs-policy.json', 'utf8')) as {
   budget: number
   budgets: Record<string, number | null>
   banned: string[]
-  legacy: Record<string, number>
 }
 const glob = (pattern: string) =>
   new RegExp(
@@ -41,20 +38,12 @@ for (const file of files) {
   const text = readFileSync(file, 'utf8')
   const count = words(text)
   const limit = budgetFor(file)
-  if (file in legacy) {
-    if (limit !== null && count > legacy[file])
-      errors.push(`${file}: grew to ${count} words; legacy files may only shrink.`)
-    continue
-  }
   if (limit !== null && count > limit) errors.push(`${file}: ${count} words, budget ${limit}.`)
 }
 for (const file of tracked()) {
   if (banned.some(pattern => glob(pattern).test(file)))
     errors.push(`${file}: records of how work was done go in the pull request.`)
   if (/\bDEV-\d+/.test(readFileSync(file, 'utf8'))) errors.push(`${file}: remove ticket IDs.`)
-}
-for (const file of Object.keys(legacy)) {
-  if (!existsSync(file)) errors.push(`${file}: gone; remove it from legacy in docs-policy.json.`)
 }
 
 if (errors.length) {

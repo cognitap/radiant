@@ -14,7 +14,6 @@ const config: StorybookConfig = {
         include: [
           '@tanstack/react-form',
           'cn',
-          'cn/config',
           'react-dom',
           '@a2ui/web_core',
           '@a2ui/web_core/errors',

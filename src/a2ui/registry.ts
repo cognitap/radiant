@@ -49,12 +49,7 @@ export type A2uiComponentAdapter = (
   context: A2uiAdapterContext
 ) => ReactNode
 
-export type A2uiComponentReference =
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  | ComponentType<any>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  | readonly ComponentType<any>[]
-  | string
+export type A2uiComponentReference = ComponentType<any> | readonly ComponentType<any>[] | string
 
 export type A2uiRegistryEntryInput = {
   readonly name: string

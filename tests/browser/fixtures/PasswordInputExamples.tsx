@@ -1,29 +1,6 @@
 import { useRef, useState } from 'react'
-import {
-  Button,
-  Field,
-  Input,
-  NativeSelect,
-  PasswordInput,
-  type PasswordInputProps
-} from '../../../src/index.js'
-type PasswordInputTaskOptions = Pick<
-  PasswordInputProps,
-  | 'controlSize'
-  | 'dir'
-  | 'className'
-  | 'style'
-  | 'showLabel'
-  | 'hideLabel'
-  | 'readOnly'
-  | 'disabled'
-> & { invalid?: boolean; required?: boolean }
-export function PrepareWorkspaceSignIn({
-  invalid,
-  disabled,
-  required = true,
-  ...props
-}: PasswordInputTaskOptions) {
+import { Button, Field, Input, NativeSelect, PasswordInput } from '../../../src/index.js'
+export function PrepareWorkspaceSignIn() {
   const [message, setMessage] = useState('Enter your workspace credentials.')
   return (
     <form
@@ -38,8 +15,7 @@ export function PrepareWorkspaceSignIn({
     >
       <Field
         label="Work email"
-        required={required}
-        disabled={disabled}
+        required
       >
         <Input
           name="email"
@@ -50,29 +26,20 @@ export function PrepareWorkspaceSignIn({
       </Field>
       <Field
         label="Password"
-        required={required}
-        disabled={disabled}
-        error={invalid ? 'Review your password.' : undefined}
+        required
         description="Use your current workspace password."
       >
         <PasswordInput
-          {...props}
           name="password"
           autoComplete="current-password"
           defaultValue=""
         />
       </Field>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem' }}>
-        <Button
-          type="submit"
-          disabled={disabled}
-        >
-          Prepare sign in
-        </Button>
+        <Button type="submit">Prepare sign in</Button>
         <Button
           type="reset"
           variant="outline"
-          disabled={disabled}
         >
           Restore credentials
         </Button>
@@ -81,12 +48,7 @@ export function PrepareWorkspaceSignIn({
     </form>
   )
 }
-export function ChooseWorkspacePassword({
-  invalid,
-  disabled,
-  required = true,
-  ...props
-}: PasswordInputTaskOptions) {
+export function ChooseWorkspacePassword() {
   const [password, setPassword] = useState(''),
     [confirmation, setConfirmation] = useState(''),
     [message, setMessage] = useState('Use at least twelve characters.'),
@@ -114,13 +76,10 @@ export function ChooseWorkspacePassword({
     >
       <Field
         label="New password"
-        required={required}
-        disabled={disabled}
+        required
         description="At least twelve characters."
-        error={invalid ? 'Review the new password.' : undefined}
       >
         <PasswordInput
-          {...props}
           name="new-password"
           autoComplete="new-password"
           minLength={12}
@@ -130,12 +89,10 @@ export function ChooseWorkspacePassword({
       </Field>
       <Field
         label="Confirm new password"
-        required={required}
-        disabled={disabled}
+        required
         error={mismatch ? 'Passwords must match.' : undefined}
       >
         <PasswordInput
-          {...props}
           ref={confirm}
           name="confirmation"
           autoComplete="new-password"
@@ -147,16 +104,10 @@ export function ChooseWorkspacePassword({
         />
       </Field>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem' }}>
-        <Button
-          type="submit"
-          disabled={disabled}
-        >
-          Prepare password change
-        </Button>
+        <Button type="submit">Prepare password change</Button>
         <Button
           type="reset"
           variant="outline"
-          disabled={disabled}
         >
           Clear password fields
         </Button>
@@ -179,13 +130,7 @@ const connections = {
     password: 'component-demo-password'
   }
 }
-export function ReviewConnectionPassword({
-  invalid,
-  disabled,
-  readOnly: _readOnly,
-  required: _required,
-  ...props
-}: PasswordInputTaskOptions) {
+export function ReviewConnectionPassword() {
   const [selected, setSelected] = useState<keyof typeof connections>('reader'),
     record = connections[selected]
   return (
@@ -193,10 +138,7 @@ export function ReviewConnectionPassword({
       aria-label="Connection credentials"
       style={{ display: 'grid', gap: '1rem', width: '100%', maxWidth: '26rem', minWidth: 0 }}
     >
-      <Field
-        label="Demo connection"
-        disabled={disabled}
-      >
+      <Field label="Demo connection">
         <NativeSelect
           value={selected}
           onChange={event => {
@@ -212,12 +154,9 @@ export function ReviewConnectionPassword({
       <p>Account: {record.account}</p>
       <Field
         label="Connection password"
-        disabled={disabled}
-        error={invalid ? 'Review the connection.' : undefined}
         description="Read-only credential for this demo connection."
       >
         <PasswordInput
-          {...props}
           key={selected}
           readOnly
           value={record.password}

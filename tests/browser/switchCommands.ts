@@ -26,8 +26,7 @@ export async function dragSwitch(
   const sample = async () => ({
     checked: await control.isChecked(),
     thumb: await thumb.boundingBox(),
-    dragging: await control.getAttribute('data-dragging'),
-    captured: await control.evaluate(node => node.hasPointerCapture(1))
+    dragging: await control.getAttribute('data-dragging')
   })
   const before = await sample()
   const cdp = touch ? await context.page.context().newCDPSession(context.page) : null
@@ -81,13 +80,11 @@ declare module 'vitest/browser' {
         checked: boolean
         thumb: { x: number; y: number; width: number; height: number } | null
         dragging: string | null
-        captured: boolean
       }
       during: {
         checked: boolean
         thumb: { x: number; y: number; width: number; height: number } | null
         dragging: string | null
-        captured: boolean
       }
     } | null>
   }

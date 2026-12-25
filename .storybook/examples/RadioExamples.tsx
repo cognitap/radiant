@@ -12,9 +12,7 @@ import {
   ThemeScope,
   useField,
   type RadioProps,
-  type ControlSize,
-  type Theme,
-  type ThemeMode
+  type Theme
 } from '../../src/index.js'
 import { radiant } from '../../src/examples/index.js'
 import { MotionProvider, useReducedMotion, useSpring } from '../../src/motion/react.js'
@@ -105,24 +103,16 @@ const plans = [
   }
 ]
 
-export function RadioPlanExample({
-  theme = radiant,
-  mode = 'light',
-  controlSize = 'medium'
-}: {
-  theme?: Theme
-  mode?: ThemeMode
-  controlSize?: ControlSize
-}) {
+export function RadioPlanExample() {
   const [off, setOff] = useState(false)
   const selected = useMemo<Theme>(
-    () => ({ ...theme, motion: { ...theme.motion, mode: off ? 'off' : theme.motion.mode } }),
-    [theme, off]
+    () => ({ ...radiant, motion: { ...radiant.motion, mode: off ? 'off' : radiant.motion.mode } }),
+    [off]
   )
   return (
     <ThemeScope
       theme={selected}
-      mode={mode}
+      mode="light"
       style={{
         maxWidth: '42rem',
         minWidth: 0,
@@ -137,16 +127,13 @@ export function RadioPlanExample({
           checked={off}
           onChange={event => setOff(event.target.checked)}
         />
-        <PlanEditor
-          controlSize={controlSize}
-          off={selected.motion.mode === 'off'}
-        />
+        <PlanEditor off={selected.motion.mode === 'off'} />
       </MotionProvider>
     </ThemeScope>
   )
 }
 
-function PlanEditor({ controlSize, off }: { controlSize: ControlSize; off: boolean }) {
+function PlanEditor({ off }: { off: boolean }) {
   const id = useId()
   const first = useRef<HTMLInputElement>(null)
   const ready = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
@@ -199,7 +186,6 @@ function PlanEditor({ controlSize, off }: { controlSize: ControlSize; off: boole
             value={value}
             required
             disabled={locked}
-            controlSize={controlSize}
             description="Use arrow keys to explore. Studio is unavailable."
             error={error}
             onValueChange={next => {
@@ -266,7 +252,6 @@ function PlanEditor({ controlSize, off }: { controlSize: ControlSize; off: boole
             label="Billing cadence"
             name={`${id}-billing`}
             defaultValue="monthly"
-            controlSize={controlSize}
             parts={{ options: { style: { display: 'flex', flexWrap: 'wrap', gap: '1rem' } } }}
           >
             <Radio

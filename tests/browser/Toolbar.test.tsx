@@ -24,7 +24,6 @@ import {
   PopoverContent
 } from '../../src/index.js'
 import { renderToString } from 'react-dom/server'
-import type {} from './mediaCommands.js'
 import '../../.storybook/styles.css'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = [],

@@ -7,6 +7,5 @@
     "docs/architecture.md": 1500,
     ".agents/skills/modern-web-guidance/**": null
   },
-  "banned": ["docs/verification/**", "docs/research/**", "docs/*-audit-*.md"],
-  "legacy": {}
+  "banned": ["docs/verification/**", "docs/research/**", "docs/*-audit-*.md"]
 }

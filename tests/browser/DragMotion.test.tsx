@@ -5,8 +5,6 @@ import { commands, userEvent } from 'vitest/browser'
 import { Button, ThemeScope, defineTheme } from '../../src/index.js'
 import { createSpring, createSpringDrag, bindSpringDrag } from '../../src/motion/index.js'
 import { useSpringDrag } from '../../src/motion/react.js'
-import type {} from './touchCommands.js'
-import type {} from './mediaCommands.js'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = []
 const hosts: HTMLElement[] = []

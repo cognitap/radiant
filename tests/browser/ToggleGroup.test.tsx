@@ -6,8 +6,6 @@ import { commands, userEvent } from 'vitest/browser'
 import { Button, ToggleGroup, ToggleGroupItem, ThemeScope, defineTheme } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
 import { CompositeFocusContext, useRovingFocus } from '../../src/react/useRovingFocus.js'
-import type {} from './mediaCommands.js'
-import type {} from './touchCommands.js'
 import '../../.storybook/styles.css'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = [],

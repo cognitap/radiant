@@ -11,7 +11,6 @@ import {
   type SpringController
 } from '../../src/motion/index.js'
 import { useSpringStyle } from '../../src/motion/react.js'
-import type {} from './mediaCommands.js'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = []
