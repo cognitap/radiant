@@ -29,13 +29,14 @@ export function createLayoutSpring(initial: LayoutBounds, options: SpringOptions
     width: createSpring(initial.width, options),
     height: createSpring(initial.height, options)
   }
+  const get = (): LayoutBounds => ({
+    x: values.x.get(),
+    y: values.y.get(),
+    width: values.width.get(),
+    height: values.height.get()
+  })
   return {
-    get: (): LayoutBounds => ({
-      x: values.x.get(),
-      y: values.y.get(),
-      width: values.width.get(),
-      height: values.height.get()
-    }),
+    get,
     getVelocity: (): LayoutBounds => ({
       x: values.x.getVelocity(),
       y: values.y.getVelocity(),
@@ -58,13 +59,7 @@ export function createLayoutSpring(initial: LayoutBounds, options: SpringOptions
       axes.forEach(axis => values[axis].configure(next))
     },
     subscribe(listener: (bounds: LayoutBounds) => void) {
-      const snapshot = () =>
-        listener({
-          x: values.x.get(),
-          y: values.y.get(),
-          width: values.width.get(),
-          height: values.height.get()
-        })
+      const snapshot = () => listener(get())
       const off = axes.map(axis => values[axis].subscribe(snapshot))
       return () => off.forEach(remove => remove())
     },

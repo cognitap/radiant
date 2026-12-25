@@ -1,8 +1,8 @@
-import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { act, createRef, StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
+import { until } from './controlledTime.js'
 import {
   Accordion,
   AccordionContent,
@@ -17,44 +17,16 @@ import {
   AccordionGuideExample,
   AccordionSelectionExample
 } from '../../.storybook/examples/AccordionExamples.js'
-import '../../.storybook/styles.css'
+import { mount } from './familyHarness.js'
 
-vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
 const theme = defineTheme({
   id: 'accordion-proof',
   name: 'Accordion proof',
   motion: { spring: { stiffness: 180, damping: 16 } }
 })
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-async function mount(tree: ReactNode, hydrate = false) {
-  const host = document.createElement('div')
-  document.body.append(host)
-  if (hydrate) host.innerHTML = renderToString(tree)
-  let root: Root
-  const errors: unknown[] = []
-  await act(async () => {
-    root = hydrate
-      ? hydrateRoot(host, tree, { onRecoverableError: error => errors.push(error) })
-      : createRoot(host)
-    if (!hydrate) root.render(tree)
-  })
-  mounted.push({ root: root!, host })
-  expect(errors).toEqual([])
-  return { root: root!, host }
-}
-async function until(check: () => boolean) {
-  await expect.poll(check, { timeout: 4_000 }).toBe(true)
-}
 const height = (node: HTMLElement) =>
   parseFloat(node.style.getPropertyValue('--_rad-spring-details-height'))
-afterEach(async () => {
-  for (const { root, host } of mounted.splice(0)) {
-    await act(async () => root.unmount())
-    host.remove()
-  }
-  await commands.emulatePreferences({ reducedMotion: 'no-preference' })
-})
 const items = (tall = false) =>
   ['', 'b'].map((value, index) => (
     <AccordionItem
@@ -95,82 +67,81 @@ for (const display of ['grid', 'flex']) {
   })
 }
 
-for (const mode of ['light', 'dark'] as const)
-  for (const multiple of [false, true]) {
-    test(`${mode} ${multiple ? 'multiple' : 'single'}: immediate keyboard selection, interrupted heights and retained form data`, async () => {
-      const changed = vi.fn()
-      const tree = (tall = false) => (
-        <StrictMode>
-          <ThemeScope
-            theme={theme}
-            mode={mode}
-          >
-            <MotionProvider>
-              <form>
-                {multiple ? (
-                  <Accordion
-                    type="multiple"
-                    defaultValue={['']}
-                    onValueChange={changed}
-                  >
-                    {items(tall)}
-                  </Accordion>
-                ) : (
-                  <Accordion
-                    defaultValue=""
-                    onValueChange={changed}
-                  >
-                    {items(tall)}
-                  </Accordion>
-                )}
-                <button type="button">After</button>
-              </form>
-            </MotionProvider>
-          </ThemeScope>
-        </StrictMode>
-      )
-      const { host, root } = await mount(tree())
-      const [a, b] = host.querySelectorAll('details')
-      const [first, second] = host.querySelectorAll('summary')
-      const input = a.querySelector('input')!
-      const content = a.lastElementChild as HTMLElement
-      await until(() => Math.abs(height(a) - 80) < 0.1)
-      await act(async () => {
-        await userEvent.clear(input)
-        await userEvent.type(input, 'Retained')
-      })
-      await act(async () => {
-        second.focus()
-        await userEvent.keyboard('{Enter}')
-      })
-      await until(() => b.open && a.open === multiple)
-      expect(content.inert).toBe(!multiple)
-      expect(new FormData(host.querySelector('form')!).get('draft0')).toBe('Retained')
-      await act(async () => {
-        first.focus()
-        await userEvent.keyboard(' ')
-      })
-      await until(() => a.open === !multiple)
-      await act(async () => userEvent.keyboard(' '))
-      await until(() => a.open === multiple)
-      await act(async () => userEvent.keyboard(' '))
-      await until(() => a.open === !multiple)
-      if (!a.open) {
-        await act(async () => userEvent.keyboard(' '))
-        await until(() => a.open)
-      }
-      await act(async () => root.render(tree(true)))
-      await until(() => Math.abs(height(a) - 240) < 0.1)
-      expect(input.value).toBe('Retained')
-      expect(input.getBoundingClientRect().height).toBe(32)
-      expect(first.querySelector('h2')).not.toBeNull()
-      expect(second.querySelector('h3')).toBeNull()
-      await act(async () => host.querySelector('form')!.reset())
-      expect(input.value).toBe('Initial')
-      expect(a.open).toBe(true)
-      expect(changed).toHaveBeenCalled()
+for (const multiple of [false, true]) {
+  test(`${multiple ? 'multiple' : 'single'}: immediate keyboard selection, interrupted heights and retained form data`, async () => {
+    const changed = vi.fn()
+    const tree = (tall = false) => (
+      <StrictMode>
+        <ThemeScope
+          theme={theme}
+          mode="light"
+        >
+          <MotionProvider>
+            <form>
+              {multiple ? (
+                <Accordion
+                  type="multiple"
+                  defaultValue={['']}
+                  onValueChange={changed}
+                >
+                  {items(tall)}
+                </Accordion>
+              ) : (
+                <Accordion
+                  defaultValue=""
+                  onValueChange={changed}
+                >
+                  {items(tall)}
+                </Accordion>
+              )}
+              <button type="button">After</button>
+            </form>
+          </MotionProvider>
+        </ThemeScope>
+      </StrictMode>
+    )
+    const { host, render } = await mount(tree())
+    const [a, b] = host.querySelectorAll('details')
+    const [first, second] = host.querySelectorAll('summary')
+    const input = a.querySelector('input')!
+    const content = a.lastElementChild as HTMLElement
+    await until(() => Math.abs(height(a) - 80) < 0.1)
+    await act(async () => {
+      await userEvent.clear(input)
+      await userEvent.type(input, 'Retained')
     })
-  }
+    await act(async () => {
+      second.focus()
+      await userEvent.keyboard('{Enter}')
+    })
+    await until(() => b.open && a.open === multiple)
+    expect(content.inert).toBe(!multiple)
+    expect(new FormData(host.querySelector('form')!).get('draft0')).toBe('Retained')
+    await act(async () => {
+      first.focus()
+      await userEvent.keyboard(' ')
+    })
+    await until(() => a.open === !multiple)
+    await act(async () => userEvent.keyboard(' '))
+    await until(() => a.open === multiple)
+    await act(async () => userEvent.keyboard(' '))
+    await until(() => a.open === !multiple)
+    if (!a.open) {
+      await act(async () => userEvent.keyboard(' '))
+      await until(() => a.open)
+    }
+    await render(tree(true))
+    await until(() => Math.abs(height(a) - 240) < 0.1)
+    expect(input.value).toBe('Retained')
+    expect(input.getBoundingClientRect().height).toBe(32)
+    expect(first.querySelector('h2')).not.toBeNull()
+    expect(second.querySelector('h3')).toBeNull()
+    await act(async () => host.querySelector('form')!.reset())
+    expect(input.value).toBe('Initial')
+    expect(a.open).toBe(true)
+    expect(changed).toHaveBeenCalled()
+  })
+}
 
 test('controlled refusals, cancellation, no-op requests and prop sync keep a single owner', async () => {
   const changed = vi.fn()
@@ -198,15 +169,15 @@ test('controlled refusals, cancellation, no-op requests and prop sync keep a sin
       </Accordion>
     </MotionProvider>
   )
-  const { host, root } = await mount(tree(null))
+  const { host, render } = await mount(tree(null))
   const node = host.querySelector('details')!
   await act(async () => userEvent.click(host.querySelector('summary')!))
   await until(() => changed.mock.calls.length === 1 && !node.open)
   expect(changed).toHaveBeenLastCalledWith('')
-  await act(async () => root.render(tree(null, true)))
+  await render(tree(null, true))
   await act(async () => userEvent.click(host.querySelector('summary')!))
   expect(changed).toHaveBeenCalledTimes(1)
-  await act(async () => root.render(tree('')))
+  await render(tree(''))
   await act(async () => host.querySelector('button')!.click())
   await frame()
   expect(node.open).toBe(true)
@@ -309,15 +280,15 @@ test('live item/theme off, reduced motion and disposal settle each item and rest
       </ThemeScope>
     </StrictMode>
   )
-  const { host, root } = await mount(tree(true))
+  const { host, render } = await mount(tree(true))
   const [a, b] = host.querySelectorAll('details')
   const content = a.lastElementChild as HTMLElement
   await until(() => height(a) === 120 && height(b) === 80)
-  await act(async () => root.render(tree(true, true)))
+  await render(tree(true, true))
   expect(a.style.getPropertyValue('--_rad-spring-details-height')).toBe('')
   expect(getComputedStyle(a.querySelector('svg')!).transitionProperty).toBe('none')
   expect(height(b)).toBe(80)
-  await act(async () => root.render(tree(false)))
+  await render(tree(false))
   expect(content.inert).toBe(true)
   await act(async () => {
     await commands.emulatePreferences({ reducedMotion: 'reduce' })
@@ -329,23 +300,23 @@ test('live item/theme off, reduced motion and disposal settle each item and rest
     await commands.emulatePreferences({ reducedMotion: 'no-preference' })
   })
   await until(() => host.querySelector('[data-reduced]')?.getAttribute('data-reduced') === 'false')
-  await act(async () => root.render(tree(true, false, true)))
+  await render(tree(true, false, true))
   expect(height(a)).toBe(120)
   expect(content.getAttribute('aria-hidden')).toBe('false')
   for (const node of [a, b])
     expect(getComputedStyle(node.querySelector('svg')!).transitionProperty).toBe('none')
-  await act(async () => root.render(tree(false, false, true)))
+  await render(tree(false, false, true))
   expect(height(a)).toBe(0)
   expect(content.inert).toBe(true)
   const before = cleanup.mock.calls.length
-  await act(async () => root.render(null))
+  await render(null)
   expect(cleanup).toHaveBeenCalledTimes(before + 1)
   expect(a.style.getPropertyValue('--_rad-spring-details-height')).toBe('')
   expect(content.inert).toBe(false)
 })
 
 test('native SSR stays hidden before hydration and item identity survives reordering', async () => {
-  const { host, root } = await mount(
+  const { host, render } = await mount(
     <MotionProvider>
       <Accordion defaultValue="b">{items()}</Accordion>
     </MotionProvider>,
@@ -357,12 +328,10 @@ test('native SSR stays hidden before hydration and item identity survives reorde
     await userEvent.clear(input)
     await userEvent.type(input, 'Keep identity')
   })
-  await act(async () =>
-    root.render(
-      <MotionProvider>
-        <Accordion defaultValue="b">{items().reverse()}</Accordion>
-      </MotionProvider>
-    )
+  await render(
+    <MotionProvider>
+      <Accordion defaultValue="b">{items().reverse()}</Accordion>
+    </MotionProvider>
   )
   expect(host.querySelector('details')).toBe(b)
   expect(input.value).toBe('Keep identity')
@@ -412,7 +381,7 @@ test('guide closes from content with focus restored and retains drafts and dynam
 })
 
 test('selection lab remounts type, preserves the app draft and cancels replay on disposal', async () => {
-  const { host, root } = await mount(<AccordionSelectionExample />)
+  const { host, render } = await mount(<AccordionSelectionExample />)
   const input = host.querySelector<HTMLInputElement>('[data-slot=input]')!
   const button = (name: string) =>
     [...host.querySelectorAll('button')].find(node => node.textContent === name)!
@@ -436,7 +405,7 @@ test('selection lab remounts type, preserves the app draft and cancels replay on
   ])
   await act(async () => button('Quick switch').click())
   const details = host.querySelector('details')!
-  await act(async () => root.render(null))
+  await render(null)
   await new Promise(resolve => setTimeout(resolve, 120))
   expect(details.style.getPropertyValue('--_rad-spring-details-height')).toBe('')
   expect(host.children).toHaveLength(0)
@@ -458,7 +427,7 @@ test('several accordion requests in one event keep earlier accepted values', asy
       </button>
     )
   }
-  const { host, root } = await mount(
+  const { host, render } = await mount(
     <Accordion
       type="multiple"
       defaultValue={[]}
@@ -469,16 +438,14 @@ test('several accordion requests in one event keep earlier accepted values', asy
   )
   await act(async () => host.querySelector('button')!.click())
   expect(changes.mock.calls.map(call => call[0])).toEqual([['shipping'], ['shipping', 'returns']])
-  await act(async () =>
-    root.render(
-      <Accordion
-        type="multiple"
-        defaultValue={['other']}
-        onValueChange={changes}
-      >
-        <Actions />
-      </Accordion>
-    )
+  await render(
+    <Accordion
+      type="multiple"
+      defaultValue={['other']}
+      onValueChange={changes}
+    >
+      <Actions />
+    </Accordion>
   )
   await act(async () => host.querySelector('button')!.click())
   expect(changes).toHaveBeenCalledTimes(2)

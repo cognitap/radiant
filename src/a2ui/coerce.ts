@@ -13,6 +13,7 @@ import {
   type DiagnosticLogger
 } from '../catalog/coerce.js'
 import type { CatalogJsonSchema } from '../catalog/types.js'
+import { hasText, isDynamic } from './accessibilityRules.js'
 import { findA2uiRegistry, type A2uiRegistry, type A2uiRegistryEntry } from './registry.js'
 import { sanitizeA2uiMessages, type A2uiMessage } from './sanitize.js'
 
@@ -41,9 +42,6 @@ export function componentRegistry(
 
 export const getRegistryEntry = (r: A2uiRegistry, name: string): A2uiRegistryEntry | undefined =>
   Object.hasOwn(r.entries, name) ? r.entries[name] : undefined
-
-const isDynamicExpression = (v: unknown): v is Record<string, unknown> =>
-  isPlainRecord(v) && ('@path' in v || 'path' in v || '@call' in v || 'call' in v)
 
 const refDefName = (s: CatalogJsonSchema): string =>
   typeof s.$ref === 'string' ? s.$ref.slice(s.$ref.lastIndexOf('/') + 1) : ''
@@ -104,7 +102,7 @@ function coercePrimitiveRef(
   canCoerce: (v: unknown) => boolean,
   label: string
 ): RefCoerceOutcome {
-  if (allowExpression && isDynamicExpression(value)) return { handled: true, value }
+  if (allowExpression && isDynamic(value)) return { handled: true, value }
   if (canCoerce(value)) {
     return { handled: true, value: coerceSchemaValue(value, ctx.prop, schema, ctx) }
   }
@@ -142,10 +140,7 @@ const A2UI_REF_COERCERS: Record<
       'DynamicBoolean'
     ),
   DynamicStringList(value, ctx) {
-    if (
-      (Array.isArray(value) && value.every(i => typeof i === 'string')) ||
-      isDynamicExpression(value)
-    ) {
+    if ((Array.isArray(value) && value.every(i => typeof i === 'string')) || isDynamic(value)) {
       return { handled: true, value }
     }
     if (typeof value === 'string')
@@ -229,12 +224,6 @@ function coerceUnknownComponent(
 
 const ACCESSIBLE_NAME_COMPONENTS = new Set(['ChoicePicker', 'Slider'])
 
-function hasUsableDynamicLabel(value: unknown): boolean {
-  if (isDynamicExpression(value)) return true
-  if (typeof value === 'string') return value.trim().length > 0
-  return (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean'
-}
-
 function coerceKnownComponent(
   raw: Readonly<Record<string, unknown>>,
   id: string,
@@ -282,7 +271,7 @@ function coerceKnownComponent(
 
   if (ACCESSIBLE_NAME_COMPONENTS.has(entry.name)) {
     const accessibility = isPlainRecord(envelope.accessibility) ? envelope.accessibility : undefined
-    if (!hasUsableDynamicLabel(props.label) && !hasUsableDynamicLabel(accessibility?.label)) {
+    if (!hasText(props.label) && !hasText(accessibility?.label)) {
       const fallback = humanizeNodeId(id)
       log(
         raw.label === undefined ? 'defaulted' : 'coerced',
@@ -366,7 +355,7 @@ function coerceIconObject(value: unknown): unknown {
   if (isBinding(value)) return value
   if (!isPlainRecord(value) || Object.keys(value).length !== 1 || !('svgPath' in value)) return
   const path = value.svgPath
-  if (typeof path === 'string' || isDynamicExpression(path)) return value
+  if (typeof path === 'string' || isDynamic(path)) return value
   if (typeof path === 'number' || typeof path === 'boolean') return { svgPath: String(path) }
   return undefined
 }

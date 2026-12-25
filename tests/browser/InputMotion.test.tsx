@@ -11,6 +11,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
+import { until } from './controlledTime.js'
 import { Field, Input, ThemeScope, defineTheme, type InputProps } from '../../src/index.js'
 import { useSpringLayout, useSpringStyle } from '../../src/motion/react.js'
 import '../../.storybook/styles.css'
@@ -107,9 +108,6 @@ async function mount(tree: ReactNode, hydrate = false) {
   mounted.push({ host, root: root! })
   expect(errors).toEqual([])
   return { host, root: root! }
-}
-async function until(check: () => boolean) {
-  await expect.poll(check, { timeout: 4_000 }).toBe(true)
 }
 async function preference(reducedMotion: 'reduce' | 'no-preference') {
   await act(async () => {

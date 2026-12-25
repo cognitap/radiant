@@ -18,7 +18,7 @@ const sectionNames: readonly ThemeSectionName[] = [
 const stops = new Set([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950])
 type RecordValue = Record<string, unknown>
 
-function record(value: unknown, path: string): asserts value is RecordValue {
+export function record(value: unknown, path: string): asserts value is RecordValue {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError(`${path} must be an object.`)
   }

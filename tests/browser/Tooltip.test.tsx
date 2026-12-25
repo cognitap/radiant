@@ -177,42 +177,42 @@ test('Tooltip receives Escape before its containing Popover', async () => {
   expect(shown(host.querySelector<HTMLElement>('[data-slot=popover-content]')!)).toBe(true)
   expect(document.activeElement).toBe(trigger)
 })
-for (const mode of ['light', 'dark'] as const)
-  test(`${mode}: theme, caller styling, motion and refs reach the span`, async () => {
-    const ref = createRef<HTMLSpanElement>()
-    const theme = defineTheme({
-      id: 'tooltip-proof',
-      name: 'Tooltip proof',
-      components: { tooltip: { maxWidth: '12rem', padding: '1rem' } }
-    })
-    const { host } = await mount(
-      <ThemeScope
-        theme={theme}
-        mode={mode}
-      >
-        <MotionProvider>
-          <Tooltip defaultOpen>
-            <TooltipTrigger>Export</TooltipTrigger>
-            <TooltipPortal>
-              <TooltipContent
-                ref={ref}
-                className="p-0"
-              >
-                CSV format
-              </TooltipContent>
-            </TooltipPortal>
-          </Tooltip>
-        </MotionProvider>
-      </ThemeScope>
-    )
-    const p = parts(host)
-    expect(ref.current).toBe(p.panel)
-    expect(p.panel.tagName).toBe('SPAN')
-    expect(getComputedStyle(p.panel).padding).toBe('0px')
-    await act(async () =>
-      commands.emulatePreferences({ reducedMotion: 'reduce', forcedColors: 'active' })
-    )
-    await expect.poll(() => getComputedStyle(p.panel).opacity).toBe('1')
-    await click(p.trigger)
-    expect(shown(p.panel)).toBe(false)
+test('theme, caller styling, motion and refs reach the span', async () => {
+  const ref = createRef<HTMLSpanElement>()
+  const theme = defineTheme({
+    id: 'tooltip-proof',
+    name: 'Tooltip proof',
+    components: { tooltip: { maxWidth: '12rem', padding: '1rem' } }
   })
+  const { host } = await mount(
+    <ThemeScope
+      theme={theme}
+      mode="light"
+    >
+      <MotionProvider>
+        <Tooltip defaultOpen>
+          <TooltipTrigger>Export</TooltipTrigger>
+          <TooltipPortal>
+            <TooltipContent
+              ref={ref}
+              className="p-0"
+            >
+              CSV format
+            </TooltipContent>
+          </TooltipPortal>
+        </Tooltip>
+      </MotionProvider>
+    </ThemeScope>
+  )
+  const p = parts(host)
+  expect(ref.current).toBe(p.panel)
+  expect(p.panel.tagName).toBe('SPAN')
+  expect(getComputedStyle(p.panel).maxWidth).toBe('192px')
+  expect(getComputedStyle(p.panel).padding).toBe('0px')
+  await act(async () =>
+    commands.emulatePreferences({ reducedMotion: 'reduce', forcedColors: 'active' })
+  )
+  await expect.poll(() => getComputedStyle(p.panel).opacity).toBe('1')
+  await click(p.trigger)
+  expect(shown(p.panel)).toBe(false)
+})

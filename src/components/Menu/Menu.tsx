@@ -259,14 +259,7 @@ export function MenuTrigger({ ref, onKeyDown, onClick, ...props }: MenuTriggerPr
         )
           return
         event.preventDefault()
-        menu.setIntent(event.key === 'ArrowUp' ? 'last' : 'first')
-        if (menu.open && menu.content.current) {
-          const options = items(menu.content.current)
-          focusItem(
-            menu.content.current,
-            menu.intent.current === 'last' ? options.at(-1) : options[0]
-          )
-        } else menu.setOpen(true)
+        openMenu(menu, event.key === 'ArrowUp' ? 'last' : 'first')
       })}
     />
   )

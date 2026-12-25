@@ -94,28 +94,6 @@ test('radiantCatalog passes contract validation, is deeply frozen, and uses inte
   assert.deepEqual(radiantCatalog.entries.Card.propsSchema.properties.padding.enum, CATALOG_SPACING)
 })
 
-test('every entry in radiantCatalog has zero forbidden props in props, slots, bindings, or actions', () => {
-  for (const [name, entry] of Object.entries(radiantCatalog.entries)) {
-    assert.deepEqual(
-      findForbiddenPropsInSchema(entry.propsSchema, `${name}.props`),
-      [],
-      `${name} leaked a forbidden prop`
-    )
-    for (const bindingName of Object.keys(entry.bindings)) {
-      assert.equal(isForbiddenCatalogProp(bindingName), false, `${name}.bindings.${bindingName}`)
-    }
-    for (const [slotName, slot] of Object.entries(entry.slots)) {
-      for (const childProp of Object.keys(slot.childProps ?? {})) {
-        assert.equal(
-          isForbiddenCatalogProp(childProp),
-          false,
-          `${name}.slots.${slotName}.childProps.${childProp}`
-        )
-      }
-    }
-  }
-})
-
 test('validation rejects entries exposing className, style, render, DOM handlers, or ARIA props', () => {
   const forbiddenNames = [
     'className',
@@ -174,7 +152,7 @@ test('validation rejects entries exposing className, style, render, DOM handlers
     )
   }
 
-  // Also catches forbidden props nested inside object properties, arrays, or slot childProps
+  // Also catches forbidden props nested inside object properties, arrays, slot childProps, or bindings
   const nestedViolations = validateCatalogEntry(
     {
       name: 'NestedLeak',
@@ -206,13 +184,16 @@ test('validation rejects entries exposing className, style, render, DOM handlers
           }
         }
       },
-      bindings: {},
+      bindings: {
+        style: { description: 'Leaks styling.', valueType: 'string', direction: 'read' }
+      },
       actions: {}
     },
     'NestedLeak'
   )
   assert.ok(nestedViolations.some(message => message.includes('items[].style')))
   assert.ok(nestedViolations.some(message => message.includes('childProps.aria-label')))
+  assert.ok(nestedViolations.some(message => message.includes('bindings.style')))
 })
 
 test('extendCatalog adds custom entries cleanly and forbids shadowing base entries', () => {

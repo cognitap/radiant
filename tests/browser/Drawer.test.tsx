@@ -445,6 +445,11 @@ test('nested Dialog, native submit/reset and state hooks retain their independen
     )!
   )
   expect(submit).toHaveBeenCalledWith('Atlas')
+  const name = host.querySelector<HTMLInputElement>('input[name="name"]')!
+  name.value = 'Edited'
+  await user.click(host.querySelector('button[type="reset"]')!)
+  expect(name.value).toBe('Atlas')
+  expect(dialog.open).toBe(true)
 })
 test('DrawerHandle takes its accessible name from aria-labelledby', async () => {
   const { host } = await mount(

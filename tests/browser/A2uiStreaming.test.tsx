@@ -1,6 +1,6 @@
 import { act, StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, expect, test } from 'vitest'
+import { expect, test } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import {
   A2UI_BASIC_CATALOG_ID,
@@ -18,10 +18,6 @@ import {
   streamedFixtureMessages
 } from '../../src/a2ui/fixtures.js'
 import { mount } from './familyHarness.js'
-
-afterEach(async () => {
-  await commands.emulatePreferences({ reducedMotion: 'no-preference' })
-})
 
 const surfaceOf = (host: HTMLElement) =>
   host.querySelector<HTMLElement>('[data-slot="a2ui-surface"]')!

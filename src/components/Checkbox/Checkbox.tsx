@@ -9,7 +9,7 @@ import { useNativeOwner, type CheckedOwner } from '../../react/useNativeOwner.js
 import { controlBorderClass, controlMetrics, indicatorPressClass } from '../shared/controlStyles.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import type { ControlSize, ControlParts } from '../../presentation.js'
-import { useFieldControl } from '../Field/Field.js'
+import { hasFieldContent, useFieldControl } from '../Field/Field.js'
 import { StandardIcon, useHasIcon } from '../IconProvider/IconProvider.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 
@@ -73,10 +73,6 @@ export type CheckboxProps = Omit<
     parts?: ControlParts
   }
 
-function hasContent(value: ReactNode) {
-  return value != null && value !== false && value !== ''
-}
-
 export function Checkbox({
   className,
   controlSize = 'medium',
@@ -96,7 +92,7 @@ export function Checkbox({
   ...props
 }: CheckboxProps) {
   useNativeOwner('Checkbox', checked, defaultChecked)
-  const labelled = hasContent(label)
+  const labelled = hasFieldContent(label)
   const control = useFieldControl({
     id,
     disabled,

@@ -24,7 +24,7 @@ export type A2uiAccessibilityRule = {
   ) => A2uiAccessibilityFinding | undefined
 }
 
-const isDynamic = (v: unknown): boolean =>
+export const isDynamic = (v: unknown): boolean =>
   isPlainRecord(v) && ('@path' in v || 'path' in v || '@call' in v || 'call' in v)
 
 /** True when a value renders as non-empty text or is bound to surface state. */

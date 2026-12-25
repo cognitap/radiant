@@ -17,7 +17,7 @@ import { joinIds } from '../../internal/ids.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useNativeOwner, type ValueOwner, type CheckedOwner } from '../../react/useNativeOwner.js'
 import { controlBorderClass, controlMetrics, indicatorPressClass } from '../shared/controlStyles.js'
-import { Field, OwnedControls, useFieldControl } from '../Field/Field.js'
+import { Field, hasFieldContent, OwnedControls, useFieldControl } from '../Field/Field.js'
 import type { FieldProps } from '../Field/Field.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import type { ControlSize, ControlParts, PartStyle } from '../../presentation.js'
@@ -110,10 +110,6 @@ export type RadioProps = Omit<
     parts?: ControlParts & { description?: PartStyle }
   }
 
-function hasContent(value: ReactNode) {
-  return value != null && value !== false && value !== ''
-}
-
 /** Native fieldset: owns option name and selection; controlled form reset belongs to the caller. */
 export function RadioGroup({
   name,
@@ -192,8 +188,8 @@ export function Radio({
   ...props
 }: RadioProps) {
   const group = useContext(RadioGroupContext)
-  const labelled = hasContent(label)
-  const described = hasContent(description)
+  const labelled = hasFieldContent(label)
+  const described = hasFieldContent(description)
   const descriptionId = `${useId()}-description`
   const standaloneControlled = useNativeOwner('Radio', checked, defaultChecked, !group)
   if (

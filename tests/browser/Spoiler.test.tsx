@@ -1,9 +1,8 @@
-import { act } from 'react'
 import { expect, test, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import { Spoiler, ThemeScope, defineTheme } from '../../src/index.js'
 import { MotionProvider } from '../../src/motion/react.js'
-import { click, key, mount } from './familyHarness.js'
+import { click, frame, key, mount } from './familyHarness.js'
 
 test('clips one subtree, keeps clipped controls out of Tab, and expands from the keyboard', async () => {
   const { host } = await mount(
@@ -59,9 +58,7 @@ test('shows the trigger only when useful and retains the controlled expanded sta
   expect(summary).not.toBeVisible()
   expect(details.open).toBe(true)
   await render(tree(200, false))
-  await act(async () => {
-    await new Promise(requestAnimationFrame)
-  })
+  await frame()
   await expect.poll(() => details.open).toBe(false)
   expect(summary).toBeVisible()
   await click(summary)

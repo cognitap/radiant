@@ -129,6 +129,8 @@ test('the four public CSS routes compile to self-contained text', () => {
     assert.doesNotMatch(css, /@(import|theme|source|tailwind)\b/)
   }
   assert.match(styles, /--rad-color-accent\s*:/)
+  assert.match(styles, /\.bg-\\\(--_btn-fill\\\)(?=\s*[{,])/)
+  assert.doesNotMatch(styles, /(?:^|[{}])\s*h1\s*,\s*h2\s*,\s*h3\b/)
   assert.match(reset, /h1\s*,\s*h2\s*,\s*h3\b/)
   for (const input of [
     "@import '@cognitap/radiant/reset.css';\n@import '@cognitap/radiant/styles.css';\n",

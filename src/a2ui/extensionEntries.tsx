@@ -44,14 +44,12 @@ import {
 import { arrangeContainers } from '../internal/dragAndDrop.js'
 import { Switch } from '../components/Switch/Switch.js'
 import { Textarea } from '../components/Textarea/Textarea.js'
-import { radiantCatalog } from '../catalog/index.js'
 import {
   A2UI_EXTENSION_OVERRIDE_NAMES,
   a2uiExtensionInstructions,
-  generateA2uiCatalogs,
-  RADIANT_A2UI_EXTENSION_CATALOG_ID,
-  type A2uiJsonSchema
+  RADIANT_A2UI_EXTENSION_CATALOG_ID
 } from './catalogGenerator.js'
+import { extensionSchema } from './extensionSchema.js'
 import {
   createA2uiRegistryEntry,
   createOverridingA2uiRegistry,
@@ -78,16 +76,6 @@ import { matrixEntry } from './matrixEntry.js'
 import { regionStageEntries } from './regionStageEntries.js'
 import { useA2uiLabels, type A2uiDragDropText, type A2uiSortableText } from './surfaceContext.js'
 import { relationGraphEntries } from './relationGraphEntries.js'
-
-const extensionCatalog = generateA2uiCatalogs(radiantCatalog).extension
-
-function extensionSchema(name: string): A2uiJsonSchema {
-  const schema = extensionCatalog.components[name]
-  if (!schema || typeof schema.description !== 'string') {
-    throw new TypeError(`A2UI extension catalog generator did not emit "${name}".`)
-  }
-  return schema
-}
 
 type Props = Readonly<Record<string, unknown>>
 
@@ -187,7 +175,7 @@ const selectEntry = createA2uiRegistryEntry({
   accessibility: [labelRule],
   component: [Field, Select],
   schema: extensionSchema('Select'),
-  description: extensionSchema('Select').description as string,
+  description: extensionSchema('Select').description,
   adapter(props, context) {
     const nodeId = context.node.componentId
     return (
@@ -316,7 +304,7 @@ const comboboxEntry = createA2uiRegistryEntry({
   accessibility: [labelRule],
   component: [Field, Combobox],
   schema: extensionSchema('Combobox'),
-  description: extensionSchema('Combobox').description as string,
+  description: extensionSchema('Combobox').description,
   adapter(props, context) {
     const raw = props.value instanceof ResolvedBinding ? props.value.value : props.value
     // A single selection bound to a string path keeps writing a string.
@@ -359,7 +347,7 @@ const radioGroupEntry = createA2uiRegistryEntry({
   accessibility: [labelRule],
   component: [RadioGroup, Radio],
   schema: extensionSchema('RadioGroup'),
-  description: extensionSchema('RadioGroup').description as string,
+  description: extensionSchema('RadioGroup').description,
   adapter(props, context) {
     const options = readOptions(props.options)
     const current = unwrapString(props.value)
@@ -389,7 +377,7 @@ const switchEntry = createA2uiRegistryEntry({
   accessibility: [controlLabelRule({ fixFrom: ['accessibility.label'] })],
   component: [Field, Switch],
   schema: extensionSchema('Switch'),
-  description: extensionSchema('Switch').description as string,
+  description: extensionSchema('Switch').description,
   adapter(props, context) {
     return (
       <Field {...fieldProps(props, context.node.componentId)}>
@@ -408,7 +396,7 @@ const textareaEntry = createA2uiRegistryEntry({
   accessibility: [labelRule],
   component: [Field, Textarea],
   schema: extensionSchema('Textarea'),
-  description: extensionSchema('Textarea').description as string,
+  description: extensionSchema('Textarea').description,
   adapter(props, context) {
     const rows = typeof props.rows === 'number' && Number.isFinite(props.rows) ? props.rows : 4
     return (
@@ -527,7 +515,7 @@ const sortableListEntry = createA2uiRegistryEntry({
   accessibility: [controlLabelRule({ fixFrom: ['accessibility.label'] })],
   component: [Field, SortableList, SortableListItem],
   schema: extensionSchema('SortableList'),
-  description: extensionSchema('SortableList').description as string,
+  description: extensionSchema('SortableList').description,
   adapter(props, context) {
     const raw = props.value instanceof ResolvedBinding ? props.value.value : props.value
     return (
@@ -609,7 +597,7 @@ const stageEntry = createA2uiRegistryEntry({
   accessibility: [stageTitleRule],
   component: [Stage, StageBody],
   schema: extensionSchema('Stage'),
-  description: extensionSchema('Stage').description as string,
+  description: extensionSchema('Stage').description,
   adapter(props, context) {
     const ratio = props.aspectRatio
     const render = (value: unknown) => {
@@ -818,7 +806,7 @@ const dragAndDropEntry = createA2uiRegistryEntry({
   accessibility: [controlLabelRule({ fixFrom: ['accessibility.label'] })],
   component: [Field, DragAndDrop, DragAndDropContainer, DragAndDropItem],
   schema: extensionSchema('DragAndDrop'),
-  description: extensionSchema('DragAndDrop').description as string,
+  description: extensionSchema('DragAndDrop').description,
   adapter(props, context) {
     return (
       <Field

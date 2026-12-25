@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
+import { until } from './controlledTime.js'
 import { Button, Link, ThemeScope, defineTheme, type LinkVariant } from '../../src/index.js'
 import { MotionProvider, MotionLink, type MotionLinkProps } from '../../src/motion/react.js'
 import '../../.storybook/styles.css'
@@ -30,9 +31,6 @@ async function mount(children: ReactNode) {
   mounted.push({ root, host })
   await act(async () => root.render(scope(children)))
   return { host, root }
-}
-async function until(check: () => boolean) {
-  await expect.poll(check, { timeout: 4_000 }).toBe(true)
 }
 function pointer(node: HTMLElement, type: string, pointerId = 1) {
   node.dispatchEvent(

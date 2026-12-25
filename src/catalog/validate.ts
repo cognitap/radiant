@@ -155,7 +155,7 @@ export function findForbiddenPropsInSchema(
   return violations
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const proto = Object.getPrototypeOf(value)
   return proto === Object.prototype || proto === null
@@ -441,7 +441,7 @@ function freezeDeep<T>(value: T): T {
  * Validates and freezes a canonical catalog definition.
  */
 export function defineCatalog(input: CatalogInput): Catalog {
-  const catalog = structuredClone(input) as Catalog
+  const catalog = structuredClone(input)
   assertValidCatalog(catalog)
   return freezeDeep(catalog)
 }

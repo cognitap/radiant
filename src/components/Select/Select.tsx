@@ -251,10 +251,7 @@ export function Select({
     <SelectContext.Provider value={context}>
       {children ?? (
         <>
-          <SelectTrigger>
-            <SelectValue />
-            <SelectIcon />
-          </SelectTrigger>
+          <SelectTrigger />
           <SelectPortal>
             <SelectContent />
           </SelectPortal>
@@ -522,10 +519,7 @@ export function SelectContent({ children, className, onKeyDown, ...props }: Sele
             <SelectItem
               key={item.value}
               value={item.value}
-            >
-              <SelectItemText />
-              <SelectItemIndicator />
-            </SelectItem>
+            />
           ))}
         </SelectViewport>
       )}

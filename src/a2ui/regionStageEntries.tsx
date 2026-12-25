@@ -9,33 +9,25 @@ import {
   RegionStageViewport
 } from '../components/RegionStage/RegionStage.js'
 import { parseViewBox } from '../internal/regionStage.js'
-import { radiantCatalog } from '../catalog/index.js'
 import { isSeriesNumber, type SeriesNumber } from '../internal/series.js'
 import { isPlainRecord } from '../catalog/coerce.js'
-import { generateA2uiCatalogs, type A2uiJsonSchema } from './catalogGenerator.js'
+import { extensionSchema } from './extensionSchema.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
 import { hasText, type A2uiAccessibilityRule } from './accessibilityRules.js'
-import { readA2uiValue, writeA2uiBinding } from './adapterValues.js'
+import {
+  readA2uiValue,
+  readList as list,
+  readText as text,
+  writeA2uiBinding
+} from './adapterValues.js'
 import { useA2uiLabels } from './surfaceContext.js'
 
-const schema = generateA2uiCatalogs(radiantCatalog).extension.components.RegionStage as
-  | (A2uiJsonSchema & { readonly description: string })
-  | undefined
-if (!schema || typeof schema.description !== 'string')
-  throw new TypeError('A2UI extension catalog generator did not emit "RegionStage".')
+const schema = extensionSchema('RegionStage')
 
 type Props = Readonly<Record<string, unknown>>
 type Region = { value: string; label: string; path: string; series?: SeriesNumber }
 type Pin = { x: number; y: number; label: string; text?: string }
 
-const text = (value: unknown) => {
-  const raw = readA2uiValue(value)
-  return typeof raw === 'string' ? raw.trim() : ''
-}
-const list = (value: unknown): unknown[] => {
-  const raw = readA2uiValue(value)
-  return Array.isArray(raw) ? raw : []
-}
 const viewBoxOf = (value: unknown) => {
   try {
     parseViewBox(text(value))

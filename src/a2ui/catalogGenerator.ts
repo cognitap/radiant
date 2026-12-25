@@ -1028,11 +1028,11 @@ function projectExtension(
   )
 }
 
-function catalogDocument(
+export function catalogDocument(
   catalogId: string,
   title: string,
   description: string,
-  instructions: string,
+  instructions: string | undefined,
   components: Record<string, A2uiJsonSchema>,
   functions: A2uiFunctions
 ): A2uiCatalogDocument {
@@ -1044,7 +1044,7 @@ function catalogDocument(
     protocolVersion: A2UI_PROTOCOL_VERSION,
     title,
     description,
-    instructions,
+    ...(instructions === undefined ? {} : { instructions }),
     components,
     functions: fns.functions,
     $defs: {

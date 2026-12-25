@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
+import { until } from './controlledTime.js'
 import {
   Button,
   Accordion,
@@ -47,9 +48,6 @@ async function mount(tree: ReactNode, hydrate = false) {
   mounted.push({ root: root!, host })
   expect(errors).toEqual([])
   return { root: root!, host }
-}
-async function until(check: () => boolean) {
-  await expect.poll(check, { timeout: 4_000 }).toBe(true)
 }
 const height = (node: HTMLElement) =>
   parseFloat(node.style.getPropertyValue('--_rad-spring-details-height'))

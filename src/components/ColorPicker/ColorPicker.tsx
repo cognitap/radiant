@@ -49,7 +49,7 @@ type EyeDropperWindow = Window & {
 }
 const gradientClass =
   '[--_rad-picker-direction:to_right] rtl:[--_rad-picker-direction:to_left] [&::-webkit-slider-runnable-track]:[background:var(--_rad-picker-track)] [&::-moz-range-track]:[background:var(--_rad-picker-track)]'
-const checker =
+export const checker =
   'repeating-conic-gradient(var(--rad-color-neutral) 0% 25%,var(--rad-color-surface) 0% 50%) 0 0/8px 8px'
 const sampleClass =
   'size-5 shrink-0 rounded-[var(--rad-control-radius,0.25rem)] [corner-shape:var(--rad-control-corner-shape,round)] forced-color-adjust-none'

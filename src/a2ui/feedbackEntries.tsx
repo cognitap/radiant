@@ -34,36 +34,25 @@ import {
 import { formatClock } from '../components/shared/clockTime.js'
 import type { Spacing, Tone } from '../presentation.js'
 import { useLocale } from '../react/useLocale.js'
-import { radiantCatalog } from '../catalog/index.js'
 import { isPlainRecord, type CatalogDiagnostic } from '../catalog/coerce.js'
-import { generateA2uiCatalogs, type A2uiJsonSchema } from './catalogGenerator.js'
+import { extensionSchema } from './extensionSchema.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
 import {
   controlLabelRule,
   mediaNameRule,
   type A2uiAccessibilityRule
 } from './accessibilityRules.js'
-import { isA2uiChildNode, readA2uiValue, writeA2uiBinding } from './adapterValues.js'
+import {
+  isA2uiChildNode,
+  readA2uiValue,
+  readChildNodes,
+  readTextOrNumber as text,
+  writeA2uiBinding
+} from './adapterValues.js'
 import { A2uiToastHostContext, useA2uiLabels } from './surfaceContext.js'
 import { useSignalValue } from './useSignalValue.js'
 
-const components = generateA2uiCatalogs(radiantCatalog).extension.components
-
-function schemaOf(name: string): A2uiJsonSchema & { readonly description: string } {
-  const schema = components[name]
-  if (!schema || typeof schema.description !== 'string') {
-    throw new TypeError(`A2UI extension catalog generator did not emit "${name}".`)
-  }
-  return schema as A2uiJsonSchema & { readonly description: string }
-}
-
 type Props = Readonly<Record<string, unknown>>
-
-const text = (value: unknown): string => {
-  const raw = readA2uiValue(value)
-  if (typeof raw === 'string') return raw.trim()
-  return typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : ''
-}
 
 /** Reads a curated enum prop; coercion already replaced invalid literals with diagnostics. */
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -75,9 +64,6 @@ function pick<T extends string>(value: unknown, allowed: readonly T[], fallback:
 const TONES: readonly Tone[] = ['accent', 'neutral', 'warning', 'danger']
 const ANNOUNCE = ['off', 'polite', 'assertive'] as const
 const DENSITIES: readonly Spacing[] = ['tight', 'normal', 'airy']
-
-const childNodes = (value: unknown): ComponentNode[] =>
-  Array.isArray(value) ? value.filter(child => isA2uiChildNode(child)) : []
 
 /** Reports a diagnostic from an effect, once per distinct `key`. */
 function useDiagnostic(
@@ -101,11 +87,11 @@ const alertEntry = createA2uiRegistryEntry({
   name: 'Alert',
   accessibility: [textRule('alert-title', 'title')],
   component: [Alert, AlertTitle, AlertDescription],
-  schema: schemaOf('Alert'),
-  description: schemaOf('Alert').description,
+  schema: extensionSchema('Alert'),
+  description: extensionSchema('Alert').description,
   adapter(props, context) {
     const description = text(props.description)
-    const actions = childNodes(props.actions)
+    const actions = readChildNodes(props.actions)
     return (
       <Alert
         tone={pick(props.tone, TONES, 'neutral')}
@@ -130,8 +116,8 @@ const badgeEntry = createA2uiRegistryEntry({
   name: 'Badge',
   accessibility: [textRule('badge-text', 'text')],
   component: Badge,
-  schema: schemaOf('Badge'),
-  description: schemaOf('Badge').description,
+  schema: extensionSchema('Badge'),
+  description: extensionSchema('Badge').description,
   adapter(props) {
     return (
       <Badge
@@ -148,8 +134,8 @@ const progressEntry = createA2uiRegistryEntry({
   name: 'Progress',
   accessibility: [textRule('progress-label', 'label')],
   component: Progress,
-  schema: schemaOf('Progress'),
-  description: schemaOf('Progress').description,
+  schema: extensionSchema('Progress'),
+  description: extensionSchema('Progress').description,
   adapter(props, context) {
     const rawMax = readA2uiValue(props.max)
     const max = typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 100
@@ -217,8 +203,8 @@ const timerEntry = createA2uiRegistryEntry({
   name: 'Timer',
   accessibility: [controlLabelRule({ fixFrom: ['accessibility.label'] })],
   component: Timer,
-  schema: schemaOf('Timer'),
-  description: schemaOf('Timer').description,
+  schema: extensionSchema('Timer'),
+  description: extensionSchema('Timer').description,
   adapter(props, context) {
     const value = readA2uiValue(props.value)
     const duration = readA2uiValue(props.duration)
@@ -353,8 +339,8 @@ const accordionEntry = createA2uiRegistryEntry({
   name: 'Accordion',
   accessibility: [accordionItemsRule],
   component: [Accordion, AccordionItem, AccordionTrigger, AccordionContent],
-  schema: schemaOf('Accordion'),
-  description: schemaOf('Accordion').description,
+  schema: extensionSchema('Accordion'),
+  description: extensionSchema('Accordion').description,
   adapter(props, context) {
     const items = readAccordionItems(readA2uiValue(props.items))
     const multiple = props.selection === 'multiple'
@@ -451,7 +437,7 @@ function A2uiTableRow({
 }) {
   const props = useSignalValue(node.props)
   const cells =
-    node.state === 'resolved' && node.type === 'Row' ? childNodes(props?.children) : null
+    node.state === 'resolved' && node.type === 'Row' ? readChildNodes(props?.children) : null
   const mismatch = cells !== null && cells.length !== columns.length
   useDiagnostic(
     context,
@@ -497,7 +483,7 @@ function A2uiTable({ props, context }: { props: Props; context: A2uiAdapterConte
   const id = useId()
   const caption = text(props.caption)
   const columns = readColumns(props.columns)
-  const rows = childNodes(props.rows)
+  const rows = readChildNodes(props.rows)
   const headerIds = columns.map((_, index) => `${id}-h${index}`)
   // The container stays mounted either way, so a caption arriving later keeps every row.
   return (
@@ -536,8 +522,8 @@ const tableEntry = createA2uiRegistryEntry({
   name: 'Table',
   accessibility: [textRule('table-caption', 'caption'), tableCellsRule],
   component: [TableContainer, Table, TableRow, TableCell],
-  schema: schemaOf('Table'),
-  description: schemaOf('Table').description,
+  schema: extensionSchema('Table'),
+  description: extensionSchema('Table').description,
   adapter(props, context) {
     return (
       <A2uiTable
@@ -663,8 +649,8 @@ const toastEntry = createA2uiRegistryEntry({
   name: 'Toast',
   accessibility: [textRule('toast-title', 'title'), toastOpenRule],
   component: [Toast, ToastTitle, ToastDescription, ToastAction, ToastClose],
-  schema: schemaOf('Toast'),
-  description: schemaOf('Toast').description,
+  schema: extensionSchema('Toast'),
+  description: extensionSchema('Toast').description,
   adapter(props, context) {
     return (
       <A2uiToast

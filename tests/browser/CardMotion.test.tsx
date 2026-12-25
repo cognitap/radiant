@@ -11,6 +11,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
+import { until } from './controlledTime.js'
 import {
   Card,
   CardHeader,
@@ -34,9 +35,6 @@ const theme = defineTheme({
 })
 const mounted: Array<{ root: Root; host: HTMLDivElement }> = []
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-async function until(check: () => boolean) {
-  await expect.poll(check, { timeout: 4_000 }).toBe(true)
-}
 async function mount(tree: ReactNode, hydrate = false) {
   const host = document.createElement('div')
   document.body.append(host)

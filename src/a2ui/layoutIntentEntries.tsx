@@ -14,30 +14,17 @@ import { Reveal, type RevealPlayback } from '../components/Reveal/Reveal.js'
 import { Split, SplitMain, SplitSecondary } from '../components/Split/Split.js'
 import { Stack } from '../components/Stack/Stack.js'
 import type { Spacing } from '../presentation.js'
-import { radiantCatalog } from '../catalog/index.js'
-import { generateA2uiCatalogs, type A2uiJsonSchema } from './catalogGenerator.js'
+import { extensionSchema } from './extensionSchema.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
 import type { A2uiAccessibilityRule } from './accessibilityRules.js'
-import { isA2uiChildNode } from './adapterValues.js'
+import { isA2uiChildNode, readChildNodes } from './adapterValues.js'
 import { useA2uiLabels, type A2uiSurfaceLabels } from './surfaceContext.js'
-
-const components = generateA2uiCatalogs(radiantCatalog).extension.components
-
-function schemaOf(name: string): A2uiJsonSchema & { readonly description: string } {
-  const schema = components[name]
-  if (!schema || typeof schema.description !== 'string') {
-    throw new TypeError(`A2UI extension catalog generator did not emit "${name}".`)
-  }
-  return schema as A2uiJsonSchema & { readonly description: string }
-}
 
 type Props = Readonly<Record<string, unknown>>
 
 const SPACING: readonly string[] = ['tight', 'normal', 'airy']
 const readGap = (props: Props): Spacing =>
   typeof props.gap === 'string' && SPACING.includes(props.gap) ? (props.gap as Spacing) : 'normal'
-const childList = (value: unknown): ComponentNode[] =>
-  Array.isArray(value) ? value.filter(isA2uiChildNode) : []
 const renderChild = (value: unknown, context: A2uiAdapterContext) =>
   isA2uiChildNode(value) ? context.renderNode(value) : null
 
@@ -45,8 +32,8 @@ const splitEntry = createA2uiRegistryEntry({
   name: 'Split',
   accessibility: [],
   component: [Split, SplitMain, SplitSecondary],
-  schema: schemaOf('Split'),
-  description: schemaOf('Split').description,
+  schema: extensionSchema('Split'),
+  description: extensionSchema('Split').description,
   adapter(props, context) {
     const main = <SplitMain key="main">{renderChild(props.main, context)}</SplitMain>
     const secondary = (
@@ -75,8 +62,8 @@ const gridEntry = createA2uiRegistryEntry({
   name: 'Grid',
   accessibility: [],
   component: Grid,
-  schema: schemaOf('Grid'),
-  description: schemaOf('Grid').description,
+  schema: extensionSchema('Grid'),
+  description: extensionSchema('Grid').description,
   adapter(props, context) {
     return (
       <Grid
@@ -84,7 +71,7 @@ const gridEntry = createA2uiRegistryEntry({
         maxColumns={readColumns(props.maxColumns)}
         gap={readGap(props)}
       >
-        {childList(props.children).map(child => (
+        {readChildNodes(props.children).map(child => (
           <div key={child.instanceId}>{context.renderNode(child)}</div>
         ))}
       </Grid>
@@ -161,12 +148,12 @@ const compareEntry = createA2uiRegistryEntry({
   name: 'Compare',
   accessibility: [],
   component: Compare,
-  schema: schemaOf('Compare'),
-  description: schemaOf('Compare').description,
+  schema: extensionSchema('Compare'),
+  description: extensionSchema('Compare').description,
   adapter(props, context) {
     return (
       <A2uiCompare
-        items={childList(props.children)}
+        items={readChildNodes(props.children)}
         gap={readGap(props)}
         context={context}
       />
@@ -190,8 +177,8 @@ const compareItemEntry = createA2uiRegistryEntry({
   name: 'CompareItem',
   accessibility: [compareItemHeaderRule],
   component: [CompareItem, CompareItemHeader, CompareItemBody, CompareItemFooter],
-  schema: schemaOf('CompareItem'),
-  description: schemaOf('CompareItem').description,
+  schema: extensionSchema('CompareItem'),
+  description: extensionSchema('CompareItem').description,
   adapter(props, context) {
     return (
       <CompareItem data-slot="a2ui-compare-item">
@@ -308,12 +295,12 @@ const revealEntry = createA2uiRegistryEntry({
   name: 'Reveal',
   accessibility: [],
   component: Reveal,
-  schema: schemaOf('Reveal'),
-  description: schemaOf('Reveal').description,
+  schema: extensionSchema('Reveal'),
+  description: extensionSchema('Reveal').description,
   adapter(props, context) {
     return (
       <A2uiReveal
-        steps={childList(props.steps)}
+        steps={readChildNodes(props.steps)}
         gap={readGap(props)}
         playback={{
           enabled: props.playback === true,

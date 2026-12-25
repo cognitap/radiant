@@ -1,6 +1,6 @@
 import type { ColorPalette } from '../color/recommendColorPalette.js'
 import { tokenDefaults, type ThemeTokens } from './tokens.js'
-import { defineThemeDocument, updateThemeDocument } from './themeDocument.js'
+import { defineThemeDocument, record, updateThemeDocument } from './themeDocument.js'
 import type { ThemeDocument, ThemeSection } from './themeDocumentTypes.js'
 
 /** Bounded workshop controls; dimensions are derived from the neutral baseline, not compounded. */
@@ -39,10 +39,6 @@ const bounds = {
   elevation: [0, 3],
   backdropOpacity: [0, 0.9]
 } as const
-function record(value: unknown, path: string): asserts value is Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new TypeError(`${path} must be an object.`)
-}
 function keys(value: object, allowed: readonly string[], path: string) {
   for (const key of Object.keys(value))
     if (!allowed.includes(key)) throw new TypeError(`Unknown ${path}.${key}.`)

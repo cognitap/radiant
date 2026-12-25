@@ -3,6 +3,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { createContext, useContext, useState } from 'react'
 import { cn } from 'cn'
+import { headings as headingTag, type HeadingLevel } from '../../internal/headings.js'
 import { joinIds } from '../../internal/ids.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { composeAction } from '../../internal/events.js'
@@ -28,16 +29,7 @@ const triggerClass =
   'in-[[data-slot~=field][data-disabled]]:[--_rad-disabled-opacity:1] data-disabled:cursor-not-allowed data-disabled:opacity-[var(--_rad-disabled-opacity,var(--rad-state-disabled-opacity,0.5))] forced-colors:data-disabled:opacity-100'
 const headingClass = 'm-0 min-w-0 break-words [font:inherit]'
 
-const headingTag = {
-  1: 'h1',
-  2: 'h2',
-  3: 'h3',
-  4: 'h4',
-  5: 'h5',
-  6: 'h6'
-} as const
-
-export type AccordionHeadingLevel = keyof typeof headingTag
+export type AccordionHeadingLevel = HeadingLevel
 
 type AccordionBaseProps = Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'style'> & {
   style?: ThemeStyle

@@ -3,15 +3,13 @@ import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
+import { until } from './controlledTime.js'
 import { Button, ThemeScope, defineTheme } from '../../src/index.js'
 import { bindSpringLayout } from '../../src/motion/index.js'
 import { useSpringLayout, useReducedMotion } from '../../src/motion/react.js'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-async function until(check: () => boolean) {
-  await expect.poll(check, { timeout: 4_000 }).toBe(true)
-}
 const cleanup: (() => void)[] = []
 const roots: Root[] = []
 afterEach(async () => {

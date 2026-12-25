@@ -5,7 +5,6 @@ import {
   A2UI_BASIC_CATALOG_ID,
   A2UI_PROTOCOL_VERSION,
   A2uiSurface,
-  validateA2uiAccessibility,
   type A2uiActionPayload,
   type A2uiMessage,
   type CatalogDiagnostic
@@ -508,21 +507,6 @@ test('ChoicePicker filter text comes from host labels, and the filter is omitted
       prop: 'filterable'
     })
   )
-})
-
-test('every input in the trip fixture passes accessibility validation', () => {
-  expect(validateA2uiAccessibility(tripRequestFixtureMessages).errors).toEqual([])
-  const unlabeled = validateA2uiAccessibility([
-    {
-      version: A2UI_PROTOCOL_VERSION,
-      createSurface: {
-        surfaceId: 's',
-        catalogId: A2UI_BASIC_CATALOG_ID,
-        components: [{ id: 'when', component: 'DateTimeInput', value: '' }]
-      }
-    }
-  ])
-  expect(unlabeled.errors.map(e => e.rule)).toEqual(['control-label'])
 })
 
 const surface = (

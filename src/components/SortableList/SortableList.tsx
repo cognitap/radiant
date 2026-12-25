@@ -44,6 +44,7 @@ import type { ControlSize, PartStyle, Spacing } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
 import { GripIcon } from '../shared/GripIcon.js'
 import { pickLayoutClass, spacingGapClasses } from '../shared/layoutStyles.js'
+import { plainText } from '../shared/plainText.js'
 
 /** Announcement text for an item's name, its zero-based index and the item count. */
 export type SortableListText = (item: string, index: number, count: number) => string
@@ -634,14 +635,6 @@ const itemClass = [
 ].join(' ')
 const handleClass =
   'shrink-0 cursor-grab touch-none select-none [-webkit-touch-callout:none] disabled:cursor-not-allowed [color:var(--rad-sortable-list-handle-color,var(--rad-color-muted-foreground,oklch(0.45_0.01_286)))]'
-
-/** Text of plain string children, for naming a handle before the item renders. */
-function plainText(children: ReactNode): string {
-  return Children.toArray(children)
-    .filter(child => typeof child === 'string' || typeof child === 'number')
-    .join('')
-    .trim()
-}
 
 /** One item: a layout slot and motion part around the visible item, so springs never touch it. */
 export function SortableListItem({
