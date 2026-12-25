@@ -56,14 +56,30 @@ export function createNumberAdapter(locale: string, options: NumberFieldFormatOp
   for (let index = 0; index < 10; index++) digits.set(digitFormatter.format(index), String(index))
   const ascii = (text: string) =>
     Array.from(clean(text), digit => digits.get(digit) ?? digit).join('')
-  const samples = decimal.formatToParts(123456789012345.6)
-  const group = clean(samples.find(part => part.type === 'group')?.value ?? ',')
-  const separator = clean(samples.find(part => part.type === 'decimal')?.value ?? '.')
-  const groups = samples
-    .filter(part => part.type === 'integer')
-    .map(part => ascii(part.value).length)
-  const primary = groups.at(-1) ?? 3,
-    secondary = groups.at(-2) ?? primary
+  // Some locales write currencies with other separators than plain numbers: 12.50 CHF beside 12,5 in fr-CH.
+  // The field's own notation comes first, so that the text it shows reads back as its value.
+  const notations = [
+    new Intl.NumberFormat(locale, {
+      ...options,
+      useGrouping: true,
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 20,
+      localeMatcher: 'lookup'
+    }),
+    decimal
+  ].map(format => {
+    const samples = format.formatToParts(123456789012345.6)
+    const groups = samples
+      .filter(part => part.type === 'integer')
+      .map(part => ascii(part.value).length)
+    const primary = groups.at(-1) ?? 3
+    return {
+      group: clean(samples.find(part => part.type === 'group')?.value ?? ','),
+      separator: clean(samples.find(part => part.type === 'decimal')?.value ?? '.'),
+      primary,
+      secondary: groups.at(-2) ?? primary
+    }
+  })
   const affixes = [1, -1, 0].map(value => {
     const parts = formatter.formatToParts(value)
     const first = parts.findIndex(part => numeric.has(part.type))
@@ -111,8 +127,10 @@ export function createNumberAdapter(locale: string, options: NumberFieldFormatOp
   const minus = clean(
     decimal.formatToParts(-1).find(part => part.type === 'minusSign')?.value ?? '-'
   )
-  function bodyNumber(body: string): number | undefined {
-    body = ascii(body)
+  function bodyNumber(
+    body: string,
+    { group, separator, primary, secondary }: (typeof notations)[number]
+  ): number | undefined {
     const split = body.split(separator)
     if (split.length > 2) return
     const whole = split[0]!,
@@ -165,13 +183,14 @@ export function createNumberAdapter(locale: string, options: NumberFieldFormatOp
           : text,
         sign: negative ? -1 : 1
       })
-      for (const { body, sign } of candidates) {
-        const parsed = bodyNumber(body)
-        if (parsed !== undefined) {
-          const value = sign * parsed
-          if (Number.isFinite(value)) return value === 0 ? 0 : value
+      for (const { body, sign } of candidates)
+        for (const notation of notations) {
+          const parsed = bodyNumber(ascii(body), notation)
+          if (parsed !== undefined) {
+            const value = sign * parsed
+            if (Number.isFinite(value)) return value === 0 ? 0 : value
+          }
         }
-      }
       return undefined
     }
   }

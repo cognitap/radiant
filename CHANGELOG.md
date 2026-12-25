@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- A Carousel no longer follows a mouse with no button held after a press on a slide is released outside the viewport. The next press starts a new drag, and its click goes through. After a cancelled drag, the next key press on a control in a slide is no longer lost.
+- RangeSlider thumbs that meet come apart again by mouse and touch: a drag towards the minimum moves the lower thumb, and one towards the maximum moves the upper thumb. Before, a drag towards the minimum did nothing, so thumbs that met at the maximum were stuck.
+- NumberField reads its own currency and percent text in locales that write it with other separators than plain numbers, such as `12.50 CHF` in `fr-CH` and `€ 12.345,60` in `de-AT`. These amounts no longer show as invalid or block their form. Plain separators, such as `12,5` in `fr-CH`, still work. Where the two disagree, as in `en-DE`, the currency's own come first: `1,500` in a euro field is now 1500 instead of 1.5.
+
 ## 0.20.0
 
 - New `Timer` counts seconds up to `duration` with a start/pause toggle, a scrubber and the elapsed and total time. `value` and `running` can each be controlled. It follows the clock rather than counting frames, so a hidden page catches up. It shares the look and the `--rad-audio-player-*` variables of `AudioPlayer`.

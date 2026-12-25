@@ -55,6 +55,46 @@ test('percent and currency adapters round display only and parse only complete l
     1234.5
   )
 })
+test('every currency and percent text a field shows reads back as its value, in locales whose currencies use their own separators', () => {
+  const locales = ['de-AT', 'fr-CH', 'en-CH', 'en-DE', 'en-SE', 'mr', 'pt-CV'].concat(
+    ['de-CH', 'it-CH', 'de-DE', 'fr-FR', 'en-IN', 'hi-IN', 'es-ES', 'pt-PT', 'pl-PL', 'nb-NO'],
+    ['ar-EG', 'fa-IR', 'he-IL', 'ja-JP']
+  )
+  for (const locale of locales)
+    for (const options of [
+      { style: 'percent' },
+      ...['EUR', 'CHF', 'USD', 'JPY', 'CVE'].flatMap(currency => [
+        { style: 'currency', currency },
+        { style: 'currency', currency, currencyDisplay: 'code', currencySign: 'accounting' },
+        { style: 'currency', currency, useGrouping: false, signDisplay: 'always' }
+      ])
+    ]) {
+      const adapter = createNumberAdapter(locale, options)
+      for (const value of [0, 0.5, 12, 12.5, 999.5, 1234, 1.234, 12345.6, 1234567.89, -1234.5]) {
+        const text = adapter.format(value)
+        assert.equal(adapter.parse(text), value, `${locale} ${JSON.stringify(options)} ${text}`)
+      }
+    }
+})
+test('a currency field still reads numbers typed with the plain separators of its locale', () => {
+  for (const [locale, currency, text, value] of [
+    ['fr-CH', 'CHF', '12,5', 12.5],
+    ['fr-CH', 'CHF', '12.5', 12.5],
+    ['de-AT', 'EUR', '12 345,6', 12345.6],
+    ['de-AT', 'EUR', '12\u00a0345,6', 12345.6],
+    ['de-AT', 'EUR', '12.345,6', 12345.6]
+  ])
+    assert.equal(
+      createNumberAdapter(locale, { style: 'currency', currency }).parse(text),
+      value,
+      locale + text
+    )
+  // The two notations never mix within one number.
+  assert.equal(
+    createNumberAdapter('de-AT', { style: 'currency', currency: 'EUR' }).parse('1.234 567,5'),
+    undefined
+  )
+})
 test('unsupported or noninvertible display formats fail rather than misparse', () => {
   for (const options of [
     { style: 'unit', unit: 'meter' },
