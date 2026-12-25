@@ -220,37 +220,10 @@ test('a press released outside the viewport ends there, and the next press start
     await cdp().send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased', x, y })
   })
   expect(opened).toHaveBeenCalledTimes(2)
-  const log: string[] = [String(getSelection()) + '/' + getSelection()?.type]
-  for (const type of [
-    'pointerdown',
-    'pointermove',
-    'pointerup',
-    'pointercancel',
-    'lostpointercapture',
-    'gotpointercapture',
-    'scroll',
-    'scrollend',
-    'dragstart',
-    'selectstart',
-    'mousedown',
-    'click'
-  ])
-    window.addEventListener(
-      type,
-      e => {
-        const p = e as PointerEvent
-        log.push(
-          `${type}:${p.buttons ?? ''}@${Math.round(p.clientX ?? 0)},${Math.round(p.clientY ?? 0)} l${Math.round(scroll.scrollLeft)} ${(e.target as Element).tagName ?? 'doc'}`
-        )
-      },
-      true
-    )
+  // The drags down selected text, which a press would pick up as the browser's own drag on Linux.
+  getSelection()?.removeAllRanges()
   await drag(-230)
-  try {
-    await aligned(host, 'harbor')
-  } catch {
-    throw new Error('LOG ' + log.join(' | '))
-  }
+  await aligned(host, 'harbor')
   expect(scroll.style.scrollSnapType).toBe('')
 })
 test('a cancelled drag settles and leaves the next activation of a slide control alone', async () => {
@@ -260,6 +233,50 @@ test('a cancelled drag settles and leaves the next activation of a slide control
   expect(opened).toHaveBeenCalledTimes(1)
   await aligned(host, 'atlas')
   atRest()
+})
+test('a drag goes on and swallows its click when a finger lands or the capture is taken', async () => {
+  const { scroll, opened, open } = await mountOpenable()
+  const { x, y } = await commands.contextTouchPoint('[data-test=drag-target]')
+  const mouse = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', at: number) =>
+    act(async () => {
+      const buttons = type === 'mouseReleased' ? 0 : 1
+      await cdp().send('Input.dispatchMouseEvent', {
+        type,
+        x: at,
+        y,
+        button: 'left',
+        buttons,
+        clickCount: 1
+      })
+    })
+  await mouse('mousePressed', x)
+  await mouse('mouseMoved', x - 50)
+  expect(scroll.scrollLeft).toBe(50)
+  await act(async () => {
+    scroll.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        pointerId: 99,
+        pointerType: 'touch',
+        buttons: 1
+      })
+    )
+  })
+  await mouse('mouseMoved', x - 100)
+  expect(scroll.scrollLeft).toBe(100)
+  // Another owner takes the pointer, and the release then lands on a control in the slide.
+  await act(async () => {
+    window.addEventListener(
+      'pointermove',
+      event => document.body.setPointerCapture(event.pointerId),
+      { once: true }
+    )
+  })
+  await mouse('mouseMoved', x - 90)
+  await mouse('mouseMoved', x - 80)
+  await mouse('mouseReleased', x - 80)
+  await act(async () => open.click())
+  expect(opened).not.toHaveBeenCalled()
 })
 test('controlled requests may be refused and native scroll restores the owned selection', async () => {
   const changes = vi.fn(),

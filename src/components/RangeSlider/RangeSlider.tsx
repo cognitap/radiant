@@ -164,7 +164,14 @@ export function RangeSlider({
   useLayoutEffect(() => {
     latest.current = pull
   })
-  useLayoutEffect(() => () => meeting.current?.release.abort(), [])
+  useLayoutEffect(
+    () => () => {
+      meeting.current?.release.abort()
+      // Suspense and Activity can hide the slider during a press and keep its refs.
+      meeting.current = null
+    },
+    []
+  )
 
   function separate(track: Element, pointerId: number) {
     const view = track.ownerDocument.defaultView!

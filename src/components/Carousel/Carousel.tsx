@@ -395,6 +395,8 @@ export function CarouselViewport({
       }}
       onPointerDown={event => {
         onPointerDown?.(event)
+        // A second pointer leaves the drag in progress alone.
+        if (gesture.current?.moved && gesture.current.id !== event.pointerId) return
         finish(event.currentTarget)
         suppress.current = false
         if (
@@ -448,6 +450,8 @@ export function CarouselViewport({
       }}
       onLostPointerCapture={event => {
         onLostPointerCapture?.(event)
+        // A drag that loses its capture still ends in a release, and a click may follow.
+        if (gesture.current?.moved) suppress.current = true
         finish(event.currentTarget)
       }}
       onClickCapture={event => {
