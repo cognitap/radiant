@@ -1,4 +1,5 @@
 import { availableParallelism } from 'node:os'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import { playwright } from '@vitest/browser-playwright'
@@ -117,6 +118,13 @@ export default defineConfig({
             instances: [{ browser: 'chromium', viewport: { width: 2200, height: 1600 } }],
             expect: {
               toMatchScreenshot: {
+                // The parts share one folder, so moving a case between them keeps its baseline.
+                resolveScreenshotPath: ({ arg, browserName, ext, platform, root }) =>
+                  path.join(
+                    root,
+                    'tests/visual/__screenshots__/catalogMatrix.test.tsx',
+                    `${arg}-${browserName}-${platform}${ext}`
+                  ),
                 // Both sides render on the same pinned Chromium and runner image, so any
                 // colour shift past anti-aliasing tolerance, on even a few pixels, fails.
                 comparatorOptions: { threshold: 0.08, allowedMismatchedPixels: 4 }
