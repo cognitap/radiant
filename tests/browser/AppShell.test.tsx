@@ -254,11 +254,7 @@ test('Main and Sidebar draw the ScrollArea thumb color on a clear track, and for
   for (const box of [main(host), nav(host)])
     expect(getComputedStyle(box).scrollbarColor).toBe(`${thumb} rgba(0, 0, 0, 0)`)
   await commands.emulatePreferences({ forcedColors: 'active' })
-  try {
-    expect(getComputedStyle(nav(host)).scrollbarColor).toBe('auto')
-  } finally {
-    await commands.emulatePreferences({ forcedColors: 'none' })
-  }
+  expect(getComputedStyle(nav(host)).scrollbarColor).toBe('auto')
 })
 test('the actual skip Link moves native focus to Main without adding Main to ordinary Tab order', async () => {
   const original = location.href,
@@ -390,6 +386,12 @@ test('themes target actual hosts and caller classes replace their default metric
   expect(getComputedStyle(main(host)).paddingTop).toBe('23px')
   expect(nav(host).getBoundingClientRect().width).toBeCloseTo(220)
   expect(getComputedStyle(nav(host)).paddingTop).toBe('11px')
+  const custom = await mount(
+    <AppShell>
+      <AppShellMain className="p-0">Main</AppShellMain>
+    </AppShell>
+  )
+  expect(getComputedStyle(main(custom.host)).paddingTop).toBe('0px')
 })
 test('hooks are absent outside roots, consumer cancellation wins, and read-only layout observations emit no state requests', async () => {
   function Outside() {

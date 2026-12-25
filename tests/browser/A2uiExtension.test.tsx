@@ -24,12 +24,8 @@ import {
 } from '../../src/a2ui/extensionFixtures.js'
 import { SPARKLINE_CATALOG_ID, sparklineRegistry } from '../../src/a2ui/appExtensionFixtures.js'
 import { a2uiWebCoreCatalogs } from '../../src/a2ui/registry.js'
-import { key, mount } from './familyHarness.js'
+import { click, key, mount } from './familyHarness.js'
 
-const click = (target: Element) =>
-  act(async () => {
-    await userEvent.click(target)
-  })
 const echo = (host: HTMLElement) =>
   host.querySelector('[data-slot="a2ui-text"][data-variant="caption"]')?.textContent
 

@@ -346,7 +346,6 @@ test('explicit navigation stops playback and reduced motion snaps without smooth
   await aligned(host, 'harbor')
   expect(host.querySelector('[data-slot~="carousel-auto-play"]')?.textContent).toBe('Play slides')
   expect(host.querySelector('section')?.hasAttribute('data-playing')).toBe(false)
-  await commands.emulatePreferences({ reducedMotion: 'no-preference', forcedColors: 'none' })
 })
 test('caller cancellation wins; hooks are absent outside and empty collections stay safe', async () => {
   function Outside() {
@@ -361,15 +360,25 @@ test('caller cancellation wins; hooks are absent outside and empty collections s
     >
       <CarouselViewport />
       <CarouselPrevious>Previous</CarouselPrevious>
-      <CarouselNext onClick={event => event.preventDefault()}>Next</CarouselNext>
+      <CarouselNext>Next</CarouselNext>
       <CarouselIndicators />
     </Carousel>
   )
   expect(next(host).disabled).toBe(true)
   expect(host.querySelectorAll('[data-slot~="carousel-slide"]').length).toBe(0)
+  const cancelled = await mount(
+    <Carousel
+      aria-label="Research"
+      items={items}
+    >
+      <CarouselViewport />
+      <CarouselNext onClick={event => event.preventDefault()}>Next</CarouselNext>
+    </Carousel>
+  )
+  await click(next(cancelled.host))
+  expect(selected(cancelled.host)).toBe('atlas')
 })
 test('the autoplay action names its next action and the hook exposes selection only', async () => {
-  await commands.emulatePreferences({ reducedMotion: 'no-preference' })
   function Counter() {
     const state = useCarousel()
     return (

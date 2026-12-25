@@ -276,10 +276,8 @@ test('Ctrl or Meta with the wheel zooms around the pointer; a plain wheel pans o
   const zoomed = view(host)
   expect(zoomed.zoom).toBeCloseTo(Math.exp(0.4))
   // The point under the pointer stays put.
-  const scale = svg.getScreenCTM()!.a / zoomed.zoom
   expect(zoomed.x).toBeCloseTo(0, 0)
   expect(zoomed.y).toBeCloseTo(0, 0)
-  expect(scale).toBeGreaterThan(0)
   expect(wheelOn(svg, { ...at, deltaY: -40, metaKey: true }).defaultPrevented).toBe(true)
   expect(view(host).zoom).toBeCloseTo(Math.exp(0.8))
   // Once zoomed, a plain wheel pans; at the edge it lets the page scroll.

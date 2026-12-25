@@ -37,7 +37,7 @@ export function useRovingFocus<Node extends HTMLElement>({
   deferTo,
   includeAriaDisabled = false
 }: Options<Node>) {
-  const latest = useRef({
+  const settings = {
     selector,
     scope,
     preferred,
@@ -46,7 +46,8 @@ export function useRovingFocus<Node extends HTMLElement>({
     active,
     deferTo,
     includeAriaDisabled
-  })
+  }
+  const latest = useRef(settings)
   const appliedTo = useRef<Node | null>(null)
   const settleRef = useRef<(node: Node, measure?: boolean) => ReturnType<LayoutRead>>(() => {})
   const binding = useRef<{ node: Node; layout: LayoutWatch; cleanup: () => void } | null>(null)
@@ -103,16 +104,7 @@ export function useRovingFocus<Node extends HTMLElement>({
   }
   const sync = (node: Node, preferFocus = true) => setTabStop(node, entry(node, preferFocus))
   useLayoutEffect(() => {
-    latest.current = {
-      selector,
-      scope,
-      preferred,
-      orientation,
-      loop,
-      active,
-      deferTo,
-      includeAriaDisabled
-    }
+    latest.current = settings
     settleRef.current = (node: Node, measure = true) => {
       if (!ownsFocus(node))
         return () => {

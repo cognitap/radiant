@@ -13,19 +13,19 @@ import {
   MatrixRowHeader,
   type MatrixCellState
 } from '../components/Matrix/Matrix.js'
-import { isSeriesNumber, type SeriesNumber } from '../internal/series.js'
-import { radiantCatalog } from '../catalog/index.js'
+import type { SeriesNumber } from '../internal/series.js'
 import { isPlainRecord } from '../catalog/coerce.js'
-import { generateA2uiCatalogs, type A2uiJsonSchema } from './catalogGenerator.js'
+import { extensionSchema } from './extensionSchema.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
 import { describe, type A2uiAccessibilityRule } from './accessibilityRules.js'
-import { readA2uiValue, writeA2uiBinding } from './adapterValues.js'
+import {
+  readA2uiValue,
+  readSeries as series,
+  readTextOrNumber as text,
+  writeA2uiBinding
+} from './adapterValues.js'
 
-const schema = generateA2uiCatalogs(radiantCatalog).extension.components.Matrix as
-  | (A2uiJsonSchema & { readonly description: string })
-  | undefined
-if (!schema || typeof schema.description !== 'string')
-  throw new TypeError('A2UI extension catalog generator did not emit "Matrix".')
+const schema = extensionSchema('Matrix')
 
 type Props = Readonly<Record<string, unknown>>
 type Cell = {
@@ -48,17 +48,10 @@ type Region = {
 
 const STATES: readonly string[] = ['active', 'muted', 'highlighted']
 
-const text = (value: unknown): string => {
-  const raw = readA2uiValue(value)
-  if (typeof raw === 'string') return raw.trim()
-  return typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : ''
-}
 const records = (value: unknown) => {
   const raw = readA2uiValue(value)
   return Array.isArray(raw) ? raw.filter(isPlainRecord) : []
 }
-const series = (value: unknown): SeriesNumber | undefined =>
-  isSeriesNumber(value) ? value : undefined
 const count = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : fallback
 

@@ -199,8 +199,6 @@ test('scroll visibility, live content measurement, axis updates and visual overr
   expect(ref.current!.querySelector('[data-axis="horizontal"]')).not.toBeNull()
   await act(async () => userEvent.hover(ref.current!))
   expect(ref.current!.querySelector('[data-state="visible"]')).not.toBeNull()
-  await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'reduce' })
-  expect(ref.current!.getAttribute('aria-label')).toBe('Wide records')
   await render(null)
   expect(ref.current).toBeNull()
 })

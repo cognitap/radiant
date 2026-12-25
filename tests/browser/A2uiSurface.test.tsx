@@ -1235,24 +1235,7 @@ test('patches a sibling while a drag is in progress without interrupting the dra
 })
 
 test('runs entry motion only for newly mounted nodes and respects reduced motion and off mode', async () => {
-  const animatedElements: HTMLElement[] = []
-  const originalAnimate = Element.prototype.animate
-  const animateSpy = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
-    this: Element,
-    keyframes,
-    options
-  ) {
-    if (
-      typeof options === 'object' &&
-      options !== null &&
-      'id' in options &&
-      options.id === A2UI_NODE_ENTRY_ANIMATION_ID &&
-      this instanceof HTMLElement
-    ) {
-      animatedElements.push(this)
-    }
-    return originalAnimate.call(this, keyframes, options)
-  })
+  const { animated: animatedElements, restore } = spyEntryAnimations()
 
   try {
     const initialMessages: A2uiMessage[] = [
@@ -1336,9 +1319,6 @@ test('runs entry motion only for newly mounted nodes and respects reduced motion
       'span[data-slot="a2ui-text"][data-variant="caption"]'
     )!
     expect(animatedElements).toEqual([newHintEl])
-    expect(animatedElements).not.toContain(introEl)
-    expect(animatedElements).not.toContain(fieldEl)
-    expect(animatedElements).not.toContain(buttonEl)
     animatedElements.length = 0
 
     // Patching without adding any new node triggers zero entry animations
@@ -1406,7 +1386,7 @@ test('runs entry motion only for newly mounted nodes and respects reduced motion
     )
     expect(animatedElements).toEqual([])
   } finally {
-    animateSpy.mockRestore()
+    restore()
   }
 })
 
@@ -1435,7 +1415,7 @@ test('removing a focused node moves focus to the documented fallback instead of 
     )
   ]
 
-  const view = await mount(
+  const tree = (messages: A2uiMessage[]) => (
     <div>
       <button
         type="button"
@@ -1445,10 +1425,11 @@ test('removing a focused node moves focus to the documented fallback instead of 
       </button>
       <A2uiSurface
         surfaceId="s_focus_fallback"
-        messages={step0}
+        messages={messages}
       />
     </div>
   )
+  const view = await mount(tree(step0))
 
   const inputs = () =>
     Array.from(view.host.querySelectorAll<HTMLInputElement>('input[data-slot~="input"]'))
@@ -1470,22 +1451,8 @@ test('removing a focused node moves focus to the documented fallback instead of 
       }
     }
   ]
-  await view.render(
-    <div>
-      <button
-        type="button"
-        data-testid="outside-btn"
-      >
-        Outside
-      </button>
-      <A2uiSurface
-        surfaceId="s_focus_fallback"
-        messages={step1}
-      />
-    </div>
-  )
+  await view.render(tree(step1))
   expect(document.activeElement).toBe(saveBtn())
-  expect(document.activeElement).not.toBe(document.body)
 
   // 2. Removing the last focused node moves focus to the previous surviving focusable control
   const step2: A2uiMessage[] = [
@@ -1498,22 +1465,8 @@ test('removing a focused node moves focus to the documented fallback instead of 
       }
     }
   ]
-  await view.render(
-    <div>
-      <button
-        type="button"
-        data-testid="outside-btn"
-      >
-        Outside
-      </button>
-      <A2uiSurface
-        surfaceId="s_focus_fallback"
-        messages={step2}
-      />
-    </div>
-  )
+  await view.render(tree(step2))
   expect(document.activeElement).toBe(inputs()[0])
-  expect(document.activeElement).not.toBe(document.body)
 
   // 3. Replacing the only focused node with a new focusable node moves focus to the first remaining focusable
   const step3: A2uiMessage[] = [
@@ -1529,20 +1482,7 @@ test('removing a focused node moves focus to the documented fallback instead of 
       }
     }
   ]
-  await view.render(
-    <div>
-      <button
-        type="button"
-        data-testid="outside-btn"
-      >
-        Outside
-      </button>
-      <A2uiSurface
-        surfaceId="s_focus_fallback"
-        messages={step3}
-      />
-    </div>
-  )
+  await view.render(tree(step3))
   expect(document.activeElement).toBe(inputs()[0])
   expect(view.host.querySelector('label[data-slot~="field-label"]')?.textContent).toBe(
     'Replacement'
@@ -1559,49 +1499,24 @@ test('removing a focused node moves focus to the documented fallback instead of 
       }
     }
   ]
-  await view.render(
-    <div>
-      <button
-        type="button"
-        data-testid="outside-btn"
-      >
-        Outside
-      </button>
-      <A2uiSurface
-        surfaceId="s_focus_fallback"
-        messages={step4}
-      />
-    </div>
-  )
+  await view.render(tree(step4))
   expect(document.activeElement).toBe(surfaceEl())
-  expect(document.activeElement).not.toBe(document.body)
 
   // 5. Patching the surface when focus is outside never steals external focus
   const outsideBtn = view.host.querySelector<HTMLButtonElement>('[data-testid="outside-btn"]')!
   outsideBtn.focus()
   expect(document.activeElement).toBe(outsideBtn)
   await view.render(
-    <div>
-      <button
-        type="button"
-        data-testid="outside-btn"
-      >
-        Outside
-      </button>
-      <A2uiSurface
-        surfaceId="s_focus_fallback"
-        messages={[
-          ...step4,
-          {
-            version: A2UI_PROTOCOL_VERSION,
-            updateComponents: {
-              surfaceId: 's_focus_fallback',
-              components: [{ id: 'root', component: 'Column', children: [] }]
-            }
-          }
-        ]}
-      />
-    </div>
+    tree([
+      ...step4,
+      {
+        version: A2UI_PROTOCOL_VERSION,
+        updateComponents: {
+          surfaceId: 's_focus_fallback',
+          components: [{ id: 'root', component: 'Column', children: [] }]
+        }
+      }
+    ])
   )
   expect(document.activeElement).toBe(outsideBtn)
 })
@@ -1940,7 +1855,6 @@ test('falls back to the following control instead of a duplicate reference when 
   )
 
   expect(document.activeElement).toBe(afterBtn)
-  expect(document.activeElement).not.toBe(inputs[0])
 })
 
 test('preserves DOM fallback order when removing a programmatically focused tabindex=-1 control', async () => {
@@ -2137,7 +2051,6 @@ test('animates only newly added model instances across variant swaps and coalesc
     )!
     expect(introSpan).not.toBeNull()
     expect(animated).toEqual([newSiblingEl])
-    expect(animated).not.toContain(introSpan)
     animated.length = 0
 
     // Multi-insert uses direct host ownership without walking the surface DOM and animates each new node once
@@ -2318,11 +2231,8 @@ test('animates newly inserted direct and non-ref-forwarding custom leaves inside
     const badges = Array.from(
       view.host.querySelectorAll<HTMLElement>('[data-testid="custom-badge"]')
     )
-    const panel = view.host.querySelector<HTMLElement>('[data-testid="custom-panel"]')!
     expect(badges).toHaveLength(2)
     expect(animated).toEqual([badges[1]])
-    expect(animated).not.toContain(badges[0])
-    expect(animated).not.toContain(panel)
     animated.length = 0
 
     // Trigger an unrelated local DOM insertion inside the same container before the next model patch
@@ -2358,10 +2268,6 @@ test('animates newly inserted direct and non-ref-forwarding custom leaves inside
     const wrappedLeaf = view.host.querySelector<HTMLElement>('[data-testid="wrapped-badge"]')!
     expect(wrappedLeaf).not.toBeNull()
     expect(animated).toEqual([wrappedLeaf])
-    expect(animated).not.toContain(localNote)
-    expect(animated).not.toContain(badges[0])
-    expect(animated).not.toContain(badges[1])
-    expect(animated).not.toContain(panel)
     expect(view.host.querySelectorAll('template')).toHaveLength(0)
   } finally {
     restore()
@@ -2544,7 +2450,6 @@ test('animates only a newly inserted non-ref-forwarding leaf when a surviving no
     expect(noteBefore.isConnected).toBe(false)
     expect(newLeaf).not.toBeNull()
     expect(animated).toEqual([newLeaf])
-    expect(animated).not.toContain(noteAfter)
     expect(view.host.querySelectorAll('template')).toHaveLength(0)
   } finally {
     restore()
@@ -2662,8 +2567,6 @@ test('animates visible top-level hosts of a newly inserted Fragment adapter even
     expect(hiddenSpan).not.toBeNull()
     expect(visibleArticle).not.toBeNull()
     expect(animated).toEqual([visibleArticle])
-    expect(animated).not.toContain(hiddenSpan)
-    expect(animated).not.toContain(existingText)
     animated.length = 0
 
     // Insert a Fragment with a hidden <span> and two visible top-level hosts
@@ -2690,13 +2593,9 @@ test('animates visible top-level hosts of a newly inserted Fragment adapter even
       />
     )
 
-    const multiHidden = view.host.querySelector<HTMLElement>('[data-testid="multi-hidden-span"]')!
     const multiFirst = view.host.querySelector<HTMLElement>('[data-testid="multi-first-article"]')!
     const multiSecond = view.host.querySelector<HTMLElement>('[data-testid="multi-second-aside"]')!
     expect(animated).toEqual([multiFirst, multiSecond])
-    expect(animated).not.toContain(multiHidden)
-    expect(animated).not.toContain(visibleArticle)
-    expect(animated).not.toContain(existingText)
     expect(view.host.querySelectorAll('template')).toHaveLength(0)
   } finally {
     restore()

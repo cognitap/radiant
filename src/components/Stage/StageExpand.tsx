@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, MouseEvent, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from 'cn'
@@ -13,6 +13,7 @@ import { useTransitionHost } from '../../motion/host.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useControllableState } from '../../react/useControllableState.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
+import { isBackdropClick } from '../shared/backdropClick.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 
 // Collapsed, the native dialog has no box and its children lay out as parts of the Stage root;
@@ -233,18 +234,6 @@ function restoreFocus(node: HTMLDialogElement, active: Element | null) {
   ) {
     active.focus({ preventScroll: true })
   }
-}
-
-function isBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-  if (event.target !== event.currentTarget) return false
-  const box = event.currentTarget.getBoundingClientRect()
-  if (box.width === 0 && box.height === 0) return false
-  return (
-    event.clientX < box.left ||
-    event.clientX > box.right ||
-    event.clientY < box.top ||
-    event.clientY > box.bottom
-  )
 }
 
 export function StageExpand({ expandLabel, collapseLabel, onClick, ...props }: StageExpandProps) {

@@ -2,6 +2,7 @@ import { act, StrictMode, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
+import { until } from './controlledTime.js'
 import {
   Button,
   ThemeScope,
@@ -25,9 +26,6 @@ vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = []
 const hosts: HTMLElement[] = []
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-async function until(check: () => boolean) {
-  await expect.poll(check, { timeout: 4_000 }).toBe(true)
-}
 async function mount(children: ReactNode) {
   const host = document.createElement('div')
   document.body.append(host)

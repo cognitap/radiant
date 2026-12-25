@@ -1,6 +1,5 @@
 import { act } from 'react'
 import { expect, test, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
 import {
   A2UI_PROTOCOL_VERSION,
   A2uiSurface,
@@ -24,7 +23,7 @@ import {
   toastRaisedFixtureMessages
 } from '../../src/a2ui/feedbackFixtures.js'
 import { ToastProvider, ToastViewport } from '../../src/components/Toast/Toast.js'
-import { mount } from './familyHarness.js'
+import { click, mount } from './familyHarness.js'
 
 const LABELS: A2uiSurfaceLabels = { notifications: 'Notifications', toastClose: 'Dismiss' }
 
@@ -64,11 +63,6 @@ function withRoot(messages: readonly A2uiMessage[], patch: Record<string, unknow
   )
   return copy
 }
-
-const click = (target: Element) =>
-  act(async () => {
-    await userEvent.click(target)
-  })
 
 test('Alert keeps its tone, live-region role and follow-up actions', async () => {
   const { host, diagnostics, onAction } = await render(alertFixtureMessages)
@@ -543,22 +537,13 @@ test('Progress reports a bound value that is not a number', async () => {
   )
   expect(host.querySelector('progress')!.hasAttribute('value')).toBe(false)
   expect(diagnostics.filter(d => d.component === 'Progress' && d.prop === 'value')).toEqual([])
-  const named = await render(
-    withRoot(
-      [...progressFixtureMessages].map(m => m),
-      { value: { '@path': '/upload/label' } }
-    ).map((m, i) =>
-      i === 0
-        ? (() => {
-            const c = structuredClone(m) as {
-              createSurface: { dataModel: Record<string, unknown> }
-            }
-            c.createSurface.dataModel.upload = { label: 'half' }
-            return c as A2uiMessage
-          })()
-        : m
-    )
-  )
+  const named = await render([
+    ...withRoot(progressFixtureMessages, { value: { '@path': '/upload/label' } }),
+    {
+      version: A2UI_PROTOCOL_VERSION,
+      updateDataModel: { surfaceId: FEEDBACK_SURFACE_ID, path: '/upload/label', value: 'half' }
+    }
+  ])
   await vi.waitFor(() =>
     expect(named.diagnostics).toContainEqual(
       expect.objectContaining({

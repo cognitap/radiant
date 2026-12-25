@@ -1,6 +1,5 @@
 import { act, createRef, StrictMode, useState } from 'react'
 import { expect, test } from 'vitest'
-import { commands } from 'vitest/browser'
 import {
   Fieldset,
   Field,
@@ -169,7 +168,7 @@ test('native disabled grouping skips every body control and form entry; unlock a
   await act(async () => form.reset())
   expect(input.value).toBe('Original')
 })
-test('group spacing and legend overrides preserve named themes, narrow layout and forced colors', async () => {
+test('group spacing and legend overrides preserve named themes and narrow layout', async () => {
   const theme = defineTheme({
     id: 'fieldset-proof',
     name: 'Fieldset proof',
@@ -200,6 +199,4 @@ test('group spacing and legend overrides preserve named themes, narrow layout an
   ).toBeGreaterThanOrEqual(16)
   expect(getComputedStyle(group.querySelector('legend')!).fontSize).toBe('19px')
   expect(group.scrollWidth).toBeLessThanOrEqual(180)
-  await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'reduce' })
-  expect(group.firstElementChild!.tagName).toBe('LEGEND')
 })

@@ -4,6 +4,7 @@ import { joinIds } from '../../internal/ids.js'
 import type { CatalogAlignment, CatalogJustify } from '../../catalog/types.js'
 import type { Orientation, Spacing } from '../../presentation.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
+import { pickLayoutClass, spacingGapClasses } from '../shared/layoutStyles.js'
 
 /** Cross-axis alignment of children. */
 export type StackAlign = CatalogAlignment
@@ -27,11 +28,6 @@ const orientations: Record<Orientation, string> = {
   horizontal: 'flex-row',
   vertical: 'flex-col'
 }
-const gaps: Record<Spacing, string> = {
-  tight: 'gap-[var(--rad-spacing-tight,0.5rem)]',
-  normal: 'gap-[var(--rad-spacing-normal,1rem)]',
-  airy: 'gap-[var(--rad-spacing-airy,1.5rem)]'
-}
 const alignments: Record<StackAlign, string> = {
   start: 'items-start',
   center: 'items-center',
@@ -46,12 +42,6 @@ const justifications: Record<StackJustify, string> = {
   around: 'justify-around',
   evenly: 'justify-evenly',
   stretch: 'justify-start [:where(&>*)]:flex-1'
-}
-
-function pick<T extends string>(map: Record<T, string>, prop: string, value: T) {
-  if (!Object.hasOwn(map, value))
-    throw new TypeError(`Stack ${prop} must be one of ${Object.keys(map).join(', ')}.`)
-  return map[value]
 }
 
 /** One-dimensional flex layout spaced by the theme spacing scale. */
@@ -70,10 +60,10 @@ export function Stack({
       data-slot={joinIds('stack', props['data-slot'])}
       className={cn(
         'flex min-w-0',
-        pick(orientations, 'orientation', orientation),
-        pick(gaps, 'gap', gap),
-        pick(alignments, 'align', align),
-        pick(justifications, 'justify', justify),
+        pickLayoutClass('Stack', orientations, 'orientation', orientation),
+        pickLayoutClass('Stack', spacingGapClasses, 'gap', gap),
+        pickLayoutClass('Stack', alignments, 'align', align),
+        pickLayoutClass('Stack', justifications, 'justify', justify),
         wrap ? 'flex-wrap' : 'flex-nowrap',
         className
       )}

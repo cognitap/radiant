@@ -275,7 +275,7 @@ export const CoercedInvalidProps: Story = {
     const input = canvas.getByRole('textbox', { name: 'Name field' })
     await expect(input).toHaveValue('Ada Lovelace')
     await expect(canvas.getByTestId('a2ui-diagnostic-summary')).toHaveTextContent(
-      /Diagnostics: \d+/
+      /Diagnostics: [1-9]\d*/
     )
   }
 }

@@ -14,6 +14,7 @@ import { commands, userEvent } from 'vitest/browser'
 import { Link, ThemeScope, type LinkRenderProps } from '../../src/index.js'
 import { glass } from '../../src/examples/index.js'
 import { MotionProvider, MotionLink } from '../../src/motion/react.js'
+import { RouterAnchor } from './fixtures/RouterAnchor.js'
 import '../../.storybook/styles.css'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -36,49 +37,6 @@ afterEach(async () => {
   }
   history.replaceState(history.state, '', originalURL)
 })
-
-// A consumer router owns interception. Link supplies resolved native props;
-// the adapter calls the consumer once and leaves browser-owned activations alone.
-function RouterAnchor({
-  navigate,
-  onClick,
-  href,
-  target,
-  download,
-  children,
-  ...props
-}: LinkRenderProps & {
-  navigate: (href: string) => void
-}) {
-  return (
-    <a
-      {...props}
-      href={href}
-      target={target}
-      download={download}
-      onClick={event => {
-        onClick?.(event)
-        if (
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey ||
-          (target && target !== '_self') ||
-          (download !== undefined && download !== false) ||
-          !href ||
-          new URL(href, event.currentTarget.ownerDocument.baseURI).origin !== location.origin
-        )
-          return
-        event.preventDefault()
-        navigate(href)
-      }}
-    >
-      {children}
-    </a>
-  )
-}
 
 const cases = [
   { Anchor: Link, family: 'Link' },

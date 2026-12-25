@@ -368,8 +368,8 @@ test('Stepper, Matrix and ScrollArea take their own fade sizes', async () => {
     '--rad-matrix-edge-fade': '11px',
     '--rad-scroll-area-edge-fade': '12px'
   } as CSSProperties
-  const { host, render } = await mount(
-    <div style={{ width: 160 }}>
+  const view = (style: CSSProperties) => (
+    <div style={style}>
       <Stepper
         aria-label="Steps"
         steps={['one', 'two', 'three', 'four', 'five'].map(value => ({ value, label: value }))}
@@ -397,6 +397,7 @@ test('Stepper, Matrix and ScrollArea take their own fade sizes', async () => {
       </ScrollArea>
     </div>
   )
+  const { host, render } = await mount(view({ width: 160 }))
   const scrollers = [
     host.querySelector<HTMLElement>('[data-slot~=stepper-list]')!,
     host.querySelector<HTMLElement>('[data-slot~=matrix]')!,
@@ -413,34 +414,6 @@ test('Stepper, Matrix and ScrollArea take their own fade sizes', async () => {
   }
   expect(fades()).toEqual(['32px', '32px', '32px'])
 
-  await render(
-    <div style={{ ...sized, width: 160 }}>
-      <Stepper
-        aria-label="Steps"
-        steps={['one', 'two', 'three', 'four', 'five'].map(value => ({ value, label: value }))}
-      />
-      <Matrix
-        aria-label="Seats"
-        columns={8}
-      >
-        <MatrixRow>
-          {[1, 2, 3, 4, 5, 6, 7, 8].map(column => (
-            <MatrixCell
-              key={column}
-              value={String(column)}
-            >
-              {column}
-            </MatrixCell>
-          ))}
-        </MatrixRow>
-      </Matrix>
-      <ScrollArea
-        aria-label="Wide"
-        orientation="horizontal"
-      >
-        <div style={{ width: 600, height: 20 }} />
-      </ScrollArea>
-    </div>
-  )
+  await render(view({ ...sized, width: 160 }))
   expect(fades()).toEqual(['10px', '11px', '12px'])
 })

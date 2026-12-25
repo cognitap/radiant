@@ -307,17 +307,7 @@ test('a Modal with a non-Button trigger renders it as plain content', async () =
   expect(host.querySelector('[aria-haspopup]')).toBeNull()
 })
 
-test('layout fixtures pass accessibility validation and the rules flag unnamed tabs and modals', () => {
-  for (const messages of [
-    rowFixtureMessages,
-    columnFixtureMessages,
-    listFixtureMessages,
-    cardFixtureMessages,
-    tabsFixtureMessages,
-    modalFixtureMessages
-  ]) {
-    expect(validateA2uiAccessibility(messages).errors).toEqual([])
-  }
+test('accessibility rules flag unnamed tabs and modals', () => {
   const flagged = validateA2uiAccessibility(
     surfaceOf([
       { id: 'root', component: 'Column', children: ['views', 'text_modal', 'blank_modal'] },

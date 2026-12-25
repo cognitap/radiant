@@ -10,7 +10,7 @@ import { useControllableState } from '../../react/useControllableState.js'
 import { useFormEdit } from '../../react/useFormEdit.js'
 import { useFormReset } from '../../react/useFormReset.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
-import { ColorPicker, type ColorPickerProps } from '../ColorPicker/ColorPicker.js'
+import { checker, ColorPicker, type ColorPickerProps } from '../ColorPicker/ColorPicker.js'
 import { WithoutField, useFieldControl } from '../Field/Field.js'
 import type { InputProps } from '../Input/Input.js'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../InputGroup/InputGroup.js'
@@ -29,9 +29,6 @@ export type ColorInputProps = Omit<InputProps, 'defaultValue' | 'value' | 'type'
     pickerLabels?: ColorPickerProps['labels']
     parts?: { input?: PartStyle; trigger?: PartStyle; popup?: PartStyle }
   }
-
-const checker =
-  'repeating-conic-gradient(var(--rad-color-neutral) 0% 25%,var(--rad-color-surface) 0% 50%) 0 0/8px 8px'
 
 export function ColorInput({
   value,

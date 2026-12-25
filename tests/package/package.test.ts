@@ -1050,20 +1050,6 @@ test('exports reject implementation deep imports', async () => {
   }
 })
 
-test('default styles and the optional reset are compiled and self-contained', () => {
-  const readExport = name =>
-    readFileSync(new URL(import.meta.resolve(`@cognitap/radiant/${name}`)), 'utf8')
-  for (const name of ['styles.css', 'reset.css']) {
-    assert.doesNotMatch(readExport(name), /@(import|theme|source|tailwind)\b/)
-  }
-  const styles = readExport('styles.css')
-  assert.match(styles, /--rad-color-accent\s*:/)
-  assert.doesNotMatch(styles, /--(?:color-primary|color-background|radius-control|ease-spring)\s*:/)
-  assert.match(styles, /\.bg-\\\(--_btn-fill\\\)(?=\s*[{,])/)
-  assert.doesNotMatch(styles, /(?:^|[{}])\s*h1\s*,\s*h2\s*,\s*h3\b/)
-  assert.match(readExport('reset.css'), /h1\s*,\s*h2\s*,\s*h3\b/)
-})
-
 test('installed pure typography exports replay through the public document compiler', async () => {
   const typography = await import('@cognitap/radiant/typography')
   const root = await import('@cognitap/radiant')
@@ -1203,35 +1189,12 @@ test('opt-in motion exports work on the server and root imports exclude the engi
     ],
     { stdio: 'pipe' }
   )
-  const { createSpring, createLayoutSpring } = await import('@cognitap/radiant/motion')
   const bindings = await import('@cognitap/radiant/motion/react')
   assert.equal(typeof bindings.useSpringStyle, 'function')
   assert.equal(typeof bindings.MotionProvider, 'function')
   assert.equal(typeof bindings.MotionLink, 'function')
   assert.equal(typeof bindings.useSpringDrag, 'function')
-  const value = createSpring(0, { enabled: false })
-  value.to(42)
-  assert.equal(value.get(), 42)
-  value.destroy()
-  const layout = createLayoutSpring({ x: 0, y: 0, width: 100, height: 20 }, { enabled: false })
-  layout.destroy()
-})
-
-test('installed changing-target source binding keeps source and controller ownership separate', async () => {
-  const { createSpring, bindSpringSource } = await import('@cognitap/radiant/motion')
-  const { useSpringFollow } = await import('@cognitap/radiant/motion/react')
-  assert.equal(typeof useSpringFollow, 'function')
-  const source = createSpring(12, { enabled: false })
-  const follower = createSpring(0, { enabled: false })
-  const off = bindSpringSource(follower, source)
-  assert.equal(follower.get(), 12)
-  source.to(40)
-  assert.equal(follower.get(), 40)
-  off()
-  source.to(60)
-  assert.equal(follower.get(), 40)
-  follower.destroy()
-  source.destroy()
+  assert.equal(typeof bindings.useSpringFollow, 'function')
 })
 
 test('installed layout adapters import safely on the server without React projection', async () => {

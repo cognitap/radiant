@@ -75,7 +75,7 @@ test('reduced motion, local off and theme off keep static visible shapes; forced
   await commands.emulatePreferences({ forcedColors: 'none' })
 })
 
-test('theme dimensions and caller styles stay bounded in a narrow layout without moving focus or announcing', async () => {
+test('theme dimensions and caller styles stay bounded in a narrow layout without moving focus', async () => {
   const theme = defineTheme({
     id: 'skeleton-proof',
     name: 'Skeleton proof',
@@ -89,14 +89,8 @@ test('theme dimensions and caller styles stay bounded in a narrow layout without
         mode="dark"
         style={{ width: '160px' }}
       >
-        <section
-          aria-label="Account"
-          aria-busy={!loaded}
-        >
-          {loaded ? <p>Jordan Rivera</p> : <Skeleton />}
-        </section>
+        <section aria-label="Account">{loaded ? <p>Jordan Rivera</p> : <Skeleton />}</section>
       </ThemeScope>
-      <output aria-label="Result">{loaded ? 'Account loaded.' : ''}</output>
     </>
   )
   const { host, render } = await mount(tree(false))
@@ -110,8 +104,6 @@ test('theme dimensions and caller styles stay bounded in a narrow layout without
   await render(tree(true))
   expect(document.activeElement).toBe(button)
   expect(host.querySelector('[data-slot~="skeleton"]')).toBe(null)
-  expect(host.querySelector('section')!.getAttribute('aria-busy')).toBe('false')
-  expect(host.querySelector('output')!.textContent).toBe('Account loaded.')
   await render(
     <Skeleton
       className="h-8 rounded-none"

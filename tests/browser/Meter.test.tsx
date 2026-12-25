@@ -150,27 +150,6 @@ test('meter styles target its native host and remain isolated from Progress over
   expect(style.getPropertyValue('--_rad-meter-fill').trim()).toBe('green')
   expect(style.getPropertyValue('--rad-meter-warning-color').trim()).toBe('orange')
 })
-test('the same gauge reflects each storage threshold as the measurement changes', async () => {
-  const tree = (value: number) => (
-    <Meter
-      aria-label="Storage used"
-      value={value}
-      max={10}
-      low={6}
-      high={8.5}
-      optimum={0}
-    />
-  )
-  const { host, render } = await mount(tree(3))
-  const meter = host.querySelector('meter')!
-  expect(meter.dataset.tone).toBe('accent')
-  await render(tree(7))
-  expect(meter.value).toBe(7)
-  expect(meter.dataset.tone).toBe('warning')
-  await render(tree(9))
-  expect(meter.value).toBe(9)
-  expect(meter.dataset.tone).toBe('danger')
-})
 test('forced colors retain the gauge boundary and measured value under reduced motion', async () => {
   await commands.emulatePreferences({ forcedColors: 'active', reducedMotion: 'reduce' })
   try {

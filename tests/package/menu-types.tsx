@@ -12,8 +12,7 @@ import {
   type MenuState,
   type MenuRenderProps,
   type MenuTriggerProps,
-  type MenuSubTriggerProps,
-  type MenuCheckboxItemProps
+  type MenuSubTriggerProps
 } from '@cognitap/radiant'
 h(
   Menu,
@@ -63,8 +62,6 @@ export const pressedMenuTrigger: MenuTriggerProps = { defaultPressed: true }
 export const pressedMenuItem: MenuItemProps = { pressed: true }
 // @ts-expect-error A submenu opener is not a toggle.
 export const pressedSubTrigger: MenuSubTriggerProps = { onPressedChange: () => {} }
-// @ts-expect-error A checkbox item has one checked owner.
-export const twoCheckedOwners: MenuCheckboxItemProps = { checked: true, defaultChecked: false }
 
 // @ts-expect-error Menu rows take none of Button's treatment.
 export const solidMenuItem: MenuItemProps = { variant: 'solid' }

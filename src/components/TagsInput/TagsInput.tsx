@@ -153,7 +153,6 @@ export function TagsInput({
     if (sameSelection(next, selection.value)) {
       draftRequest.current = null
       setDraft(rest)
-      setError(reason)
       return
     }
     draftRequest.current = { values: next, remainder: rest, error: reason }

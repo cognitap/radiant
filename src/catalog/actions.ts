@@ -1,3 +1,5 @@
+import { isPlainObject } from './validate.js'
+
 export type CatalogJsonValue =
   | string
   | number
@@ -37,12 +39,6 @@ export type CatalogActionEventInput = {
 }
 
 const UNSUPPORTED = Symbol('unsupported')
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
-  const proto = Object.getPrototypeOf(value)
-  return proto === Object.prototype || proto === null
-}
 
 /**
  * Converts arbitrary runtime values to deeply frozen JSON values.

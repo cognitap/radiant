@@ -7,32 +7,15 @@ import {
   type AnnotatedTextSpan,
   type AnnotatedTextToken
 } from '../components/AnnotatedText/AnnotatedText.js'
-import { radiantCatalog } from '../catalog/index.js'
-import { isSeriesNumber, type SeriesNumber } from '../internal/series.js'
 import { isPlainRecord } from '../catalog/coerce.js'
-import { generateA2uiCatalogs, type A2uiJsonSchema } from './catalogGenerator.js'
+import { extensionSchema } from './extensionSchema.js'
 import { createA2uiRegistryEntry, type A2uiAdapterContext } from './registry.js'
 import { hasText, type A2uiAccessibilityRule } from './accessibilityRules.js'
-import { readA2uiValue } from './adapterValues.js'
+import { readList as list, readSeries as series, readText as text } from './adapterValues.js'
 
-const schema = generateA2uiCatalogs(radiantCatalog).extension.components.AnnotatedText as
-  | (A2uiJsonSchema & { readonly description: string })
-  | undefined
-if (!schema || typeof schema.description !== 'string')
-  throw new TypeError('A2UI extension catalog generator did not emit "AnnotatedText".')
+const schema = extensionSchema('AnnotatedText')
 
 type Props = Readonly<Record<string, unknown>>
-
-const text = (value: unknown) => {
-  const raw = readA2uiValue(value)
-  return typeof raw === 'string' ? raw.trim() : ''
-}
-const list = (value: unknown): unknown[] => {
-  const raw = readA2uiValue(value)
-  return Array.isArray(raw) ? raw : []
-}
-const series = (value: unknown): SeriesNumber | undefined =>
-  isSeriesNumber(value) ? value : undefined
 
 /**
  * Keeps the tokens with text and renumbers spans and arcs to them. A span or arc that names a

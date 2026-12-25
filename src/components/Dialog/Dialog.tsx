@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, MouseEvent, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import { cva } from 'class-variance-authority'
 import { Button, type ButtonProps, type ButtonRenderProps } from '../Button/Button.js'
@@ -16,6 +16,7 @@ import { useControllableState } from '../../react/useControllableState.js'
 import type { StateOwner } from '../../react/useNativeOwner.js'
 import type { WithoutToggle } from '../../internal/types.js'
 import type { ThemeStyle } from '../../themes/defineTheme.js'
+import { isBackdropClick } from '../shared/backdropClick.js'
 import { scrollbarClass } from '../shared/scrollbarStyles.js'
 import { focusRingClass } from '../shared/focusStyles.js'
 
@@ -420,16 +421,4 @@ function closeDialog(node: HTMLDialogElement) {
     return
   }
   node.removeAttribute('open')
-}
-
-function isBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-  if (event.target !== event.currentTarget) return false
-  const box = event.currentTarget.getBoundingClientRect()
-  if (box.width === 0 && box.height === 0) return false
-  return (
-    event.clientX < box.left ||
-    event.clientX > box.right ||
-    event.clientY < box.top ||
-    event.clientY > box.bottom
-  )
 }

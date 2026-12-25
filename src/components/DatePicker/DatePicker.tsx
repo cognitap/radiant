@@ -1,47 +1,21 @@
 'use client'
-import { useRef, useState, type ComponentProps } from 'react'
+import { useRef, useState } from 'react'
 import type { CalendarProps } from '../Calendar/Calendar.js'
 import { useFieldControl } from '../Field/Field.js'
 import { Popover } from '../Popover/Popover.js'
 import { useComposedRefs } from '../../react/useComposedRefs.js'
 import { useControllableState } from '../../react/useControllableState.js'
 import type { ValueOwner } from '../../react/useNativeOwner.js'
-import { DateEditor } from './DateEditor.js'
+import { DateEditor, type DateEditorControlProps } from './DateEditor.js'
 import { DateCalendarPopup, DateCalendarTrigger } from './DateCalendar.js'
 
-export type DatePickerProps = ValueOwner<string | null> &
-  Pick<
-    CalendarProps,
-    | 'locale'
-    | 'calendar'
-    | 'firstDayOfWeek'
-    | 'today'
-    | 'min'
-    | 'max'
-    | 'isDateDisabled'
-    | 'controlSize'
-    | 'previousMonthLabel'
-    | 'nextMonthLabel'
-  > &
-  Pick<
-    ComponentProps<'input'>,
-    | 'id'
-    | 'ref'
-    | 'name'
-    | 'form'
-    | 'disabled'
-    | 'required'
-    | 'readOnly'
-    | 'aria-label'
-    | 'aria-labelledby'
-    | 'aria-describedby'
-    | 'aria-invalid'
-  > & {
+export type DatePickerProps = DateEditorControlProps &
+  ValueOwner<string | null> &
+  Pick<CalendarProps, 'firstDayOfWeek' | 'today' | 'previousMonthLabel' | 'nextMonthLabel'> & {
     onValueChange?: (iso: string | null) => void
     calendarLabel?: string
     /** Initial calendar focus when the field is empty. Defaults to today. */
     defaultFocusedDate?: CalendarProps['defaultFocusedDate']
-    className?: string
   }
 
 export function DatePicker({

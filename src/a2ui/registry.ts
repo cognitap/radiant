@@ -14,12 +14,13 @@ import { renameEntryReferences } from '../catalog/guidance.js'
 import {
   A2UI_GENERATED_COMPONENT_NAMES,
   A2UI_PROTOCOL_VERSION,
+  catalogDocument,
   type A2uiCatalogDocument,
   type A2uiJsonSchema
 } from './catalogGenerator.js'
 import type { A2uiAccessibilityRule } from './accessibilityRules.js'
 import { a2uiBasicFunctions } from './basicFunctions.js'
-import { a2uiFunctionSchemas, createA2uiFunctions, type A2uiFunctions } from './functions.js'
+import { createA2uiFunctions, type A2uiFunctions } from './functions.js'
 
 const ENTRY_NAME_PATTERN = /^[A-Z][A-Za-z0-9]*$/
 
@@ -51,16 +52,6 @@ export type A2uiComponentAdapter = (
 
 export type A2uiComponentReference = ComponentType<any> | readonly ComponentType<any>[] | string
 
-export type A2uiRegistryEntryInput = {
-  readonly name: string
-  readonly component: A2uiComponentReference
-  readonly schema: A2uiJsonSchema
-  readonly description: string
-  readonly adapter: A2uiComponentAdapter
-  /** Accessibility rules checked by `validateA2uiAccessibility`; `[]` declares none. */
-  readonly accessibility: readonly A2uiAccessibilityRule[]
-}
-
 export type A2uiRegistryEntry = {
   readonly name: string
   readonly component: A2uiComponentReference
@@ -70,6 +61,8 @@ export type A2uiRegistryEntry = {
   /** Accessibility rules checked by `validateA2uiAccessibility`; `[]` declares none. */
   readonly accessibility: readonly A2uiAccessibilityRule[]
 }
+
+export type A2uiRegistryEntryInput = A2uiRegistryEntry
 
 export type A2uiRegistryInput = {
   readonly catalogId: string
@@ -260,30 +253,14 @@ export function createOverridingA2uiRegistry(
         description: renameEntryReferences(entry.description, names)
       }
     }
-    const fns = a2uiFunctionSchemas(allFunctions)
-    return {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      $id: input.catalogId,
-      catalogId: input.catalogId,
-      protocolVersion: A2UI_PROTOCOL_VERSION,
-      title: input.title,
-      description: input.description,
-      ...(instructions === undefined ? {} : { instructions }),
+    return catalogDocument(
+      input.catalogId,
+      input.title,
+      input.description,
+      instructions,
       components,
-      functions: fns.functions,
-      $defs: {
-        anyComponent: {
-          oneOf: Object.keys(components).map(name => ({ $ref: `#/components/${name}` })),
-          discriminator: { propertyName: 'component' }
-        },
-        anyFunction: fns.anyFunction,
-        Weight: {
-          type: 'number',
-          description:
-            'Relative flex growth of this component inside a Row or Column. Set it only on direct children of a Row or Column.'
-        }
-      }
-    }
+      allFunctions
+    )
   }
 
   const cachedCatalogs = new Map<string, WebCoreCatalog<ComponentApi, FunctionImplementation>>()

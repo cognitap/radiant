@@ -1,5 +1,9 @@
 import { act } from 'react'
-import { onTestFinished, vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
+
+export async function until(check: () => boolean) {
+  await expect.poll(check, { timeout: 4_000 }).toBe(true)
+}
 
 /** Let real input events run while the test owns elapsed time and pending timeouts. */
 export function controlTimeouts() {

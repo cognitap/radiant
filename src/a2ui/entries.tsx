@@ -69,7 +69,7 @@ import {
   toNativeDateTime,
   type DateTimeInputType
 } from './dateTimeValue.js'
-import { readA2uiValue, writeA2uiBinding } from './adapterValues.js'
+import { readA2uiValue, readChildNodes, writeA2uiBinding } from './adapterValues.js'
 
 export function unwrapDisplayText(value: unknown): string {
   const raw = readA2uiValue(value)
@@ -149,12 +149,6 @@ const ORIENTATION: Readonly<Record<string, Orientation>> = {
 /** Looks a wire value up in a translation table; unknown values fall back instead of throwing. */
 function translate<T>(table: Readonly<Record<string, T>>, value: unknown, fallback: T): T {
   return typeof value === 'string' && Object.hasOwn(table, value) ? table[value]! : fallback
-}
-
-function readChildNodes(value: unknown): ComponentNode[] {
-  return Array.isArray(value)
-    ? value.filter((child): child is ComponentNode => isComponentNode(child))
-    : []
 }
 
 /** Wraps a Row or Column child in a box that grows by the child's positive `weight`. */
@@ -589,10 +583,7 @@ const buttonEntry = createA2uiRegistryEntry({
   schema: basicSchema('Button'),
   description: basicDescription('Button'),
   adapter(props, context) {
-    const variant: ButtonVariant =
-      typeof props.variant === 'string' && props.variant in BUTTON_VARIANT_MAP
-        ? BUTTON_VARIANT_MAP[props.variant]!
-        : 'soft'
+    const variant = translate<ButtonVariant>(BUTTON_VARIANT_MAP, props.variant, 'soft')
     const childNode = isComponentNode(props.child) ? props.child : undefined
     const action = typeof props.action === 'function' ? (props.action as NodeAction) : undefined
 
@@ -618,11 +609,7 @@ export function resolveControlLabel(
 ): { readonly text: string; readonly srOnly: boolean } {
   const visible = unwrapDisplayText(props.label).trim()
   if (visible) return { text: visible, srOnly: false }
-  const accessibility =
-    props.accessibility && typeof props.accessibility === 'object'
-      ? (props.accessibility as Record<string, unknown>)
-      : undefined
-  const accessible = unwrapDisplayText(accessibility?.label).trim()
+  const accessible = unwrapDisplayText(readAccessibility(props)?.label).trim()
   if (accessible) return { text: accessible, srOnly: true }
   return { text: humanizeNodeId(componentId), srOnly: false }
 }

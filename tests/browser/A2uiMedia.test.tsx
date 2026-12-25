@@ -64,34 +64,19 @@ test('inherits mapped icons through a policy-only provider and preserves their a
 test('unknown and unmapped icon names render nothing and report one diagnostic each', async () => {
   const diagnostics: CatalogDiagnostic[] = []
   const { host } = await mount(
-    <>
-      <A2uiMediaProvider icons={{ star: lucideA2uiIcons.star }}>
-        <A2uiSurface
-          surfaceId={MEDIA_SURFACE_ID}
-          messages={[
-            {
-              version: A2UI_PROTOCOL_VERSION,
-              createSurface: {
-                surfaceId: MEDIA_SURFACE_ID,
-                catalogId: A2UI_BASIC_CATALOG_ID,
-                components: [
-                  {
-                    id: 'root',
-                    component: 'Column',
-                    children: ['known', 'unknown', 'unmapped', 'after']
-                  },
-                  { id: 'known', component: 'Icon', name: 'star' },
-                  { id: 'unknown', component: 'Icon', name: 'rocket' },
-                  { id: 'unmapped', component: 'Icon', name: 'search' },
-                  { id: 'after', component: 'Text', text: 'Still here' }
-                ]
-              }
-            }
-          ]}
-          onDiagnostic={d => diagnostics.push(d)}
-        />
-      </A2uiMediaProvider>
-    </>
+    <A2uiMediaProvider icons={{ star: lucideA2uiIcons.star }}>
+      <A2uiSurface
+        surfaceId={MEDIA_SURFACE_ID}
+        messages={surfaceOf([
+          column('known', 'unknown', 'unmapped', 'after'),
+          { id: 'known', component: 'Icon', name: 'star' },
+          { id: 'unknown', component: 'Icon', name: 'rocket' },
+          { id: 'unmapped', component: 'Icon', name: 'search' },
+          { id: 'after', component: 'Text', text: 'Still here' }
+        ])}
+        onDiagnostic={d => diagnostics.push(d)}
+      />
+    </A2uiMediaProvider>
   )
   const icons = [...host.querySelectorAll<HTMLElement>('[data-slot="a2ui-icon"]')]
   expect(icons.map(icon => icon.hidden)).toEqual([false, true, true])

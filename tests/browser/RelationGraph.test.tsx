@@ -376,19 +376,13 @@ test('multiple selection toggles each node', async () => {
 })
 
 test('a large graph scrolls inside its host, follows focus and pans by dragging', async () => {
-  const modules = Array.from({ length: 24 }, (_, index) => ({
-    id: `m${index}`,
-    label: `Module ${index + 1}`
-  }))
   const { host } = await mount(
     <div style={{ width: 360 }}>
       <RelationGraph
         aria-label="Modules"
         layout="layered"
         nodes={modules}
-        edges={modules
-          .slice(1)
-          .map((module, index) => ({ from: modules[Math.floor(index / 3)]!.id, to: module.id }))}
+        edges={moduleEdges}
       />
     </div>
   )
@@ -402,19 +396,7 @@ test('a large graph scrolls inside its host, follows focus and pans by dragging'
   const before = viewport.scrollLeft
   const canvas = parts(host, 'relation-graph-canvas')[0]!
   const rect = box(viewport)
-  const start = {
-    clientX: rect.left + 8,
-    clientY: rect.top + 4,
-    button: 0,
-    pointerId: 1,
-    pointerType: 'mouse',
-    bubbles: true
-  }
-  await act(async () => {
-    canvas.dispatchEvent(new PointerEvent('pointerdown', start))
-    canvas.dispatchEvent(new PointerEvent('pointermove', { ...start, clientX: start.clientX + 60 }))
-    canvas.dispatchEvent(new PointerEvent('pointerup', { ...start, clientX: start.clientX + 60 }))
-  })
+  await drag(canvas, { x: rect.left + 8, y: rect.top + 4 }, 60)
   expect(viewport.scrollLeft).toBeCloseTo(Math.max(0, before - 60), 0)
 })
 

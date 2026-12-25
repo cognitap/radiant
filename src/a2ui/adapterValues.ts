@@ -6,6 +6,7 @@ import {
   type NodeAction
 } from '@a2ui/web_core/resolution'
 import { isPlainRecord } from '../catalog/coerce.js'
+import { isSeriesNumber, type SeriesNumber } from '../internal/series.js'
 
 /**
  * Returns the current value of an adapter prop: the surface state behind a binding,
@@ -48,4 +49,30 @@ export async function runA2uiAction(value: unknown): Promise<boolean> {
 /** True when a slot prop holds a child to pass to the adapter context's `renderNode`. */
 export function isA2uiChildNode(value: unknown): value is ComponentNode {
   return isComponentNode(value)
+}
+
+/** Trimmed text of a string prop; anything else reads as empty. */
+export function readText(value: unknown): string {
+  const raw = readA2uiValue(value)
+  return typeof raw === 'string' ? raw.trim() : ''
+}
+
+/** Like `readText`, but finite numbers count as text too. */
+export function readTextOrNumber(value: unknown): string {
+  const raw = readA2uiValue(value)
+  if (typeof raw === 'string') return raw.trim()
+  return typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : ''
+}
+
+export function readList(value: unknown): unknown[] {
+  const raw = readA2uiValue(value)
+  return Array.isArray(raw) ? raw : []
+}
+
+export function readSeries(value: unknown): SeriesNumber | undefined {
+  return isSeriesNumber(value) ? value : undefined
+}
+
+export function readChildNodes(value: unknown): ComponentNode[] {
+  return Array.isArray(value) ? value.filter(isA2uiChildNode) : []
 }

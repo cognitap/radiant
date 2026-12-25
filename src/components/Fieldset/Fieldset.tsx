@@ -27,10 +27,7 @@ export function Fieldset({ legend, parts, className, ...props }: FieldsetProps) 
       parts={{
         label: {
           ...parts?.label,
-          className: cn(
-            'max-w-full mb-[var(--rad-fieldset-gap,var(--rad-spacing-group-gap,0.75rem))]',
-            parts?.label?.className
-          )
+          className: cn('max-w-full', parts?.label?.className)
         },
         description: parts?.description,
         error: parts?.error

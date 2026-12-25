@@ -3,21 +3,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { generateColorWall, colorCalibrationPresets } from '@cognitap/radiant/color'
 import { defineThemeDocument, updateThemeDocument, compileThemeDocument } from '@cognitap/radiant'
+import { fixtures } from './colorOracle.ts'
 
-const fixtures = [
-  '#7C3AED',
-  '#FF0000',
-  '#0000FF',
-  '#FFFF00',
-  '#00FF00',
-  '#00FFFF',
-  '#7F6A75',
-  '#F5E6FF',
-  '#17111F',
-  '#808080',
-  '#000000',
-  '#FFFFFF'
-]
 const stops = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
 // Rendered lightness, measured independently through CSS Color 4's sRGB → XYZ → LMS route.
 // https://www.w3.org/TR/css-color-4/#color-conversion-code

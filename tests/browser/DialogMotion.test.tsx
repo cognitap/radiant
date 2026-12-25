@@ -3,7 +3,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { controlTimeouts } from './controlledTime.js'
+import { controlTimeouts, until } from './controlledTime.js'
 import {
   Dialog,
   DialogClose,
@@ -46,9 +46,6 @@ async function mount(tree: ReactNode, hydrate = false) {
   mounted.push({ root: root!, host })
   expect(errors).toEqual([])
   return { root: root!, host }
-}
-async function until(check: () => boolean) {
-  await expect.poll(check, { timeout: 4_000 }).toBe(true)
 }
 afterEach(async () => {
   for (const dispose of disposals.splice(0)) dispose()

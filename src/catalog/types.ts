@@ -152,13 +152,7 @@ export type Catalog = {
   readonly entries: Readonly<Record<string, CatalogEntry>>
 }
 
-export type CatalogInput = {
-  readonly id: string
-  readonly version: string
-  readonly description: string
-  readonly extends?: string
-  readonly entries: Readonly<Record<string, CatalogEntry>>
-}
+export type CatalogInput = Catalog
 
 export type CatalogExtension = {
   readonly id: string

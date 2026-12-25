@@ -567,24 +567,7 @@ export function RegionStage(allProps: RegionStageProps) {
   )
 }
 
-function PlusIcon({ minus = false }: { minus?: boolean }) {
-  return (
-    <svg
-      aria-hidden
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-    >
-      <path d={minus ? 'M3.5 8h9' : 'M3.5 8h9M8 3.5v9'} />
-    </svg>
-  )
-}
-
-function ResetIcon() {
+function StageIcon({ d }: { d: string }) {
   return (
     <svg
       aria-hidden
@@ -597,7 +580,7 @@ function ResetIcon() {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M2.5 6V2.5H6M13.5 10v3.5H10M2.5 2.5l4 4M13.5 13.5l-4-4" />
+      <path d={d} />
     </svg>
   )
 }
@@ -651,21 +634,21 @@ export function RegionStageControls({
         zoomInLabel,
         zoom >= stage.maxZoom - 1e-6,
         () => stage.zoomBy(STEP),
-        <PlusIcon />
+        <StageIcon d="M3.5 8h9M8 3.5v9" />
       )}
       {button(
         'region-stage-zoom-out',
         zoomOutLabel,
         zoom <= 1 + 1e-6,
         () => stage.zoomBy(1 / STEP),
-        <PlusIcon minus />
+        <StageIcon d="M3.5 8h9" />
       )}
       {button(
         'region-stage-reset',
         zoomResetLabel,
         zoom <= 1 + 1e-6,
         () => stage.reset(),
-        <ResetIcon />
+        <StageIcon d="M2.5 6V2.5H6M13.5 10v3.5H10M2.5 2.5l4 4M13.5 13.5l-4-4" />
       )}
     </div>
   )

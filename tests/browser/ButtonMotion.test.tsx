@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
+import { until } from './controlledTime.js'
 import {
   Button,
   ThemeScope,
@@ -19,9 +20,6 @@ vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 const roots: Root[] = []
 const hosts: HTMLElement[] = []
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-async function until(check: () => boolean) {
-  await expect.poll(check, { timeout: 4_000 }).toBe(true)
-}
 const theme = defineTheme({
   id: 'press-proof',
   name: 'Press proof',
@@ -352,6 +350,7 @@ test('off/reduced motion, styling ownership, real Dialog actions and hydration',
   )
   const buttons = host.querySelectorAll('button')
   pointer(buttons[0], 'pointerdown')
+  for (let i = 0; i < 5; i++) await frame()
   expect(scale(buttons[0])).toBe(1)
   pointer(buttons[1], 'pointerdown')
   expect(scale(buttons[1])).toBe(0.85)
