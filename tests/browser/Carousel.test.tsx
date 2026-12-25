@@ -220,8 +220,37 @@ test('a press released outside the viewport ends there, and the next press start
     await cdp().send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased', x, y })
   })
   expect(opened).toHaveBeenCalledTimes(2)
+  const log: string[] = [String(getSelection()) + '/' + getSelection()?.type]
+  for (const type of [
+    'pointerdown',
+    'pointermove',
+    'pointerup',
+    'pointercancel',
+    'lostpointercapture',
+    'gotpointercapture',
+    'scroll',
+    'scrollend',
+    'dragstart',
+    'selectstart',
+    'mousedown',
+    'click'
+  ])
+    window.addEventListener(
+      type,
+      e => {
+        const p = e as PointerEvent
+        log.push(
+          `${type}:${p.buttons ?? ''}@${Math.round(p.clientX ?? 0)},${Math.round(p.clientY ?? 0)} l${Math.round(scroll.scrollLeft)} ${(e.target as Element).tagName ?? 'doc'}`
+        )
+      },
+      true
+    )
   await drag(-230)
-  await aligned(host, 'harbor')
+  try {
+    await aligned(host, 'harbor')
+  } catch {
+    throw new Error('LOG ' + log.join(' | '))
+  }
   expect(scroll.style.scrollSnapType).toBe('')
 })
 test('a cancelled drag settles and leaves the next activation of a slide control alone', async () => {
