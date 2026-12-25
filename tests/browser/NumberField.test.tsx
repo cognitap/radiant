@@ -476,3 +476,23 @@ test('steppers form an evenly inset group with equal buttons', async () => {
     getComputedStyle(actions).borderTopLeftRadius
   )
 })
+
+test('a currency amount shown with its own separators is valid from the start and still takes plain ones', async () => {
+  const { host } = await mount(
+    <form>
+      <Amount
+        defaultValue={12.5}
+        locale="fr-CH"
+        formatOptions={{ style: 'currency', currency: 'CHF' }}
+      />
+    </form>,
+    true
+  )
+  const input = editor(host)
+  expect(input.value).toMatch(/^12\.50\sCHF$/)
+  expect(input).toBeValid()
+  expect(input).toHaveAttribute('aria-valuenow', '12.5')
+  await fill(input, '13,5')
+  expect(input).toBeValid()
+  expect(raw(host)).toBe('13.5')
+})

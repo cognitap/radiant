@@ -1,6 +1,6 @@
 import { act, createRef, StrictMode } from 'react'
 import { expect, test, vi } from 'vitest'
-import { commands, userEvent } from 'vitest/browser'
+import { cdp, commands, userEvent } from 'vitest/browser'
 import {
   Carousel,
   CarouselViewport,
@@ -36,7 +36,10 @@ const items = [
   { value: 'harbor', label: 'Harbor', children: <div className="h-32 p-4">Harbor research</div> },
   { value: 'orchard', label: 'Orchard', children: <div className="h-32 p-4">Orchard research</div> }
 ]
-function Sample(props: DistributiveOmit<CarouselProps, 'aria-label' | 'items'>) {
+function Sample(
+  props: DistributiveOmit<CarouselProps, 'aria-label' | 'items'> &
+    Partial<Pick<CarouselProps, 'items'>>
+) {
   return (
     <Carousel
       aria-label="Research"
@@ -152,6 +155,128 @@ test('real mouse drag and touch swipe use the native scroll viewport', async () 
   expect(viewport(host).style.getPropertyPriority('scroll-snap-type')).toBe('important')
   await act(async () => commands.scrollViewport('#carousel-native-proof', 230, 0, true))
   await aligned(host, 'orchard')
+})
+async function mountOpenable() {
+  const opened = vi.fn()
+  const { host } = await mount(
+    <Sample
+      items={[
+        {
+          value: 'atlas',
+          label: 'Atlas',
+          children: (
+            <div className="relative h-32 p-4">
+              <button
+                type="button"
+                data-test="open"
+                onClick={opened}
+              >
+                Open Atlas
+              </button>
+              <span
+                data-test="drag-target"
+                style={{ position: 'absolute', right: 16, top: 16, width: 16, height: 16 }}
+              />
+            </div>
+          )
+        },
+        ...items.slice(1)
+      ]}
+    />
+  )
+  const scroll = viewport(host)
+  return {
+    host,
+    scroll,
+    opened,
+    open: host.querySelector<HTMLButtonElement>('[data-test=open]')!,
+    drag: (x: number, y = 0, cancel = false) =>
+      act(async () => commands.dragHandle('[data-test=drag-target]', x, cancel, false, y)),
+    atRest: () => {
+      expect(scroll.scrollLeft).toBe(0)
+      expect(scroll.hasAttribute('data-dragging')).toBe(false)
+      expect(scroll.style.scrollSnapType).toBe('')
+    }
+  }
+}
+test('a press released outside the viewport ends there, and the next press starts anew', async () => {
+  const { host, scroll, opened, open, drag, atRest } = await mountOpenable()
+  await drag(0, 300)
+  for (const x of [200, 100])
+    await act(async () => userEvent.hover(scroll, { position: { x, y: 100 }, force: true }))
+  atRest()
+  await click(open)
+  expect(opened).toHaveBeenCalledTimes(1)
+  await drag(0, 300)
+  // The page can move a button under a still pointer, so a press arrives without a move before it.
+  const { x, y } = await commands.contextTouchPoint('[data-test=open]')
+  const mouse = { button: 'left', buttons: 1, clickCount: 1 } as const
+  await act(async () => {
+    await cdp().send('Input.dispatchMouseEvent', { ...mouse, type: 'mousePressed', x, y })
+    await cdp().send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseMoved', x: x + 20, y })
+  })
+  atRest()
+  await act(async () => {
+    await cdp().send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased', x, y })
+  })
+  expect(opened).toHaveBeenCalledTimes(2)
+  // The drags down selected text, which a press would pick up as the browser's own drag on Linux.
+  getSelection()?.removeAllRanges()
+  await drag(-230)
+  await aligned(host, 'harbor')
+  expect(scroll.style.scrollSnapType).toBe('')
+})
+test('a cancelled drag settles and leaves the next activation of a slide control alone', async () => {
+  const { host, opened, open, drag, atRest } = await mountOpenable()
+  window.addEventListener('pointercancel', () => open.click(), { once: true })
+  await drag(-60, 0, true)
+  expect(opened).toHaveBeenCalledTimes(1)
+  await aligned(host, 'atlas')
+  atRest()
+})
+test('a drag goes on and swallows its click when a finger lands or the capture is taken', async () => {
+  const { scroll, opened, open } = await mountOpenable()
+  const { x, y } = await commands.contextTouchPoint('[data-test=drag-target]')
+  const mouse = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', at: number) =>
+    act(async () => {
+      const buttons = type === 'mouseReleased' ? 0 : 1
+      await cdp().send('Input.dispatchMouseEvent', {
+        type,
+        x: at,
+        y,
+        button: 'left',
+        buttons,
+        clickCount: 1
+      })
+    })
+  await mouse('mousePressed', x)
+  await mouse('mouseMoved', x - 50)
+  expect(scroll.scrollLeft).toBe(50)
+  await act(async () => {
+    scroll.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        pointerId: 99,
+        pointerType: 'touch',
+        buttons: 1
+      })
+    )
+  })
+  await mouse('mouseMoved', x - 100)
+  expect(scroll.scrollLeft).toBe(100)
+  // Another owner takes the pointer, and the release then lands on a control in the slide.
+  await act(async () => {
+    window.addEventListener(
+      'pointermove',
+      event => document.body.setPointerCapture(event.pointerId),
+      { once: true }
+    )
+  })
+  await mouse('mouseMoved', x - 90)
+  await mouse('mouseMoved', x - 80)
+  await mouse('mouseReleased', x - 80)
+  await act(async () => open.click())
+  expect(opened).not.toHaveBeenCalled()
 })
 test('controlled requests may be refused and native scroll restores the owned selection', async () => {
   const changes = vi.fn(),
