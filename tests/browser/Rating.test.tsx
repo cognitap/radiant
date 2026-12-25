@@ -45,6 +45,8 @@ test('hover previews either direction and dragging commits only the final score'
 })
 
 test('rating uses native radios and restores the initial form value on reset', async () => {
+  // The pointer rests on the star the previous test dragged to; hovering previews its score.
+  await userEvent.unhover(document.body)
   const { host } = await mount(
     <form>
       <Rating

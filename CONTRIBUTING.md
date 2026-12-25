@@ -33,7 +33,7 @@ Storybook runs at [http://localhost:6006](http://localhost:6006), where the tool
 | `pnpm check:conformance` | Run the A2UI conformance stories in every other theme and mode.                                                           |
 | `pnpm test:visual`       | Screenshot every catalog combination and compare it with the approved image.                                              |
 
-CI runs five jobs: `pnpm check:library`, `pnpm check:storybook`, `pnpm check:conformance`, `pnpm test:browser --project=browser-platform`, and `pnpm test:visual`. `pnpm check` runs the first three.
+CI runs five checks, the browser ones split across several jobs: `pnpm check:library`, `pnpm check:storybook`, `pnpm check:conformance`, `pnpm test:browser --project=browser-platform`, and `pnpm test:visual`. `pnpm check` runs the first three.
 
 Install the headless Chromium shell once before running browser tests:
 
