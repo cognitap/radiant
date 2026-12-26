@@ -1,6 +1,6 @@
 import { AppShellWorkspace } from '../../.storybook/examples/AppShellExamples.js'
-import { act, createRef, StrictMode, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { act, createRef, StrictMode, Suspense, use, type ReactNode } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 import { expect, test, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import {
@@ -308,6 +308,76 @@ test('mobile uses the real modal Drawer, preserves input and node identity acros
     await act(async () => f.node.remove())
   }
 })
+function besideMain(host: ParentNode) {
+  const side = nav(host).getBoundingClientRect(),
+    content = main(host).getBoundingClientRect()
+  expect(side.top).toBeCloseTo(content.top)
+  expect(side.height).toBeCloseTo(content.height)
+}
+test('hydrating a Suspense boundary under StrictMode leaves the navigation beside Main', async () => {
+  const { host } = await mount(
+    <StrictMode>
+      <Suspense>
+        <Sample />
+      </Suspense>
+    </StrictMode>,
+    true
+  )
+  await pause(60)
+  besideMain(host)
+})
+test.each(['720px', '320px'])(
+  'a %s shell hidden by a suspended sibling comes back with the same navigation in place',
+  async width => {
+    function Waiting({ on }: { on?: Promise<void> }) {
+      if (on) use(on)
+      return null
+    }
+    const tree = (on?: Promise<void>) => (
+      <Suspense>
+        {createPortal(<Sample />, f.doc.body)}
+        <Waiting on={on} />
+      </Suspense>
+    )
+    const f = await frame()
+    f.node.style.width = width
+    try {
+      const { render } = await mount(tree())
+      await pause(60)
+      const node = nav(f.doc),
+        input = f.doc.querySelector<HTMLInputElement>('[aria-label="Find projects"]')!
+      input.value = 'Saved search'
+      let resolve!: () => void
+      const promise = new Promise<void>(done => {
+        resolve = done
+      })
+      await act(async () => {
+        flushSync(() => void render(tree(promise)))
+        expect(main(f.doc).checkVisibility()).toBe(false)
+        resolve()
+      })
+      expect(main(f.doc).checkVisibility()).toBe(true)
+      if (width === '320px') {
+        await act(async () => toggle(f.doc).click())
+        await pause(60)
+        const drawer = nav(f.doc).closest('dialog')!
+        expect(drawer.open).toBe(true)
+        expect(nav(f.doc).getBoundingClientRect().bottom).toBeLessThanOrEqual(
+          drawer.getBoundingClientRect().bottom
+        )
+        await act(async () => {
+          f.node.style.width = '720px'
+        })
+      }
+      await pause(100)
+      besideMain(f.doc)
+      expect(nav(f.doc)).toBe(node)
+      expect(input.value).toBe('Saved search')
+    } finally {
+      await act(async () => f.node.remove())
+    }
+  }
+)
 test('narrow controlled owners can refuse closing the native Drawer without visual or callback state forks', async () => {
   const f = await frame(),
     changes = vi.fn()

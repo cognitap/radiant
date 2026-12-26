@@ -365,11 +365,15 @@ export function Sidebar({
   useLayoutEffect(() => {
     const slot = desktop.current
     if (!slot) return
-    const node = slot.ownerDocument.createElement('div')
-    node.setAttribute('data-rad-layout-part', '')
-    node.className = 'flow-root size-full min-w-0'
-    setContainer(node)
-    return () => node.remove()
+    // This effect runs again with the state kept when React shows a hidden tree, and in StrictMode.
+    // A second container would leave the first in place, empty.
+    setContainer(current => {
+      if (current) return current
+      const node = slot.ownerDocument.createElement('div')
+      node.setAttribute('data-rad-layout-part', '')
+      node.className = 'flow-root size-full min-w-0'
+      return node
+    })
   }, [])
   useLayoutEffect(() => {
     if (!container) return
