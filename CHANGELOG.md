@@ -4,8 +4,11 @@
 
 ## Unreleased
 
+## 0.21.0
+
 - Breaking: `chartPalette`, deprecated since `seriesPalette` replaced it, is removed from `@cognitap/radiant/charts`. Before: `components.chart` set to `chartPalette(palette).light` and `.dark`. After: `tokens.series` set to `seriesPalette(palette).light` and `.dark` from `@cognitap/radiant/color`, in each mode.
 - Breaking: a theme's `components.timeInput` no longer takes `periodIndicatorColor`, which set a variable nothing reads. Before: `timeInput: { periodColor, periodIndicatorColor }`. After: `timeInput: { periodColor }`.
+- A Sidebar no longer shows as an empty panel, with its links pushed out of view, after React hides the shell and shows it again, as Suspense and StrictMode do. Its content keeps its state.
 
 ## 0.20.1
 
