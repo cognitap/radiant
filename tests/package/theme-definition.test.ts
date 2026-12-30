@@ -161,7 +161,7 @@ test('the core entry ships only the baseline theme', async () => {
     assert.equal(core[name], undefined, `${name} belongs to @cognitap/radiant/examples`)
 })
 
-test('every preset materialises complete light and dark tokens without legacy variable dependencies', () => {
+test('every preset materializes complete light and dark tokens without legacy variable dependencies', () => {
   const expectedKeys = Object.keys(defaultTheme.modes.light).sort()
   for (const theme of themes) {
     assert.ok(theme.name.trim())
@@ -234,7 +234,7 @@ test('theme authoring validates unknown keys, identities, modes and value kinds 
     { ...valid, id: '' },
     { ...valid, name: '   ' },
     { ...valid, token: {} },
-    { ...valid, tokens: { colour: {} } },
+    { ...valid, tokens: { colors: {} } },
     { ...valid, tokens: { color: { primary: 'red' } } },
     { ...valid, tokens: { control: { extraLarge: { height: '4rem' } } } },
     { ...valid, components: { toaster: {} } },

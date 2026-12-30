@@ -43,7 +43,7 @@ export const rowFixtureMessages = surface(
   { trail: '' }
 )
 
-/** A centred Column of a heading line and a caption. */
+/** A centered Column of a heading line and a caption. */
 export const columnFixtureMessages = surface([
   {
     id: 'root',

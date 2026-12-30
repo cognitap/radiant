@@ -1,7 +1,7 @@
 import { defineTheme, type ThemeDefinition } from '../themes/defineTheme.js'
 import { snap, settle } from './preset-values.js'
 
-// Sci-fi HUD: bevelled cut corners, monospace readouts and light that glows instead of casting shadows.
+// Sci-fi HUD: beveled cut corners, monospace readouts and light that glows instead of casting shadows.
 const glow = (alpha: number) =>
   `color-mix(in oklab, var(--rad-color-accent) ${alpha}%, transparent)`
 

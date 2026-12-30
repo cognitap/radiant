@@ -310,7 +310,7 @@ test('collapsing a focused panel moves focus to its separator, preserves local c
   expect(host.querySelector<HTMLInputElement>('input')!.value).toBe('kept draft')
 })
 
-test('disabled and cancelled events block requests, and disabling an active drag releases its capture', async () => {
+test('disabled and canceled events block requests, and disabling an active drag releases its capture', async () => {
   const calls: number[][] = []
   const { host, render } = await mount(
       <Sample

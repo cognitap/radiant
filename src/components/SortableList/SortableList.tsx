@@ -75,7 +75,7 @@ export type SortableListProps = Omit<
     moveText: SortableListText
     /** Announced when an item settles in a new place; a drop in place says nothing. */
     dropText: SortableListText
-    /** Announced when a move is cancelled, or the app declines a drop, and the item returns. */
+    /** Announced when a move is canceled, or the app declines a drop, and the item returns. */
     cancelText: SortableListText
     /** Names each handle from its item's name; by default the item's own content names it. */
     handleLabel?: (item: string) => string
@@ -495,7 +495,7 @@ export function SortableList({
     if (handle.ownerDocument.activeElement !== handle) handle.focus({ preventScroll: true })
   })
 
-  // Announce a drop from the order the app kept: a declined drop reads as cancelled.
+  // Announce a drop from the order the app kept: a declined drop reads as canceled.
   useLayoutEffect(() => {
     const note = settled.current
     if (!note) return

@@ -189,7 +189,7 @@ export interface SharedTokens {
     footerGap: string
   }
   state: { disabledOpacity: number }
-  /** Categorical colours shared by every family that labels concepts by colour. */
+  /** Categorical colors shared by every family that labels concepts by color. */
   series: Record<SeriesIndex, SeriesTokens>
 }
 
@@ -271,8 +271,8 @@ export type ThemeTokens = PartialTree<SharedTokens>
 export type ThemeVariableValues = Record<`--rad-${string}`, string | number>
 
 /**
- * Blue, orange, emerald, pink, sky, amber, violet and red at colour-wall family hues, with
- * lightness and chroma chosen so every pair stays apart under simulated colour-vision deficiencies.
+ * Blue, orange, emerald, pink, sky, amber, violet and red at color-wall family hues, with
+ * lightness and chroma chosen so every pair stays apart under simulated color-vision deficiencies.
  */
 function seriesTokens(solids: readonly string[]): SharedTokens['series'] {
   const series = {} as SharedTokens['series']

@@ -91,7 +91,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
 test('native keyboard, wheel over content and bars, touch, pointer drag and consumer cancellation stay usable', async () => {
   const ref = createRef<HTMLDivElement>(),
     events: HTMLElement[] = []
-  let cancelled = false
+  let canceled = false
   await mount(
     <ScrollArea
       ref={ref}
@@ -101,7 +101,7 @@ test('native keyboard, wheel over content and bars, touch, pointer drag and cons
       style={{ width: 260, height: 200, transform: 'scale(1.05)', transformOrigin: 'top left' }}
       onScroll={event => events.push(event.currentTarget)}
       onPointerDown={event => {
-        if (cancelled) event.preventDefault()
+        if (canceled) event.preventDefault()
       }}
     >
       <div style={{ height: 1400 }}>Activity entries</div>
@@ -132,7 +132,7 @@ test('native keyboard, wheel over content and bars, touch, pointer drag and cons
   expect(node.style.transform).toBe('scale(1.05)')
   expect(events.length).toBeGreaterThan(0)
   expect(events.every(host => host === node)).toBe(true)
-  cancelled = true
+  canceled = true
   await act(async () => node.scrollTo({ top: 0, behavior: 'instant' }))
   await act(async () =>
     commands.dragHandle('#native-scroll-proof [data-scroll-area-thumb-hit]', 0, false, false, 50)

@@ -173,7 +173,7 @@ test('controlled refusal and prop synchronization preserve the owned form value 
   expect(input.value).toBe('Parent update')
   expect(requests).not.toHaveBeenCalled()
 })
-test('native, cancelled and dynamically associated external resets restore only their uncontrolled text owner', async () => {
+test('native, canceled and dynamically associated external resets restore only their uncontrolled text owner', async () => {
   const requests = vi.fn(),
     { host, render } = await mount(
       <Autocomplete

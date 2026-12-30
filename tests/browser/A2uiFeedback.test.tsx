@@ -88,7 +88,7 @@ test('Badge reads bound text and keeps its curated tone', async () => {
   expect(badges[0]!.dataset.tone).toBe('accent')
 })
 
-test('Progress is a labelled native progress bound to the data model', async () => {
+test('Progress is a labeled native progress bound to the data model', async () => {
   const { host, rerender } = await render(progressFixtureMessages)
   const bar = host.querySelector<HTMLProgressElement>('progress')!
   expect(bar.value).toBe(40)

@@ -819,7 +819,7 @@ test('an optional missing saved value submits the same empty key before and afte
   expect(new FormData(native(host).form!).get('city')).toBe('')
 })
 
-test('a late or replaced external form resets the mounted select and honours cancellation', async () => {
+test('a late or replaced external form resets the mounted select and honors cancellation', async () => {
   const change = vi.fn()
   const app = (owner: string | null) => (
     <>

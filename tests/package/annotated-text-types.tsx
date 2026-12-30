@@ -33,8 +33,8 @@ const props: AnnotatedTextProps = {
 // @ts-expect-error Series run from 1 to 8.
 const outOfRange: AnnotatedTextSpan = { start: 0, end: 0, label: 'x', series: 9 }
 // @ts-expect-error A span needs a label.
-const unlabelled: AnnotatedTextSpan = { start: 0, end: 0, series: 1 }
-void [outOfRange, unlabelled]
+const unlabeled: AnnotatedTextSpan = { start: 0, end: 0, series: 1 }
+void [outOfRange, unlabeled]
 // @ts-expect-error The host renders its own content.
 ;<AnnotatedText
   aria-label="x"

@@ -318,7 +318,7 @@ test('Field protects ID and descriptions, inherits disabled state and omits disa
   expect(document.activeElement).not.toBe(input)
 })
 
-test('external form association and cancelled reset remain native', async () => {
+test('external form association and canceled reset remain native', async () => {
   const { host } = await mount(
     <>
       <form

@@ -51,7 +51,7 @@ function Palette({
     </Command>
   )
 }
-test('hydrates a real labelled native modal, focuses input, groups real options and keeps base identities/ref', async () => {
+test('hydrates a real labeled native modal, focuses input, groups real options and keeps base identities/ref', async () => {
   const ref = createRef<HTMLDialogElement>(),
     inputRef = createRef<HTMLInputElement>()
   const { host } = await mount(

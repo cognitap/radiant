@@ -47,7 +47,7 @@ const trackClass = [
 ].join(' ')
 // The scroller reaches a fixed room past the track on every side, so a trigger can paint outside
 // itself (a focus ring, a motion layer's stretch) before the scroll container clips it. The room
-// ignores the pointer, so it never covers neighbouring controls. iOS WebKit, matched by its
+// ignores the pointer, so it never covers neighboring controls. iOS WebKit, matched by its
 // touch-callout property, never touch-scrolls a container that ignores the pointer, so there a
 // list that scrolls, or has yet to be measured, keeps it. A horizontal list clips the block axis
 // without scrolling it, so a trackpad never moves the row up or down when something inside briefly
@@ -128,7 +128,7 @@ export type TabsListProps = Omit<
 > & {
   /** Drag the selected tab along the list to choose another tab. */
   dragToSelect?: boolean
-  /** Where a scrolling list brings the selected or focused tab: just inside the nearest edge, or centred. */
+  /** Where a scrolling list brings the selected or focused tab: just inside the nearest edge, or centered. */
   reveal?: 'nearest' | 'center'
   /** Styles and sizes the track that wraps the `role="tablist"` element. */
   className?: string

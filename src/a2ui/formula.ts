@@ -176,7 +176,7 @@ type Definition = {
 const extreme = (values: readonly number[], pick: (a: number, b: number) => number) =>
   values.length ? values.reduce((a, b) => pick(a, b)) : NaN
 
-const maths = (run: (...values: number[]) => number, count = 1): Definition => ({
+const math = (run: (...values: number[]) => number, count = 1): Definition => ({
   min: count,
   max: count,
   run: args => run(...args.map(number))
@@ -196,24 +196,24 @@ const FUNCTIONS: Readonly<Record<string, Definition>> = {
       return list.some(each => same(each, item, env))
     }
   },
-  abs: maths(Math.abs),
-  sqrt: maths(Math.sqrt),
-  floor: maths(value => Math.floor(clean(value))),
-  ceil: maths(value => Math.ceil(clean(value))),
+  abs: math(Math.abs),
+  sqrt: math(Math.sqrt),
+  floor: math(value => Math.floor(clean(value))),
+  ceil: math(value => Math.ceil(clean(value))),
   round: {
     min: 1,
     max: 2,
     run: ([value, digits = 0]) => round(number(value), number(digits))
   },
-  exp: maths(Math.exp),
-  ln: maths(Math.log),
-  log10: maths(Math.log10),
-  sin: maths(Math.sin),
-  cos: maths(Math.cos),
-  tan: maths(Math.tan),
-  asin: maths(Math.asin),
-  acos: maths(Math.acos),
-  atan2: maths(Math.atan2, 2),
+  exp: math(Math.exp),
+  ln: math(Math.log),
+  log10: math(Math.log10),
+  sin: math(Math.sin),
+  cos: math(Math.cos),
+  tan: math(Math.tan),
+  asin: math(Math.asin),
+  acos: math(Math.acos),
+  atan2: math(Math.atan2, 2),
   clock: {
     min: 1,
     max: 1,

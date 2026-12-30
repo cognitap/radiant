@@ -542,7 +542,7 @@ test('narrow forced colors retain a named reachable native viewport and bounded 
   expect(trigger(host)).toHaveFocus()
   expect(open(host)).toBe(false)
 })
-test('foreign document keyboard dismissal uses the actual owner and pending hover work is cancelled on unmount', async () => {
+test('foreign document keyboard dismissal uses the actual owner and pending hover work is canceled on unmount', async () => {
   const frame = document.createElement('iframe')
   document.body.append(frame)
   try {

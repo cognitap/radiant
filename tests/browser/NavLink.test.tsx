@@ -11,7 +11,7 @@ import {
 } from '../../src/index.js'
 import { mount, click, key, pause } from './familyHarness.js'
 
-test('active navigation hydrates as labelled native anchors with actual refs and protected identities', async () => {
+test('active navigation hydrates as labeled native anchors with actual refs and protected identities', async () => {
   const ref = createRef<HTMLAnchorElement>(),
     clicked = vi.fn(),
     tree = (active: boolean) => (

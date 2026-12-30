@@ -226,7 +226,7 @@ test('a press released outside the viewport ends there, and the next press start
   await aligned(host, 'harbor')
   expect(scroll.style.scrollSnapType).toBe('')
 })
-test('a cancelled drag settles and leaves the next activation of a slide control alone', async () => {
+test('a canceled drag settles and leaves the next activation of a slide control alone', async () => {
   const { host, opened, open, drag, atRest } = await mountOpenable()
   window.addEventListener('pointercancel', () => open.click(), { once: true })
   await drag(-60, 0, true)
@@ -366,7 +366,7 @@ test('caller cancellation wins; hooks are absent outside and empty collections s
   )
   expect(next(host).disabled).toBe(true)
   expect(host.querySelectorAll('[data-slot~="carousel-slide"]').length).toBe(0)
-  const cancelled = await mount(
+  const canceled = await mount(
     <Carousel
       aria-label="Research"
       items={items}
@@ -375,8 +375,8 @@ test('caller cancellation wins; hooks are absent outside and empty collections s
       <CarouselNext onClick={event => event.preventDefault()}>Next</CarouselNext>
     </Carousel>
   )
-  await click(next(cancelled.host))
-  expect(selected(cancelled.host)).toBe('atlas')
+  await click(next(canceled.host))
+  expect(selected(canceled.host)).toBe('atlas')
 })
 test('the autoplay action names its next action and the hook exposes selection only', async () => {
   function Counter() {

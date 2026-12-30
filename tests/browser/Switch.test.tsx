@@ -61,7 +61,7 @@ for (const direction of ['ltr', 'rtl']) {
   })
 }
 
-test('uncontrolled hydration, form association, silent reset and cancelled reset remain native', async () => {
+test('uncontrolled hydration, form association, silent reset and canceled reset remain native', async () => {
   const changed = vi.fn(),
     ref = createRef<HTMLInputElement>()
   let cancel = false
@@ -147,7 +147,7 @@ test('controlled refusal, prop sync and browser reset keep the owner without fab
 test('native click cancellation prevents activation', async () => {
   const { host } = await mount(
     <Switch
-      label="Cancelled"
+      label="Canceled"
       defaultChecked
       onClick={event => event.preventDefault()}
     />

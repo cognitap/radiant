@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { Button, PasswordInput, Field, ThemeScope, defineTheme } from '../../src/index.js'
 import { click, fill, mount } from './familyHarness.js'
-test('password field hydrates into one native labelled autofill input and a real Button', async () => {
+test('password field hydrates into one native labeled autofill input and a real Button', async () => {
   const ref = createRef<HTMLInputElement>(),
     { host } = await mount(
       <StrictMode>
@@ -216,7 +216,7 @@ test('submit hides synchronously before consumer handlers and preserves one succ
   expect(new FormData(host.querySelector('form')!).getAll('password')).toEqual(['demo-password'])
   expect(change).not.toHaveBeenCalled()
 })
-test('native and cancelled resets hide visibility while preserving their respective value rules', async () => {
+test('native and canceled resets hide visibility while preserving their respective value rules', async () => {
   const { host } = await mount(
       <form>
         <PasswordInput

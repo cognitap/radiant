@@ -14,7 +14,7 @@ const parts = (host: HTMLElement) => ({
   files: host.querySelector<HTMLElement>('[data-slot="file-input-files"]')!
 })
 
-test('hydrates as one labelled native file input with Field relationships and the exact ref', async () => {
+test('hydrates as one labeled native file input with Field relationships and the exact ref', async () => {
   const ref = createRef<HTMLInputElement>()
   const { host } = await mount(
     <StrictMode>
@@ -176,7 +176,7 @@ test('submits through an owning or external form and clears its names on reset',
   expect(input.files).toHaveLength(0)
 })
 
-test('a cancelled reset keeps the chosen names', async () => {
+test('a canceled reset keeps the chosen names', async () => {
   const { host } = await mount(
     <form onReset={event => event.preventDefault()}>
       <FileInput aria-label="Attachment" />

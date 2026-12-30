@@ -82,7 +82,7 @@ function A2uiRegionStage({ props, context }: { props: Props; context: A2uiAdapte
   const zoomIn = labels.zoomIn?.trim(),
     zoomOut = labels.zoomOut?.trim(),
     zoomReset = labels.zoomReset?.trim()
-  const labelled = Boolean(zoomIn && zoomOut && zoomReset)
+  const labeled = Boolean(zoomIn && zoomOut && zoomReset)
   const label = text(props.label)
   const viewBox = viewBoxOf(props.viewBox)
   const multiple = readA2uiValue(props.selection) === 'multiple'
@@ -132,7 +132,7 @@ function A2uiRegionStage({ props, context }: { props: Props; context: A2uiAdapte
     })
   }, [renders, viewBox, nodeId, report, props.regions, props.viewBox])
   useEffect(() => {
-    if (labelled || !renders) return
+    if (labeled || !renders) return
     report?.({
       kind: 'defaulted',
       nodeId,
@@ -143,7 +143,7 @@ function A2uiRegionStage({ props, context }: { props: Props; context: A2uiAdapte
       reason:
         'A2uiSurface labels lack zoomIn, zoomOut or zoomReset; the drawing still pans and zooms by pointer, wheel and keys.'
     })
-  }, [labelled, renders, nodeId, report])
+  }, [labeled, renders, nodeId, report])
   useEffect(() => {
     if (label || !renders) return
     report?.({
@@ -165,7 +165,7 @@ function A2uiRegionStage({ props, context }: { props: Props; context: A2uiAdapte
       .join(', ')
   const body = (
     <>
-      {labelled ? (
+      {labeled ? (
         <RegionStageControls
           zoomInLabel={zoomIn!}
           zoomOutLabel={zoomOut!}

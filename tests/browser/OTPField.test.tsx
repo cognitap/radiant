@@ -270,7 +270,7 @@ test('IME text is not filtered mid-composition and normalizes on completion', as
   expect(node.value).toBe('1')
   expect(shown(host)).toBe('1')
 })
-test('cancellable paste and arrow handlers retain native selection, with live RTL navigation', async () => {
+test('cancelable paste and arrow handlers retain native selection, with live RTL navigation', async () => {
   const { host, render } = await mount(
     <Code
       defaultValue="123"

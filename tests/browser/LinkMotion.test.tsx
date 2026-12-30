@@ -178,7 +178,7 @@ test('action/inline changes, local off and live reduced motion preserve refs, sc
   expect(link.style.scale).toBe('0.9')
 })
 
-test('keyboard Enter springs without changing native Space or cancelled input behavior', async () => {
+test('keyboard Enter springs without changing native Space or canceled input behavior', async () => {
   const clicked = vi.fn<NonNullable<MotionLinkProps['onClick']>>(event => event.preventDefault())
   const { host, render: rerender } = await mount(
     <MotionLink
@@ -208,7 +208,7 @@ test('keyboard Enter springs without changing native Space or cancelled input be
         variant="solid"
         onPointerDown={event => event.preventDefault()}
       >
-        Cancelled
+        Canceled
       </MotionLink>
     )
   )

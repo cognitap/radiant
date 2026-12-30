@@ -209,7 +209,7 @@ test('asynchronous results retain labels for all absent selected keys', async ()
   )
   expect(button(remote.host, 'Remove Remote project')).toBeTruthy()
 })
-test('multiple form reset is silent, cancellable, linked externally and honors native disabled fieldsets', async () => {
+test('multiple form reset is silent, cancelable, linked externally and honors native disabled fieldsets', async () => {
   const change = vi.fn(),
     { host } = await mount(
       <>

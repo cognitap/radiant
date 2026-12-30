@@ -452,14 +452,14 @@ test('maps AudioPlayer to the Radiant player when the surface labels name its co
       labels={audioLabels}
       onDiagnostic={d => diagnostics.push(d)}
       messages={surfaceOf([
-        column('captioned', 'labelled'),
+        column('captioned', 'labeled'),
         { id: 'captioned', component: 'AudioPlayer', url, description: 'Morning birdsong' },
-        { id: 'labelled', component: 'AudioPlayer', url, accessibility: { label: 'Briefing' } }
+        { id: 'labeled', component: 'AudioPlayer', url, accessibility: { label: 'Briefing' } }
       ])}
     />,
     true
   )
-  const [captioned, labelled] = Array.from(
+  const [captioned, labeled] = Array.from(
     host.querySelectorAll<HTMLElement>('figure[data-slot="a2ui-audio-player"]')
   )
   expect(host.querySelector('audio[controls]')).toBeNull()
@@ -468,7 +468,7 @@ test('maps AudioPlayer to the Radiant player when the surface labels name its co
   expect(player.querySelector('audio')!.getAttribute('src')).toBe(url)
   expect(player.querySelector('button')!.getAttribute('aria-label')).toBe('Play')
   expect(player.querySelector('input[type="range"]')!.getAttribute('aria-label')).toBe('Seek')
-  const named = labelled!.querySelector<HTMLElement>('[data-slot~="audio-player"]')!
+  const named = labeled!.querySelector<HTMLElement>('[data-slot~="audio-player"]')!
   expect(named.getAttribute('aria-label')).toBe('Briefing')
   expect(named.hasAttribute('aria-labelledby')).toBe(false)
   // Media events update the player outside React's control, so wait for them inside act.

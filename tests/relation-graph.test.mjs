@@ -4,7 +4,7 @@ import {
   defaultConnectionText,
   describeNodes,
   layoutRelationGraph,
-  neighbourInDirection,
+  neighborInDirection,
   nodeSize,
   relationGraphStep
 } from '../dist/library/internal/relationGraph.js'
@@ -274,8 +274,8 @@ test('describeNodes lists connections with edge descriptions, then the node desc
 test('vertical steps on a ring prefer linked nodes within a quarter turn', () => {
   const box = (x, y) => ({ x, y, width: 10, height: 10 })
   const boxes = [box(0, 0), box(100, 0), box(40, 0), box(0, 100), box(100, 90)]
-  assert.equal(neighbourInDirection(0, { x: 1, y: 0 }, boxes, [1, 3]), 1)
-  assert.equal(neighbourInDirection(0, { x: 0, y: 1 }, boxes, [1, 3]), 3)
-  assert.equal(neighbourInDirection(0, { x: 0, y: -1 }, boxes, [1, 3]), -1)
-  assert.equal(neighbourInDirection(0, { x: 1, y: 0 }, boxes, []), 2)
+  assert.equal(neighborInDirection(0, { x: 1, y: 0 }, boxes, [1, 3]), 1)
+  assert.equal(neighborInDirection(0, { x: 0, y: 1 }, boxes, [1, 3]), 3)
+  assert.equal(neighborInDirection(0, { x: 0, y: -1 }, boxes, [1, 3]), -1)
+  assert.equal(neighborInDirection(0, { x: 1, y: 0 }, boxes, []), 2)
 })

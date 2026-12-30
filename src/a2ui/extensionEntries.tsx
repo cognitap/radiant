@@ -449,9 +449,9 @@ function A2uiSortableList({
   const handle = labels.sortableHandle
   const handleText = typeof handle === 'function' ? handle : sortableText(handle)
   const handleLabel = handleText ? (item: string) => handleText(item, 0, 0) : undefined
-  const labelled = Boolean(instructionsText && pickUpText && moveText && dropText && cancelText)
+  const labeled = Boolean(instructionsText && pickUpText && moveText && dropText && cancelText)
   useEffect(() => {
-    if (labelled) return
+    if (labeled) return
     report?.({
       kind: 'defaulted',
       nodeId,
@@ -462,7 +462,7 @@ function A2uiSortableList({
       reason:
         'A2uiSurface labels lack a sortable instruction or announcement; items are shown without reordering.'
     })
-  }, [labelled, nodeId, report])
+  }, [labeled, nodeId, report])
   // Repeated or unknown values drop, and items missing from the value follow in item order.
   const order = arrangeOrder(
     value,
@@ -715,11 +715,11 @@ function A2uiDragAndDrop({
           : handleText.replace(/\{item\}/g, () => item)
     : undefined
   const capped = containers.some(container => container.capacity !== undefined)
-  const labelled = Boolean(
+  const labeled = Boolean(
     instructionsText && pickUpText && moveText && dropText && cancelText && (fullText || !capped)
   )
   useEffect(() => {
-    if (labelled) return
+    if (labeled) return
     report?.({
       kind: 'defaulted',
       nodeId,
@@ -730,9 +730,9 @@ function A2uiDragAndDrop({
       reason:
         'A2uiSurface labels lack a drag-and-drop instruction or announcement; items are shown without moving.'
     })
-  }, [labelled, nodeId, report])
+  }, [labeled, nodeId, report])
   if (!containers.length) return null
-  if (!labelled) {
+  if (!labeled) {
     const placement = arrangeContainers(
       value,
       containers.map(container => container.value),

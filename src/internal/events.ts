@@ -1,7 +1,7 @@
-type CancellableEvent = { defaultPrevented: boolean; preventDefault(): void }
+type CancelableEvent = { defaultPrevented: boolean; preventDefault(): void }
 
 /** Activation guards precede the consumer, who can cancel the library action. */
-export function composeAction<Event extends CancellableEvent>(
+export function composeAction<Event extends CancelableEvent>(
   consumer: ((event: Event) => void) | undefined,
   action: ((event: Event) => void) | undefined,
   blocked?: (event: Event) => boolean

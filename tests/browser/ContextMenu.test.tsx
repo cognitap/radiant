@@ -141,7 +141,7 @@ test('Shift+F10 and Menu key open at the focused native child and Tab continues 
   expect(shown(p.panel)).toBe(false)
   expect(document.activeElement).toBe(visible)
 })
-test('controlled refusal and cancelled invocation preserve their owners', async () => {
+test('controlled refusal and canceled invocation preserve their owners', async () => {
   const change = vi.fn(),
     { host, render } = await mount(
       <Fixture

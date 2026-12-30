@@ -186,7 +186,7 @@ export function DateEditor({
     <InputGroup
       data-slot={slot}
       controlSize={controlSize}
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- InputGroup owns the shared control surface and groups its labelled segments.
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- InputGroup owns the shared control surface and groups its labeled segments.
       role="group"
       aria-label={label}
       aria-labelledby={labelledBy}

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Meter, ThemeScope, defineTheme } from '@cognitap/radiant'
-test('Meter renders one native labelled gauge with truthful range and human value text', () => {
+test('Meter renders one native labeled gauge with truthful range and human value text', () => {
   const html = renderToStaticMarkup(
     h(
       'label',

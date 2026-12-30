@@ -6,12 +6,12 @@ the design language shared by its families and consumers.
 ## Language
 
 **Family**:
-A set of related Radiant elements that fulfil one interaction or presentation
+A set of related Radiant elements that fulfill one interaction or presentation
 responsibility, such as Dialog and its trigger, content, title and close parts.
 
 **Part**:
 A meaningful named element within a family, with a defined semantic and visual
-responsibility. A part may also fulfil a responsibility inherited from another family.
+responsibility. A part may also fulfill a responsibility inherited from another family.
 
 **Root**:
 The element or logical parent that owns a family's shared relationships and
@@ -61,7 +61,7 @@ The authority may be the consumer or the element itself.
 
 **Change request**:
 A request to change semantic state, which its state owner may accept or decline.
-Synchronising an already-owned value is not another request.
+Synchronizing an already-owned value is not another request.
 
 **Functional CSS**:
 Styling required for behavior, layout relationships or accessible visibility to

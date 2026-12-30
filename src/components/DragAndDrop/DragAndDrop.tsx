@@ -104,7 +104,7 @@ export type DragAndDropProps = Omit<
     moveText: DragAndDropText
     /** Announced when an item settles in a new place; a drop in place says nothing. */
     dropText: DragAndDropText
-    /** Announced when a move is cancelled, or the app declines a drop, and the item returns. */
+    /** Announced when a move is canceled, or the app declines a drop, and the item returns. */
     cancelText: DragAndDropText
     /**
      * Announced, and shown in the container, when a full container refuses an item. Required
@@ -528,7 +528,7 @@ export function DragAndDrop({
       for (const { list } of containerNodes.current.values()) clearMarker(list)
       setPointerTarget(null)
       if (!state.started) return
-      // A cancelled drag can still produce a click when the pointer is eventually released.
+      // A canceled drag can still produce a click when the pointer is eventually released.
       dragClick.current = true
       const from = containerOf(committed, state.value)
       // An item removed mid-drag ends the drag without reporting it back.
@@ -772,7 +772,7 @@ export function DragAndDrop({
     if (handle.ownerDocument.activeElement !== handle) handle.focus({ preventScroll: true })
   })
 
-  // Announce a drop from the value the app kept: a declined drop reads as cancelled.
+  // Announce a drop from the value the app kept: a declined drop reads as canceled.
   useLayoutEffect(() => {
     const note = settled.current
     if (!note) return

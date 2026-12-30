@@ -20,7 +20,7 @@ Use `hover:`, `active:`, and `disabled:` prefixes so caller `className` utilitie
 
 ## Documentation
 
-Keep each fact in one place and rewrite existing text when behavior changes. Do not include ticket IDs, dates, disclaimers, or test counts in the repo. `pnpm docs:check` enforces the word budgets in `docs-policy.json`; cut text rather than raising budgets.
+Keep each fact in one place and rewrite existing text when behavior changes. Write American English everywhere, in copy, code and comments: "color", "center", "canceled". Do not include ticket IDs, dates, disclaimers, or test counts in the repo. `pnpm docs:check` enforces the word budgets in `docs-policy.json`; cut text rather than raising budgets.
 
 - Component guides (`Usage`, `Examples`, `State`, `Accessibility`, `Motion`, `Styling`, `API`): `cognitap/radiant-docs`.
 - Cross-family architecture and rules: `docs/architecture.md`.

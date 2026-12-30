@@ -14,7 +14,7 @@ const text = {
   dropText: (item: string, index: number, count: number) =>
     `${item} dropped at position ${index + 1} of ${count}.`,
   cancelText: (item: string, index: number, count: number) =>
-    `Move cancelled. ${item} is back at position ${index + 1} of ${count}.`
+    `Move canceled. ${item} is back at position ${index + 1} of ${count}.`
 }
 const items = [
   { value: 'rice', label: 'Rice' },
@@ -121,7 +121,7 @@ test('Escape cancels and restores the original order', async () => {
   expect(order(host)).toEqual(['Rice', 'Beans', 'Corn', 'Squash'])
   expect(rice.getAttribute('aria-pressed')).toBe('false')
   expect(host.ownerDocument.activeElement).toBe(rice)
-  await announced(host, 'Move cancelled. Rice is back at position 1 of 4.')
+  await announced(host, 'Move canceled. Rice is back at position 1 of 4.')
   expect(change).not.toHaveBeenCalled()
 })
 
@@ -164,7 +164,7 @@ test('controlled order follows the app and a declined drop moves nothing', async
   expect(requests).toEqual([['rice', 'squash', 'corn', 'beans']])
   expect(order(declined.host)).toEqual(['Squash', 'Corn', 'Beans', 'Rice'])
   expect(declined.host.ownerDocument.activeElement).toBe(handle(declined.host, 'Rice'))
-  await announced(declined.host, 'Move cancelled. Rice is back at position 4 of 4.')
+  await announced(declined.host, 'Move canceled. Rice is back at position 4 of 4.')
 
   const accepted = await mount(<Controlled accept />)
   await act(async () => handle(accepted.host, 'Rice').focus())
@@ -241,7 +241,7 @@ test('pointer and touch drags drop at the pointer and cancel restores', async ()
 
   handle(host, 'Corn').id = 'corn-handle'
   await act(async () => commands.dragHandle('#corn-handle', 0, true, false, -height * 2))
-  await announced(host, 'Move cancelled. Corn is back at position 3 of 4.')
+  await announced(host, 'Move canceled. Corn is back at position 3 of 4.')
   expect(change).toHaveBeenCalledTimes(2)
   expect(order(host)).toEqual(['Squash', 'Beans', 'Corn', 'Rice'])
   await settle(() => expect(host.querySelector('[data-dragging]')).toBeNull())
@@ -462,7 +462,7 @@ test('pointercancel and lost capture return the item; reset restores the default
   await fire(document, 'pointermove', middle(handle(host, 'Squash')) + 10)
   await fire(rice, 'lostpointercapture', middle(handle(host, 'Squash')) + 10)
   expect(change).not.toHaveBeenCalled()
-  await announced(host, 'Move cancelled. Rice is back at position 2 of 4.')
+  await announced(host, 'Move canceled. Rice is back at position 2 of 4.')
   await fire(rice, 'pointerdown', middle(rice))
   await fire(document, 'pointermove', middle(handle(host, 'Squash')) + 10)
   await fire(document, 'pointerup', middle(handle(host, 'Squash')) + 10)

@@ -177,7 +177,7 @@ test('Field disable, live off/reduced motion, custom indicator ownership and cle
 
 test('controlled refusal and native cancellation leave the selection dot with its owner', async () => {
   const requests = vi.fn()
-  const tree = (cancelled: boolean) => (
+  const tree = (canceled: boolean) => (
     <RadioGroup
       name="refused"
       label="Plan"
@@ -189,7 +189,7 @@ test('controlled refusal and native cancellation leave the selection dot with it
         value="pro"
         selected={false}
         onClick={event => {
-          if (cancelled) event.preventDefault()
+          if (canceled) event.preventDefault()
         }}
       />
     </RadioGroup>
@@ -201,7 +201,7 @@ test('controlled refusal and native cancellation leave the selection dot with it
   expect(input.checked).toBe(false)
   await render(tree(true))
   await act(async () => input.click())
-  // React's native change observation is not a cancellable state request.
+  // React's native change observation is not a cancelable state request.
   expect(requests).toHaveBeenLastCalledWith('pro')
   expect(input.checked).toBe(false)
   expect(progress(host.querySelector<HTMLElement>('[data-radio-feedback]')!)).toBe(0)

@@ -223,7 +223,7 @@ function A2uiReveal({
   const previousLabel = labels.revealPrevious?.trim()
   const nextLabel = labels.revealNext?.trim()
   const positionLabel = positionFrom(labels.revealPosition)
-  const labelled = Boolean(previousLabel && nextLabel && positionLabel)
+  const labeled = Boolean(previousLabel && nextLabel && positionLabel)
   const playLabel = labels.revealPlay?.trim()
   const pauseLabel = labels.revealPause?.trim()
   const playable = playback.enabled && Boolean(playLabel && pauseLabel)
@@ -234,7 +234,7 @@ function A2uiReveal({
   const nodeId = context.node.componentId
   const report = context.reportDiagnostic
   useEffect(() => {
-    if (!labelled || !playback.enabled || playable) return
+    if (!labeled || !playback.enabled || playable) return
     report?.({
       kind: 'defaulted',
       nodeId,
@@ -244,9 +244,9 @@ function A2uiReveal({
       used: false,
       reason: 'A2uiSurface labels lack revealPlay or revealPause; playback is not offered.'
     })
-  }, [labelled, playback.enabled, playable, nodeId, report])
+  }, [labeled, playback.enabled, playable, nodeId, report])
   useEffect(() => {
-    if (labelled) return
+    if (labeled) return
     report?.({
       kind: 'defaulted',
       nodeId,
@@ -257,7 +257,7 @@ function A2uiReveal({
       reason:
         'A2uiSurface labels lack revealPrevious, revealNext or revealPosition; every step is shown.'
     })
-  }, [labelled, nodeId, report])
+  }, [labeled, nodeId, report])
   // Template instances share a component id, so steps are told apart by their instance id.
   const values = steps.map(step => step.instanceId)
   if (steps.length < 2 || !previousLabel || !nextLabel || !positionLabel) {

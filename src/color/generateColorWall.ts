@@ -89,7 +89,7 @@ export interface ColorWallInput {
   readonly neutralHue?: number
 }
 export interface ColorWall {
-  /** Materialised, JSON-safe inputs; replay with generateColorWall(wall.input). */
+  /** Materialized, JSON-safe inputs; replay with generateColorWall(wall.input). */
   readonly input: Required<ColorWallInput>
   readonly neutralInput: boolean
   /** Color authoring data; semantic values and modes remain independently owned. */

@@ -49,7 +49,7 @@ Each state value has one owner for the life of a mount. Pass `x` to control it o
 
 ## Events
 
-For click and keydown, `composeAction` checks disabled and pending first, then calls the caller's handler, then the library action. `preventDefault()` in the caller's handler cancels the library action. Native `change`, `toggle`, and `blur` report what already happened and cannot be cancelled.
+For click and keydown, `composeAction` checks disabled and pending first, then calls the caller's handler, then the library action. `preventDefault()` in the caller's handler cancels the library action. Native `change`, `toggle`, and `blur` report what already happened and cannot be canceled.
 
 ## Forms
 

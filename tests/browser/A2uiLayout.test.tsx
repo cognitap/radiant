@@ -101,7 +101,7 @@ test('Row and Column coerce unknown justify and align values instead of throwing
   expect(host.textContent).toContain('Still here')
 })
 
-test('Column keeps its 1rem default gap on the spacing scale and centres children', async () => {
+test('Column keeps its 1rem default gap on the spacing scale and centers children', async () => {
   const { host } = await render(columnFixtureMessages)
   const column = host.querySelector<HTMLElement>('[data-slot~="a2ui-column"]')!
   const style = getComputedStyle(column)

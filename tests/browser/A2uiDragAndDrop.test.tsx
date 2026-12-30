@@ -24,7 +24,7 @@ const labels: A2uiSurfaceLabels = {
   dragDropPickUp: 'Picked up {item} in {from}.',
   dragDropMove: move => `${move.item} over ${move.to}, ${move.index + 1} of ${move.count}.`,
   dragDropDrop: 'Moved {item} from {from} to {to}, {position} of {count}.',
-  dragDropCancel: 'Cancelled {item}.',
+  dragDropCancel: 'Canceled {item}.',
   dragDropFull: '{to} is full.',
   dragDropHandle: 'Move {item}'
 }

@@ -1254,14 +1254,14 @@ export const radiantCatalog: Catalog = defineCatalog({
       name: 'Matrix',
       category: 'data',
       description:
-        'A grid of cells under column and row headers, with cell states, series colors, markers and labelled regions.',
+        'A grid of cells under column and row headers, with cell states, series colors, markers and labeled regions.',
       guidance: {
         whenToUse:
           'Values placed by two axes, such as a heatmap, seat map or weekly schedule; with `selection`, a cell `value` makes it selectable.',
         whenNotToUse: 'Records with named fields (Table) or a few options (Choice).',
         examples: [
           'seat map, `selection: multiple`, taken seats `disabled`',
-          'busy hours by weekday with `series` colors and a labelled region'
+          'busy hours by weekday with `series` colors and a labeled region'
         ]
       },
       propsSchema: {
@@ -1302,7 +1302,7 @@ export const radiantCatalog: Catalog = defineCatalog({
           },
           regions: {
             type: 'array',
-            description: 'Labelled blocks of cells, counted from the first cell row and column.',
+            description: 'Labeled blocks of cells, counted from the first cell row and column.',
             items: {
               type: 'object',
               additionalProperties: false,
@@ -1418,14 +1418,14 @@ export const radiantCatalog: Catalog = defineCatalog({
       name: 'RelationGraph',
       category: 'data',
       description:
-        'Nodes and directed, labelled edges, laid out as a tree, in layers or on a circle.',
+        'Nodes and directed, labeled edges, laid out as a tree, in layers or on a circle.',
       guidance: {
         whenToUse:
           'Relations between named things, such as an org chart, dependencies or a cycle of states. A layered `layout` suits nodes with several parents. Keep labels short.',
         whenNotToUse: 'Steps without branches (Stepper) or nested items to expand (Tree).',
         examples: [
           'org chart in a tree `layout` with one node `emphasis` highlighted',
-          'state machine on a circle with labelled `edges` and a loop'
+          'state machine on a circle with labeled `edges` and a loop'
         ]
       },
       propsSchema: {
@@ -1729,7 +1729,7 @@ export const radiantCatalog: Catalog = defineCatalog({
       name: 'Reveal',
       category: 'layout',
       description:
-        'Shows content one step at a time with previous and next controls labelled by the host.',
+        'Shows content one step at a time with previous and next controls labeled by the host.',
       guidance: {
         whenToUse: 'Content read one part at a time, such as recipe or setup `steps`.',
         whenNotToUse:

@@ -327,7 +327,7 @@ test('composition keeps provisional text local and commits the raw value only af
   expect(input.validity.valid).toBe(true)
 })
 
-test('readonly and disabled enforce native form rules and cancellable keys run the consumer first', async () => {
+test('readonly and disabled enforce native form rules and cancelable keys run the consumer first', async () => {
   const requests: (number | null)[] = []
   const { host, render } = await mount(
     <form>

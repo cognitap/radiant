@@ -88,7 +88,7 @@ export function bindSpringDrag(
     free()
     suppress = moved
   }
-  function cancelled(event: PointerEvent) {
+  function canceled(event: PointerEvent) {
     if (active === event.pointerId) cancel()
   }
   function key(event: KeyboardEvent) {
@@ -126,9 +126,9 @@ export function bindSpringDrag(
   document.addEventListener('pointerdown', down)
   document.addEventListener('pointermove', move)
   document.addEventListener('pointerup', up)
-  document.addEventListener('pointercancel', cancelled)
+  document.addEventListener('pointercancel', canceled)
   document.addEventListener('keydown', key)
-  node.addEventListener('lostpointercapture', cancelled)
+  node.addEventListener('lostpointercapture', canceled)
   node.addEventListener('click', click, true)
   view.addEventListener('blur', cancel)
   node.addEventListener('blur', cancel)
@@ -149,9 +149,9 @@ export function bindSpringDrag(
     document.removeEventListener('pointerdown', down)
     document.removeEventListener('pointermove', move)
     document.removeEventListener('pointerup', up)
-    document.removeEventListener('pointercancel', cancelled)
+    document.removeEventListener('pointercancel', canceled)
     document.removeEventListener('keydown', key)
-    node.removeEventListener('lostpointercapture', cancelled)
+    node.removeEventListener('lostpointercapture', canceled)
     node.removeEventListener('click', click, true)
     view.removeEventListener('blur', cancel)
     node.removeEventListener('blur', cancel)

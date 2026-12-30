@@ -17,11 +17,11 @@ import {
 import { LocaleProvider } from '../../src/components/LocaleProvider/LocaleProvider.js'
 import { mount } from './familyHarness.js'
 
-const labelled = (host: HTMLElement, label: string) => {
+const labeled = (host: HTMLElement, label: string) => {
   const labelEl = Array.from(host.querySelectorAll('label')).find(
     el => el.textContent?.trim() === label
   )
-  if (!labelEl?.htmlFor) throw new Error(`No control labelled "${label}".`)
+  if (!labelEl?.htmlFor) throw new Error(`No control labeled "${label}".`)
   return host.ownerDocument.getElementById(labelEl.htmlFor) as HTMLInputElement
 }
 
@@ -34,9 +34,9 @@ test('DateTimeInput renders a native date, time, or datetime-local Radiant Input
     true
   )
 
-  const date = labelled(host, 'Departure date')
-  const time = labelled(host, 'Earliest departure time')
-  const both = labelled(host, 'Return flight')
+  const date = labeled(host, 'Departure date')
+  const time = labeled(host, 'Earliest departure time')
+  const both = labeled(host, 'Return flight')
   for (const input of [date, time, both]) expect(input.matches('[data-slot~="input"]')).toBe(true)
   expect(date.type).toBe('date')
   expect(date.min).toBe('2026-01-01')
@@ -90,11 +90,11 @@ test('DateTimeInput trims ISO values for the native input and defaults to a date
       ]}
     />
   )
-  expect(labelled(host, 'D').value).toBe('2026-03-14')
-  expect(labelled(host, 'T').value).toBe('09:30')
-  expect(labelled(host, 'DT').value).toBe('2026-03-14T09:30')
-  expect(labelled(host, 'DT').min).toBe('2026-01-01T00:00')
-  expect(labelled(host, 'Plain').type).toBe('date')
+  expect(labeled(host, 'D').value).toBe('2026-03-14')
+  expect(labeled(host, 'T').value).toBe('09:30')
+  expect(labeled(host, 'DT').value).toBe('2026-03-14T09:30')
+  expect(labeled(host, 'DT').min).toBe('2026-01-01T00:00')
+  expect(labeled(host, 'Plain').type).toBe('date')
   expect(diagnostics.filter(d => d.kind === 'error')).toEqual([])
 })
 
@@ -135,14 +135,14 @@ test('edits write to bound paths at once and reach the agent only through the ac
   const echo = () => host.querySelector('p[data-slot="a2ui-text"]')!.textContent
 
   await act(async () => {
-    await userEvent.fill(labelled(host, 'Traveler name'), 'Ada Lovelace')
-    await userEvent.fill(labelled(host, 'Departure date'), '2026-03-14')
+    await userEvent.fill(labeled(host, 'Traveler name'), 'Ada Lovelace')
+    await userEvent.fill(labeled(host, 'Departure date'), '2026-03-14')
   })
   // Another component bound to the same path sees the edit with no round trip
   expect(echo()).toBe('2026-03-14')
   await act(async () => {
-    await userEvent.fill(labelled(host, 'Earliest departure time'), '07:15')
-    await userEvent.fill(labelled(host, 'Return flight'), '2026-03-20T18:45')
+    await userEvent.fill(labeled(host, 'Earliest departure time'), '07:15')
+    await userEvent.fill(labeled(host, 'Return flight'), '2026-03-20T18:45')
   })
   expect(onAction).not.toHaveBeenCalled()
 
@@ -206,7 +206,7 @@ test('failed checks show their message as a Field error referenced by the invali
     'Earliest departure time',
     'Return flight'
   ]) {
-    const input = labelled(view.host, label)
+    const input = labeled(view.host, label)
     expect(input.getAttribute('aria-invalid')).toBe('true')
     expect(input.getAttribute('aria-describedby')).toMatch(/-error\b/)
   }
@@ -564,7 +564,7 @@ test('an inline labels object with equal fields does not re-render its consumers
 })
 
 const fieldError = (host: HTMLElement, label: string) =>
-  labelled(host, label).closest('[data-slot~="field"]')?.querySelector('[data-slot="field-error"]')
+  labeled(host, label).closest('[data-slot~="field"]')?.querySelector('[data-slot="field-error"]')
     ?.textContent ?? null
 
 test('basic-catalog required and email checks fail and pass as the user types', async () => {
@@ -576,7 +576,7 @@ test('basic-catalog required and email checks fail and pass as the user types', 
       onDiagnostic={d => diagnostics.push(d)}
     />
   )
-  const email = labelled(host, 'Contact email')
+  const email = labeled(host, 'Contact email')
   expect(fieldError(host, 'Contact email')).toBeNull()
 
   await act(async () => userEvent.clear(email))
@@ -632,7 +632,7 @@ test('a composed and check uses its own message and formatString reads the data 
     />
   )
   expect(fieldError(host, 'Invite code')).toBe('Codes have six characters.')
-  await act(async () => userEvent.type(labelled(host, 'Invite code'), 'DEF'))
+  await act(async () => userEvent.type(labeled(host, 'Invite code'), 'DEF'))
   expect(fieldError(host, 'Invite code')).toBeNull()
   expect(host.querySelector('p[data-slot="a2ui-text"]')!.textContent).toBe('Code: ABCDEF')
 })
@@ -725,19 +725,19 @@ test.each([
     const instant = new Date(value)
     const shown = local(instant)
     const seconds = String(instant.getSeconds()).padStart(2, '0')
-    expect(labelled(host, 'Z date').value).toBe(shown.date)
-    expect(labelled(host, 'Z time').value).toBe(shown.time)
-    expect(labelled(host, 'Z both').value).toBe(`${shown.date}T${shown.time}`)
+    expect(labeled(host, 'Z date').value).toBe(shown.date)
+    expect(labeled(host, 'Z time').value).toBe(shown.time)
+    expect(labeled(host, 'Z both').value).toBe(`${shown.date}T${shown.time}`)
 
     const send = async () => {
       await act(async () => userEvent.click(host.querySelector('button')!))
       return onAction.mock.calls.at(-1)![0].context.at
     }
-    await act(async () => userEvent.fill(labelled(host, 'Z both'), `${editYear}-03-20T18:45`))
+    await act(async () => userEvent.fill(labeled(host, 'Z both'), `${editYear}-03-20T18:45`))
     expect(await send()).toBe(isoUtc(new Date(`${editYear}-03-20T18:45:${seconds}`)))
-    await act(async () => userEvent.fill(labelled(host, 'Z time'), '07:05'))
+    await act(async () => userEvent.fill(labeled(host, 'Z time'), '07:05'))
     expect(await send()).toBe(isoUtc(new Date(`${editYear}-03-20T07:05:${seconds}`)))
-    await act(async () => userEvent.fill(labelled(host, 'Z date'), `${lastYear}-04-01`))
+    await act(async () => userEvent.fill(labeled(host, 'Z date'), `${lastYear}-04-01`))
     expect(await send()).toBe(isoUtc(new Date(`${lastYear}-04-01T07:05:${seconds}`)))
   }
 )
@@ -773,8 +773,8 @@ test('DateTimeInput keeps floating values floating and accepts space-separated v
       ]}
     />
   )
-  expect(labelled(host, 'F both').value).toBe('2026-03-14T09:30')
-  await act(async () => userEvent.fill(labelled(host, 'F both'), '2026-03-20T18:45'))
+  expect(labeled(host, 'F both').value).toBe('2026-03-14T09:30')
+  await act(async () => userEvent.fill(labeled(host, 'F both'), '2026-03-20T18:45'))
   await act(async () => userEvent.click(host.querySelector('button')!))
   expect(onAction.mock.calls[0]![0].context.at).toBe('2026-03-20T18:45')
 })
@@ -820,11 +820,11 @@ test('DateTimeInput maps date bounds onto date-time inputs and drops dated bound
       ]}
     />
   )
-  expect(labelled(host, 'B both').min).toBe('2026-03-01T00:00')
-  expect(labelled(host, 'B both').max).toBe('2026-03-31T23:59')
-  expect(labelled(host, 'B time').hasAttribute('min')).toBe(false)
-  expect(labelled(host, 'B time').max).toBe('18:30')
-  expect(labelled(host, 'B space').min).toBe('2026-03-01T08:00')
+  expect(labeled(host, 'B both').min).toBe('2026-03-01T00:00')
+  expect(labeled(host, 'B both').max).toBe('2026-03-31T23:59')
+  expect(labeled(host, 'B time').hasAttribute('min')).toBe(false)
+  expect(labeled(host, 'B time').max).toBe('18:30')
+  expect(labeled(host, 'B space').min).toBe('2026-03-01T08:00')
 })
 
 test('an agent updateDataModel on a bound path updates date and date-time inputs', async () => {
@@ -848,6 +848,6 @@ test('an agent updateDataModel on a bound path updates date and date-time inputs
       ]}
     />
   )
-  expect(labelled(view.host, 'Departure date').value).toBe('2026-05-02')
-  expect(labelled(view.host, 'Return flight').value).toBe('2026-05-09T20:10')
+  expect(labeled(view.host, 'Departure date').value).toBe('2026-05-02')
+  expect(labeled(view.host, 'Return flight').value).toBe('2026-05-09T20:10')
 })

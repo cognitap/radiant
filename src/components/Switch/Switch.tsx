@@ -86,7 +86,7 @@ export function Switch({
   ...props
 }: SwitchProps) {
   const controlled = useNativeOwner('Switch', checked, defaultChecked)
-  const labelled = label != null && label !== false && label !== ''
+  const labeled = label != null && label !== false && label !== ''
   const control = useFieldControl({
     id,
     disabled,
@@ -99,23 +99,23 @@ export function Switch({
   const railRef = useRef<HTMLSpanElement>(null)
   const handleRef = useRef<HTMLSpanElement>(null)
   const drag = useSwitchDrag(nodeRef, railRef, handleRef)
-  const initialise = useCallback(
+  const initialize = useCallback(
     (node: HTMLInputElement | null) => {
       nodeRef.current = node
       if (node && controlled) node.defaultChecked = node.checked
     },
     [controlled]
   )
-  const hostRef = useComposedRefs(initialise, ref)
+  const hostRef = useComposedRefs(initialize, ref)
   useLayoutEffect(() => {
     if (nodeRef.current && controlled) nodeRef.current.defaultChecked = !!checked
   })
   const controlNode = (
     <span
-      dir={!labelled ? props.dir : undefined}
-      className={cn('relative inline-grid w-fit shrink-0', !labelled && parts?.wrapper?.className)}
-      style={!labelled ? parts?.wrapper?.style : undefined}
-      data-slot={!labelled ? 'switch-wrapper' : undefined}
+      dir={!labeled ? props.dir : undefined}
+      className={cn('relative inline-grid w-fit shrink-0', !labeled && parts?.wrapper?.className)}
+      style={!labeled ? parts?.wrapper?.style : undefined}
+      data-slot={!labeled ? 'switch-wrapper' : undefined}
     >
       <input
         {...props}
@@ -167,7 +167,7 @@ export function Switch({
       </span>
     </span>
   )
-  if (!labelled) return controlNode
+  if (!labeled) return controlNode
   return (
     <label
       dir={props.dir}

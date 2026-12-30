@@ -1789,7 +1789,7 @@
       "required": ["component", "header"]
     },
     "Reveal": {
-      "description": "Shows content one step at a time with previous and next controls labelled by the host.\nUse: Content read one part at a time, such as recipe or setup `steps`.\nAvoid: Content needed at once (Column), sections opened in any order (Accordion), or playback for steps the user acts in, such as forms.\nExamples: four recipe steps; release history the user plays through, `playback`.",
+      "description": "Shows content one step at a time with previous and next controls labeled by the host.\nUse: Content read one part at a time, such as recipe or setup `steps`.\nAvoid: Content needed at once (Column), sections opened in any order (Accordion), or playback for steps the user acts in, such as forms.\nExamples: four recipe steps; release history the user plays through, `playback`.",
       "type": "object",
       "properties": {
         "component": {
@@ -1934,7 +1934,7 @@
       "required": ["component", "label", "tokens"]
     },
     "Matrix": {
-      "description": "A grid of cells under column and row headers, with cell states, series colors, markers and labelled regions.\nUse: Values placed by two axes, such as a heatmap, seat map or weekly schedule; with `selection`, a cell `value` makes it selectable.\nAvoid: Records with named fields (Table) or a few options (ChoicePicker).\nExamples: seat map, `selection: multiple`, taken seats `disabled`; busy hours by weekday with `series` colors and a labelled region.",
+      "description": "A grid of cells under column and row headers, with cell states, series colors, markers and labeled regions.\nUse: Values placed by two axes, such as a heatmap, seat map or weekly schedule; with `selection`, a cell `value` makes it selectable.\nAvoid: Records with named fields (Table) or a few options (ChoicePicker).\nExamples: seat map, `selection: multiple`, taken seats `disabled`; busy hours by weekday with `series` colors and a labeled region.",
       "type": "object",
       "properties": {
         "component": {
@@ -2043,7 +2043,7 @@
         },
         "regions": {
           "type": "array",
-          "description": "Labelled blocks of cells, counted from the first cell row and column.",
+          "description": "Labeled blocks of cells, counted from the first cell row and column.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -2190,7 +2190,7 @@
       "required": ["component", "label", "viewBox", "regions"]
     },
     "RelationGraph": {
-      "description": "Nodes and directed, labelled edges, laid out as a tree, in layers or on a circle.\nUse: Named relations with up to 64 nodes and 128 edges. Larger graphs show a text summary. Use a layered layout for nodes with several parents.\nAvoid: Steps without branches (Stepper) or nested items to expand (Tree).\nExamples: org chart with a highlighted node; state machine with labelled edges and a loop.",
+      "description": "Nodes and directed, labeled edges, laid out as a tree, in layers or on a circle.\nUse: Named relations with up to 64 nodes and 128 edges. Larger graphs show a text summary. Use a layered layout for nodes with several parents.\nAvoid: Steps without branches (Stepper) or nested items to expand (Tree).\nExamples: org chart with a highlighted node; state machine with labeled edges and a loop.",
       "type": "object",
       "properties": {
         "component": {

@@ -111,7 +111,7 @@ const meta = {
           pickUpText={item => `Picked up ${item}.`}
           moveText={(item, index) => `${item}, position ${index + 1}.`}
           dropText={item => `Dropped ${item}.`}
-          cancelText={item => `Cancelled ${item}.`}
+          cancelText={item => `Canceled ${item}.`}
         >
           <SortableListItem value="invoice">Send the invoice</SortableListItem>
           <SortableListItem value="review">Review the proposal</SortableListItem>

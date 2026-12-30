@@ -73,7 +73,7 @@ export type DialogProps = StateOwner<'open', boolean> & {
   modal?: boolean
   /** Modal only. A backdrop click is a click on the dialog whose point lies outside its border box. */
   closeOnBackdrop?: boolean
-  /** Modal only. The browser closes a modal dialog on Escape unless the cancel event is cancelled. */
+  /** Modal only. The browser closes a modal dialog on Escape unless the cancel event is canceled. */
   closeOnEscape?: boolean
   children?: ReactNode
 }

@@ -378,7 +378,7 @@ test('pointer drag pans without selecting, and a pinch zooms', async () => {
   expect(view(host).zoom).toBeCloseTo(2, 1)
 })
 
-test('a pointer released outside the drawing or cancelled ends the gesture', async () => {
+test('a pointer released outside the drawing or canceled ends the gesture', async () => {
   await commands.emulatePreferences({ reducedMotion: 'reduce' })
   const onValueChange = vi.fn()
   const { host } = await mount(<Plan onValueChange={onValueChange} />)
@@ -417,7 +417,7 @@ test('a pointer released outside the drawing or cancelled ends the gesture', asy
   expect(view(host)).toEqual(still)
   await click(lobby)
   expect(onValueChange).toHaveBeenLastCalledWith('a')
-  // Cancelled: the gesture ends and the next click is not swallowed.
+  // Canceled: the gesture ends and the next click is not swallowed.
   await act(async () => {
     pointer(lobby, 'pointerdown', 3, x, y)
     pointer(lobby, 'pointermove', 3, x + 30, y)

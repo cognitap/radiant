@@ -197,7 +197,7 @@ export function nodeSize(label: string) {
 const labelWidth = (label: string | undefined) =>
   label?.trim() ? textWidth(label, LABEL_CHAR, LABEL_WIDE_CHAR) + LABEL_PADDING : 0
 
-// A label sits three quarters along its edge, so a slot four thirds as wide keeps neighbours apart.
+// A label sits three quarters along its edge, so a slot four thirds as wide keeps neighbors apart.
 const labelSlot = (label: string | undefined) => Math.ceil((labelWidth(label) * 4) / 3)
 
 type Size = { width: number; height: number }
@@ -446,11 +446,11 @@ function layoutLayered(
   layers.forEach(row => row.forEach((vertex, at) => (position[vertex] = at)))
   let best = layers.map(row => [...row])
   let fewest = crossings(layers, down, position)
-  const sweep = (rows: number[][], neighbours: number[][]) => {
+  const sweep = (rows: number[][], neighbors: number[][]) => {
     for (const row of rows) {
       const key = new Map(
         row.map(vertex => {
-          const near = neighbours[vertex]!
+          const near = neighbors[vertex]!
           return [
             vertex,
             near.length
@@ -509,7 +509,7 @@ function layoutCircular(graph: Graph, sizes: Size[]): Placed {
       return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) }
     })
   if (graph.count === 1) return { centers: at(0) }
-  // Neighbours stay at least a node width plus room for an edge and its label apart.
+  // Neighbors stay at least a node width plus room for an edge and its label apart.
   const widest = Math.max(...sizes.map(size => size.width))
   let radius = (widest + GAP_Y) / (2 * Math.sin(Math.PI / graph.count))
   for (;;) {
@@ -881,7 +881,7 @@ function fit(
  * The nearest node within 45 degrees of a physical `direction`, preferring one in `linked`;
  * nodes straight ahead count as nearer than nodes off to the side. -1 when there is none.
  */
-export function neighbourInDirection(
+export function neighborInDirection(
   current: number,
   direction: Point,
   boxes: readonly RelationGraphBox[],
@@ -939,7 +939,7 @@ export function relationGraphStep(
       const forward = (key === 'ArrowRight') !== rtl
       return (current + (forward ? 1 : count - 1)) % count
     }
-    return neighbourInDirection(
+    return neighborInDirection(
       current,
       { x: 0, y: key === 'ArrowDown' ? 1 : -1 },
       geometry.nodes,

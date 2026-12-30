@@ -137,7 +137,7 @@ export function bindIndicatorMotion(node: HTMLElement, initial: MotionProfile): 
         carries(index) ? value - (steering ? landing : shift) : value
       )
     goals = goal
-    // Per axis: +1 toward the end edge, -1 toward the start edge, 0 when the centre stays.
+    // Per axis: +1 toward the end edge, -1 toward the start edge, 0 when the center stays.
     const travel = [0, 1].map(axis =>
       Math.sign(goal[axis] + goal[axis + 2] - springs[axis].get() - springs[axis + 2].get())
     )

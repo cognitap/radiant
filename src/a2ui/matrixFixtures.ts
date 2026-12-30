@@ -9,7 +9,7 @@ const seat = (row: string, column: number, taken: boolean) => ({
   ...(taken ? { disabled: true, state: 'muted' } : {})
 })
 
-/** A seat map with multiple selection bound to the data model and a labelled block of seats. */
+/** A seat map with multiple selection bound to the data model and a labeled block of seats. */
 export const matrixFixtureMessages: readonly A2uiMessage[] = [
   {
     version: A2UI_PROTOCOL_VERSION,

@@ -68,7 +68,7 @@ const sortText = {
   pickUpText: (item: string) => `Picked up ${item}.`,
   moveText: (item: string) => `Moved ${item}.`,
   dropText: (item: string) => `Dropped ${item}.`,
-  cancelText: (item: string) => `Cancelled ${item}.`
+  cancelText: (item: string) => `Canceled ${item}.`
 }
 
 function Controls() {

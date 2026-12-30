@@ -92,7 +92,7 @@ export function Checkbox({
   ...props
 }: CheckboxProps) {
   useNativeOwner('Checkbox', checked, defaultChecked)
-  const labelled = hasFieldContent(label)
+  const labeled = hasFieldContent(label)
   const control = useFieldControl({
     id,
     disabled,
@@ -109,7 +109,7 @@ export function Checkbox({
       className={className}
       controlSize={controlSize}
       parts={parts}
-      insideLabel={labelled}
+      insideLabel={labeled}
       indeterminate={indeterminate}
       checked={checked}
       defaultChecked={defaultChecked}
@@ -117,7 +117,7 @@ export function Checkbox({
     />
   )
 
-  if (!labelled) return controlNode
+  if (!labeled) return controlNode
 
   return (
     <label
@@ -161,7 +161,7 @@ export function CheckboxControl({
 }: CheckboxControlProps) {
   const controlled = checked !== undefined
   const nodeRef = useRef<HTMLInputElement>(null)
-  const initialise = useCallback(
+  const initialize = useCallback(
     (node: HTMLInputElement | null) => {
       nodeRef.current = node
       if (node) {
@@ -171,7 +171,7 @@ export function CheckboxControl({
     },
     [indeterminate, controlled]
   )
-  const hostRef = useComposedRefs(initialise, ref)
+  const hostRef = useComposedRefs(initialize, ref)
   const hasCheck = useHasIcon('check')
   const hasIndeterminate = useHasIcon('indeterminate')
   useLayoutEffect(() => {

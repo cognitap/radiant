@@ -62,8 +62,8 @@ function splitTopLevel(text) {
 
 /**
  * Resolves hex (with alpha), `rgb()`, `oklch()` (with alpha or `none`), `transparent`,
- * `var()` and nested two-stop `color-mix(in oklab, …)` to Oklab. A translucent colour is
- * flattened onto `backdrop`, the opaque hex colour behind it.
+ * `var()` and nested two-stop `color-mix(in oklab, …)` to Oklab. A translucent color is
+ * flattened onto `backdrop`, the opaque hex color behind it.
  */
 function resolve(values, text, backdrop, depth = 0) {
   assert.ok(depth < 20, `cyclic value: ${text}`)
@@ -163,13 +163,13 @@ const pairs = series.flatMap(a => series.filter(b => b > a).map(b => [a, b]))
 const visions = [['typical vision', null], ...Object.entries(deficiencies)]
 
 // Behind a translucent surface, and for charts placed on the canvas itself, every opaque
-// canvas colour counts: gradient stops and the base. One-pixel grid lines are ignored.
+// canvas color counts: gradient stops and the base. One-pixel grid lines are ignored.
 function backdropsOf(canvas) {
   const value = String(canvas)
   return /gradient\(/.test(value) ? value.match(/#[\da-f]{3,8}\b/gi) : [value]
 }
 
-// Themes generated from the colour wall, with its neutral or any hue family as the neutral,
+// Themes generated from the color wall, with its neutral or any hue family as the neutral,
 // take their series from seriesPalette. A vivid brand palette as the neutral is not covered.
 const brands = [
   '#7c3aed',
@@ -218,7 +218,7 @@ const compiled = ['classic', 'balanced', 'expressive'].map(wallPreset => ({
   id: `compiled ${wallPreset} wall`
 }))
 // The rest set only the series, surface, canvas and foreground values the checks read, once per
-// distinct set of those colours.
+// distinct set of those colors.
 const seriesKeys = Object.keys(defaultTheme.modes.light).filter(key =>
   key.startsWith('--rad-series-')
 )
@@ -286,7 +286,7 @@ test('series text reaches 4.5:1 on soft, and solids 3:1 on the surface and the c
 // leaves less room between them.
 const minimumGap = ({ theme, mode }) => (theme === 'glass' && mode === 'light' ? 0.06 : 0.08)
 
-test('every pair of series solids stays apart under simulated colour-vision deficiencies', () => {
+test('every pair of series solids stays apart under simulated color-vision deficiencies', () => {
   for (const testCase of cases) {
     const solids = series.map(n => testCase.color(`--rad-series-${n}-solid`))
     for (const [vision, matrix] of visions) {

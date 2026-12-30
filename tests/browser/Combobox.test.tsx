@@ -313,7 +313,7 @@ test('forms submit committed keys including empty strings, clear to null, reset 
   expect(formChange).not.toHaveBeenCalled()
 })
 
-test('cancelled reset and controlled reset retain selection; external form ownership works', async () => {
+test('canceled reset and controlled reset retain selection; external form ownership works', async () => {
   const change = vi.fn()
   const { host } = await mount(
     <>
@@ -393,7 +393,7 @@ test('application filtered results bypass local matching and selectedItem suppor
   expect(input(host).value).toBe('Oslo, Norway')
 })
 
-test('controlled query/open refusals preserve their owners; cancellable input handlers run first', async () => {
+test('controlled query/open refusals preserve their owners; cancelable input handlers run first', async () => {
   const query = vi.fn()
   const expansion = vi.fn()
   const { host } = await mount(

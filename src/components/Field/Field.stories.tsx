@@ -106,7 +106,7 @@ export const States: Story = {
   )
 }
 
-export const Customisation: Story = {
+export const Customization: Story = {
   name: 'Native control adapter',
   args: { controlId: 'work-email', requiredIndicator: '(required)' },
   parameters: {

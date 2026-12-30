@@ -213,7 +213,7 @@ test('multiple selection, controlled refusal, consumer cancellation and disabled
           event.preventDefault()
         }}
       >
-        Cancelled
+        Canceled
       </ToggleGroupItem>
     </>
   )

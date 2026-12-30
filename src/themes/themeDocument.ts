@@ -349,7 +349,7 @@ export function exportThemeSections(
   }) as ThemeSectionExport
 }
 
-/** Bring existing authored themes into the workshop without materialising defaults as overrides. */
+/** Bring existing authored themes into the workshop without materializing defaults as overrides. */
 export function themeDocumentFromDefinition(definition: ThemeDefinition): ThemeDocument {
   const copy = jsonCopy(definition, 'theme') as ThemeDefinition
   defineTheme(copy)

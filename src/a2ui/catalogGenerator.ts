@@ -722,10 +722,7 @@ const EXTENSION_PROJECTIONS: readonly ExtensionProjection[] = [
     guidance: {
       whenToUse: `Named relations with up to ${RELATION_GRAPH_LIMITS.nodes} nodes and ${RELATION_GRAPH_LIMITS.edges} edges. Larger graphs show a text summary. Use a layered layout for nodes with several parents.`,
       whenNotToUse: 'Steps without branches (Stepper) or nested items to expand (Tree).',
-      examples: [
-        'org chart with a highlighted node',
-        'state machine with labelled edges and a loop'
-      ]
+      examples: ['org chart with a highlighted node', 'state machine with labeled edges and a loop']
     }
   }
 ]

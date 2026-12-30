@@ -189,7 +189,7 @@ export function CollapsibleRoot({
         data-state={isOpen ? 'open' : 'closed'}
         open={isOpen}
         onToggle={event => {
-          // Native observations may follow prop synchronisation or restoration.
+          // Native observations may follow prop synchronization or restoration.
           // Only a difference from owned state constitutes a semantic request.
           if (event.target !== event.currentTarget) return
           onToggle?.(event)

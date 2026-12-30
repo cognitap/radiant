@@ -126,7 +126,7 @@ export default defineConfig({
                     `${arg}-${browserName}-${platform}${ext}`
                   ),
                 // Both sides render on the same pinned Chromium and runner image, so any
-                // colour shift past anti-aliasing tolerance, on even a few pixels, fails.
+                // color shift past anti-aliasing tolerance, on even a few pixels, fails.
                 comparatorOptions: { threshold: 0.08, allowedMismatchedPixels: 4 }
               }
             }

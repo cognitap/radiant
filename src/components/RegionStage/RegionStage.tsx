@@ -731,8 +731,8 @@ export function RegionStageViewport({
         }
       }
     }
-    const finish = (cancelled: boolean) => {
-      if (gesture.current?.moved && !cancelled) suppressClick.current = true
+    const finish = (canceled: boolean) => {
+      if (gesture.current?.moved && !canceled) suppressClick.current = true
       pointers.current.clear()
       gesture.current = null
       setPanning(false)

@@ -45,7 +45,7 @@ export function toneDataUrl(seconds: number, rate = 8000): string {
   return `data:audio/wav;base64,${btoa(binary)}`
 }
 
-/** Decorative, labelled, and SVG-path icons, plus one icon-only button named by its icon. */
+/** Decorative, labeled, and SVG-path icons, plus one icon-only button named by its icon. */
 export const iconFixtureMessages = surface([
   {
     id: 'root',

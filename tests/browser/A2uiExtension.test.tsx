@@ -407,7 +407,7 @@ const sortableLabels: A2uiSurfaceLabels = {
   sortablePickUp: 'Picked up {item}, {position} of {count}.',
   sortableMove: (item, index, count) => `${item}: ${index + 1} of ${count}.`,
   sortableDrop: 'Dropped {item} at {position} of {count}.',
-  sortableCancel: 'Cancelled {item}.'
+  sortableCancel: 'Canceled {item}.'
 }
 const stops = (host: HTMLElement) =>
   Array.from(host.querySelectorAll('[data-slot~="sortable-list-item-content"]'), n => n.textContent)

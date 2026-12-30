@@ -48,8 +48,8 @@ test('AppShell SSR keeps native banner/navigation/main landmarks, named real lin
   assert.match(html, /data-slot="button sidebar-trigger"/)
   assert.match(html, /data-slot="dialog-content drawer-content"/)
   assert.doesNotMatch(html, /<dialog[^>]+open=/)
-  const labelled = html.match(/<nav[^>]+aria-labelledby="([^"]+)"/)?.[1]
-  assert.ok(labelled && html.includes(`id="${labelled}"`))
+  const labeled = html.match(/<nav[^>]+aria-labelledby="([^"]+)"/)?.[1]
+  assert.ok(labeled && html.includes(`id="${labeled}"`))
 })
 test('collapsed SSR retains native descendants while hiding only expanded content and keeping labels available to assistive technology', () => {
   const html = render(sample({ defaultCollapsed: true }))

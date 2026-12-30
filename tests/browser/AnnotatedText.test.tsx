@@ -328,7 +328,7 @@ test('in right-to-left text tokens, spans, arrow keys and wrapped arcs follow th
   await frame()
   const text = parts(host, 'annotated-text-token-text')
   expect(box(text[1]!).right).toBeLessThan(box(text[0]!).left)
-  // Organization covers the first two tokens: its band runs leftward from its labelled start.
+  // Organization covers the first two tokens: its band runs leftward from its labeled start.
   const band = parts(host, 'annotated-text-span').filter(span => span.dataset.span === '0')
   expect(band[0]!.textContent).toBe('Organization')
   expect(box(band[0]!).left).toBeCloseTo(box(band[1]!).right, 0)

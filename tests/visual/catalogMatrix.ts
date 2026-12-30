@@ -158,7 +158,7 @@ const seeds: Record<string, Seed> = {
   Stage: {
     root: { title: 'Ridge loop', child: 'body', actions: ['share'], footer: ['note'] },
     nodes: [
-      text('body', 'Twelve kilometres.'),
+      text('body', 'Twelve kilometers.'),
       ...button('share', 'Share'),
       text('note', 'Updated')
     ]

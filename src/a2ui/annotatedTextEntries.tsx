@@ -69,7 +69,7 @@ const REASONS: Record<string, string> = {
   tokens: 'Tokens without text are dropped; spans and arcs are renumbered to the rest.',
   'tokens.labels': 'Labels that are not text, or are blank, are dropped.',
   spans:
-    'Spans outside the tokens, ending before they start, unlabelled or outside series 1 to 8 are dropped.',
+    'Spans outside the tokens, ending before they start, unlabeled or outside series 1 to 8 are dropped.',
   arcs: 'Arcs outside the tokens or joining a token to itself are dropped.'
 }
 

@@ -187,7 +187,7 @@ export function createA2uiRegistry(input: A2uiRegistryInput): A2uiRegistry {
  * names within this catalog, so apps cannot shadow a Radiant name. The base catalog keeps its own
  * entry; coercion strips props it lacks, since the surface renders with this registry's adapter.
  * That is safe only if an override adapter renders base-shaped props exactly like the base adapter,
- * so every prop an override adds must default to the base behaviour. `functions` join the base's.
+ * so every prop an override adds must default to the base behavior. `functions` join the base's.
  */
 export function createOverridingA2uiRegistry(
   input: A2uiRegistryInput,

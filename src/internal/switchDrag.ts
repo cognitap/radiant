@@ -104,7 +104,7 @@ export function bindSwitchDrag(
     const next = ended.progress === 0.5 ? ended.checked : ended.progress > 0.5
     if (next !== input.checked) input.click()
   }
-  function pointerCancelled(event: PointerEvent) {
+  function pointerCanceled(event: PointerEvent) {
     if (gesture?.pointer === event.pointerId) cancel()
   }
   function click(event: MouseEvent) {
@@ -151,8 +151,8 @@ export function bindSwitchDrag(
         cleanup() {
           document.removeEventListener('pointermove', move)
           document.removeEventListener('pointerup', up)
-          document.removeEventListener('pointercancel', pointerCancelled)
-          input.removeEventListener('lostpointercapture', pointerCancelled)
+          document.removeEventListener('pointercancel', pointerCanceled)
+          input.removeEventListener('lostpointercapture', pointerCanceled)
           input.removeEventListener('blur', cancel)
           form?.removeEventListener('reset', cancel)
           view.removeEventListener('blur', cancel)
@@ -162,8 +162,8 @@ export function bindSwitchDrag(
       }
       document.addEventListener('pointermove', move, { passive: false })
       document.addEventListener('pointerup', up)
-      document.addEventListener('pointercancel', pointerCancelled)
-      input.addEventListener('lostpointercapture', pointerCancelled)
+      document.addEventListener('pointercancel', pointerCanceled)
+      input.addEventListener('lostpointercapture', pointerCanceled)
       input.addEventListener('blur', cancel)
       form?.addEventListener('reset', cancel)
       view.addEventListener('blur', cancel)

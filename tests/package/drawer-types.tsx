@@ -43,7 +43,7 @@ const conflicting: DrawerProps = { snapPoint: 1, defaultSnapPoint: 0.5 }
 const conflictingOpen: DrawerProps = { open: true, defaultOpen: false }
 // @ts-expect-error the handle needs an accessible name
 const unnamed = <DrawerHandle />
-const labelledHandle = <DrawerHandle aria-labelledby="drawer-title" />
+const labeledHandle = <DrawerHandle aria-labelledby="drawer-title" />
 const toggle = (
   <DrawerHandle
     aria-label="Resize"
@@ -64,7 +64,7 @@ function State() {
 void conflicting
 void conflictingOpen
 void unnamed
-void labelledHandle
+void labeledHandle
 void toggle
 void State
 

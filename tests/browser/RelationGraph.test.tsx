@@ -102,7 +102,7 @@ for (const layout of ['tree', 'layered', 'circular'] as RelationGraphLayout[])
       }
     })
 
-// Two parents each send a labelled edge into one child, beside unlabelled edges into another.
+// Two parents each send a labeled edge into one child, beside unlabeled edges into another.
 const services = {
   'aria-label': 'Services',
   layout: 'layered',

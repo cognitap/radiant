@@ -89,7 +89,7 @@ export const SortableList: Story = {
       sortablePickUp: 'Picked up {item}, position {position} of {count}.',
       sortableMove: '{item}, position {position} of {count}.',
       sortableDrop: 'Dropped {item} at position {position} of {count}.',
-      sortableCancel: 'Cancelled. {item} is back at position {position} of {count}.'
+      sortableCancel: 'Canceled. {item} is back at position {position} of {count}.'
     }
   },
   play: async ({ canvasElement }) => {
@@ -220,7 +220,7 @@ export const DragAndDrop: Story = {
       dragDropPickUp: 'Picked up {item} in {from}.',
       dragDropMove: '{item}, {to}, position {position} of {count}.',
       dragDropDrop: 'Moved {item} from {from} to {to}.',
-      dragDropCancel: 'Cancelled. {item} is back in {to}.',
+      dragDropCancel: 'Canceled. {item} is back in {to}.',
       dragDropFull: '{to} is full.'
     }
   },

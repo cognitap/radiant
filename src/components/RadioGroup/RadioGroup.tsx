@@ -188,7 +188,7 @@ export function Radio({
   ...props
 }: RadioProps) {
   const group = useContext(RadioGroupContext)
-  const labelled = hasFieldContent(label)
+  const labeled = hasFieldContent(label)
   const described = hasFieldContent(description)
   const descriptionId = `${useId()}-description`
   const standaloneControlled = useNativeOwner('Radio', checked, defaultChecked, !group)
@@ -214,29 +214,29 @@ export function Radio({
   const controlled = group ? group.controlled : standaloneControlled
   const selected = group ? group.value === value : checked
   const nodeRef = useRef<HTMLInputElement>(null)
-  const initialise = useCallback(
+  const initialize = useCallback(
     (node: HTMLInputElement | null) => {
       nodeRef.current = node
       if (node && controlled) node.defaultChecked = node.checked
     },
     [controlled]
   )
-  const hostRef = useComposedRefs(initialise, ref)
+  const hostRef = useComposedRefs(initialize, ref)
   useLayoutEffect(() => {
     // Controlled resets preserve the current selection, rather than the first value.
     if (nodeRef.current && controlled) nodeRef.current.defaultChecked = !!selected
   }, [controlled, selected])
   const controlNode = (
     <span
-      dir={!labelled && !described ? props.dir : undefined}
+      dir={!labeled && !described ? props.dir : undefined}
       className={cn(
         'relative inline-grid shrink-0',
         indicatorPressClass,
         'motion-safe:in-[[data-physis-scope]]:has-[>input:active:enabled]:scale-none',
-        !labelled && !described && parts?.wrapper?.className
+        !labeled && !described && parts?.wrapper?.className
       )}
-      style={!labelled && !described ? parts?.wrapper?.style : undefined}
-      data-slot={!labelled && !described ? 'radio-wrapper' : undefined}
+      style={!labeled && !described ? parts?.wrapper?.style : undefined}
+      data-slot={!labeled && !described ? 'radio-wrapper' : undefined}
     >
       <input
         {...props}
@@ -269,7 +269,7 @@ export function Radio({
     </span>
   )
 
-  const row = labelled ? (
+  const row = labeled ? (
     <label
       dir={!described ? props.dir : undefined}
       className={cn(rowClass, !described && parts?.wrapper?.className)}

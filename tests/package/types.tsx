@@ -918,7 +918,7 @@ for (const variant of actionVariants) {
 const linkVariants: LinkVariant[] = [...actionVariants, 'inline', 'subtle']
 for (const variant of linkVariants) createElement(Link, { variant, tone: 'warning' })
 
-// @ts-expect-error Colour names no longer stand for treatment.
+// @ts-expect-error Color names no longer stand for treatment.
 const oldButtonVariant: ButtonProps = { variant: 'primary' }
 // @ts-expect-error Tone is a palette role, not an appearance.
 const appearanceAsTone: LinkProps = { tone: 'outline' }
@@ -934,7 +934,7 @@ const oldButtonRadius: ButtonProps = { radius: 'full' }
 const oldLinkRadius: LinkProps = { radius: 'full' }
 // @ts-expect-error Replaced with ControlSize.
 import type { ButtonSize } from '@cognitap/radiant'
-// @ts-expect-error Removed in favour of theme or CSS.
+// @ts-expect-error Removed in favor of theme or CSS.
 import type { ButtonRadius } from '@cognitap/radiant'
 export type RetiredActionExports = [ButtonSize, ButtonRadius]
 void [

@@ -21,7 +21,7 @@ const text = {
   moveText: (m: DragAndDropMove) => `${m.item}, ${m.to}, ${m.index + 1} of ${m.count}.`,
   dropText: (m: DragAndDropMove) =>
     `Moved ${m.item} from ${m.from} to ${m.to}, ${m.index + 1} of ${m.count}.`,
-  cancelText: (m: DragAndDropMove) => `Cancelled. ${m.item} is back in ${m.to}.`,
+  cancelText: (m: DragAndDropMove) => `Canceled. ${m.item} is back in ${m.to}.`,
   fullText: (m: DragAndDropMove) => `${m.to} holds one task.`
 }
 const tasks = [
@@ -195,7 +195,7 @@ test('a full container refuses a keyboard drop, keeps the item held and Escape c
   await key('{Escape}')
   expect(contents(host)['To do']).toEqual(['Write docs', 'Run tests'])
   expect(host.ownerDocument.activeElement).toBe(handle(host, 'Run tests'))
-  await announced(host, 'Cancelled. Run tests is back in To do.')
+  await announced(host, 'Canceled. Run tests is back in To do.')
 })
 
 test('Left and Right follow the reading direction in right-to-left text', async () => {
@@ -219,7 +219,7 @@ test('Left and Right follow the reading direction in right-to-left text', async 
   })
 })
 
-test('a controlled value follows the app and a declined drop reads as cancelled', async () => {
+test('a controlled value follows the app and a declined drop reads as canceled', async () => {
   const requests: DragAndDropValue[] = []
   function Controlled({ accept }: { accept: boolean }) {
     const [value, setValue] = useState(start)
@@ -239,7 +239,7 @@ test('a controlled value follows the app and a declined drop reads as cancelled'
   expect(requests).toEqual([{ todo: ['write'], doing: ['ship'], done: ['test'] }])
   expect(contents(declined.host).Done).toEqual([])
   expect(declined.host.ownerDocument.activeElement).toBe(handle(declined.host, 'Run tests'))
-  await announced(declined.host, 'Cancelled. Run tests is back in To do.')
+  await announced(declined.host, 'Canceled. Run tests is back in To do.')
 
   const accepted = await mount(<Controlled accept />)
   await act(async () => handle(accepted.host, 'Run tests').focus())
@@ -276,7 +276,7 @@ test('pointer and touch drags move between containers, and a full one refuses', 
   expect(contents(host).Doing).toEqual(['Ship release'])
 
   await dragTo(host, 'Ship release', 'To do', { cancel: true })
-  await announced(host, 'Cancelled. Ship release is back in Doing.')
+  await announced(host, 'Canceled. Ship release is back in Doing.')
   expect(change).toHaveBeenCalledTimes(2)
   await settle(() => expect(host.querySelector('[data-dragging]')).toBeNull())
   // Every slot rejoins the layout springs once the glide ends.
@@ -565,7 +565,7 @@ test('pointercancel returns the item and a removed item ends its drag', async ()
   await act(() => pause(50))
   expect(container(host, 'Done').hasAttribute('data-target')).toBe(true)
   await fire(write, 'pointercancel', b.x, b.y)
-  await announced(host, 'Cancelled. Write docs is back in To do.')
+  await announced(host, 'Canceled. Write docs is back in To do.')
   await fire(write, 'pointerdown', a.x, a.y)
   await fire(document, 'pointermove', b.x, b.y)
   await render(

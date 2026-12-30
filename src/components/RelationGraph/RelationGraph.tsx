@@ -165,7 +165,7 @@ const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
 // Layout units to em, so the graph scales with its font size.
 const em = (value: number) => `${Math.round((value / RELATION_GRAPH_UNIT) * 10000) / 10000}em`
 
-/** Nodes and directed, labelled edges, laid out from the data as a tree, layers or a circle. */
+/** Nodes and directed, labeled edges, laid out from the data as a tree, layers or a circle. */
 export function RelationGraph(allProps: RelationGraphProps) {
   const {
     ref,

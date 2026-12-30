@@ -342,7 +342,7 @@ test('motion: shows without animating, stretches a long move only with stretch, 
   const widest = stretched.boxes.reduce((a, b) => (b[2] > a[2] ? b : a))
   expect(widest[2]).toBeGreaterThan(Math.max(40, 60) + 100)
   const [left, right] = edges(widest)
-  // Travelling toward the start, the left edge leads.
+  // Traveling toward the start, the left edge leads.
   expect((left - startLeft) / (endLeft - startLeft)).toBeGreaterThan(
     (right - startRight) / (endRight - startRight)
   )

@@ -7,7 +7,7 @@ function center(box: SegmentBox, horizontal: boolean) {
   return horizontal ? box.left + box.width / 2 : box.top + box.height / 2
 }
 
-/** The segment whose centre is nearest the dragged source's centre moved by `delta`. */
+/** The segment whose center is nearest the dragged source's center moved by `delta`. */
 export function nearestSegment<T extends Element>(
   segments: T[],
   source: T,
@@ -28,7 +28,7 @@ export function nearestSegment<T extends Element>(
   return nearest
 }
 
-/** A box between the two segments around the dragged centre, mixed by how far it has travelled. */
+/** A box between the two segments around the dragged center, mixed by how far it has traveled. */
 export function dragSegmentBox(
   boxes: SegmentBox[],
   source: SegmentBox,

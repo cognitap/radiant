@@ -12,7 +12,7 @@ const meta = {
     pickUpText: (item, index, count) => `Picked up ${item}. Position ${index + 1} of ${count}.`,
     moveText: (item, index, count) => `${item}, position ${index + 1} of ${count}.`,
     dropText: (item, index, count) => `Dropped ${item} at position ${index + 1} of ${count}.`,
-    cancelText: item => `Cancelled the move for ${item}.`,
+    cancelText: item => `Canceled the move for ${item}.`,
     gap: 'tight',
     controlSize: 'medium',
     disabled: false

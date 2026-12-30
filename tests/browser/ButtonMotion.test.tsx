@@ -302,11 +302,11 @@ test('native submit, Enter/Space, repeat, caller cancellation, disabled/pending 
   pointer(busy, 'pointerdown')
   await frame()
   expect(scale(busy)).toBe(1)
-  await rerender(scope(<Button onPointerDown={event => event.preventDefault()}>Cancelled</Button>))
-  const cancelled = host.querySelector('button')!
-  pointer(cancelled, 'pointerdown')
+  await rerender(scope(<Button onPointerDown={event => event.preventDefault()}>Canceled</Button>))
+  const canceled = host.querySelector('button')!
+  pointer(canceled, 'pointerdown')
   await frame()
-  expect(scale(cancelled)).toBe(1)
+  expect(scale(canceled)).toBe(1)
 })
 test('off/reduced motion, styling ownership, real Dialog actions and hydration', async () => {
   const { host, render: rerender } = await mount(

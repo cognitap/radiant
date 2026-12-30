@@ -162,7 +162,7 @@ test('the spring indicator moves and resizes while held, then selects on release
   await expect.poll(() => dragDistance(indicator, target)).toBeCloseTo(0, 0)
 })
 
-test('a cancelled drag restores the indicator and an opt-out restores ordinary clicks', async () => {
+test('a canceled drag restores the indicator and an opt-out restores ordinary clicks', async () => {
   const { host, render } = await mount(
     <div id="cancel-selection">
       <Fixture dragToSelect />
@@ -860,20 +860,20 @@ test('a control beside the track takes the pointer where the paint room overlaps
     <div style={{ width: 360, padding: 40 }}>
       <button
         type="button"
-        data-neighbour
+        data-neighbor
         style={{ display: 'block', width: 200, height: 32, marginBottom: 4 }}
       >
-        Neighbour
+        Neighbor
       </button>
       <TabsOverflowExample />
     </div>
   )
   const { list } = parts(host)
-  const neighbour = host.querySelector<HTMLElement>('[data-neighbour]')!
+  const neighbor = host.querySelector<HTMLElement>('[data-neighbor]')!
   const room = list.getBoundingClientRect()
-  const button = neighbour.getBoundingClientRect()
+  const button = neighbor.getBoundingClientRect()
   expect(room.top).toBeLessThan(button.bottom - 4)
-  expect(document.elementFromPoint(button.left + 60, button.bottom - 2)).toBe(neighbour)
+  expect(document.elementFromPoint(button.left + 60, button.bottom - 2)).toBe(neighbor)
 })
 
 test('mounted panels retain form fields and reset leaves the selected tab unchanged', async () => {
@@ -1556,7 +1556,7 @@ function Row({
   )
   return <div style={{ width: 360 }}>{motion ? <MotionProvider>{tabs}</MotionProvider> : tabs}</div>
 }
-const centre = (element: Element) => {
+const center = (element: Element) => {
   const box = element.getBoundingClientRect()
   return box.left + box.width / 2
 }
@@ -1569,16 +1569,16 @@ async function frames(count: number, read: () => number) {
   return seen
 }
 
-test('reveal="center" centres the selected tab, short of the list ends', async () => {
+test('reveal="center" centers the selected tab, short of the list ends', async () => {
   const { host, render } = await mount(<Row value="tab-0" />)
   const { list, tabs } = parts(host)
   await render(<Row value="tab-6" />)
-  await expect.poll(() => Math.abs(centre(tabs[6]!) - centre(list))).toBeLessThan(1)
+  await expect.poll(() => Math.abs(center(tabs[6]!) - center(list))).toBeLessThan(1)
   await render(<Row value="tab-11" />)
   await expect.poll(() => list.scrollLeft).toBeCloseTo(list.scrollWidth - list.clientWidth, 0)
 })
 
-test('under motion the list scrolls on the indicator spring, so a centred indicator holds still', async () => {
+test('under motion the list scrolls on the indicator spring, so a centered indicator holds still', async () => {
   const { host, render } = await mount(
     <Row
       value="tab-5"
@@ -1587,7 +1587,7 @@ test('under motion the list scrolls on the indicator spring, so a centred indica
   )
   const { list } = parts(host)
   const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
-  await expect.poll(() => Math.abs(centre(indicator) - centre(list))).toBeLessThan(1)
+  await expect.poll(() => Math.abs(center(indicator) - center(list))).toBeLessThan(1)
   const before = list.scrollLeft
   await render(
     <Row
@@ -1595,7 +1595,7 @@ test('under motion the list scrolls on the indicator spring, so a centred indica
       motion
     />
   )
-  const held = await frames(20, () => centre(indicator) - centre(list))
+  const held = await frames(20, () => center(indicator) - center(list))
   expect(list.scrollLeft - before).toBeGreaterThan(150)
   for (const offset of held) expect(Math.abs(offset)).toBeLessThan(1.5)
 
@@ -1614,7 +1614,7 @@ test('under motion the list scrolls on the indicator spring, so a centred indica
       motion
     />
   )
-  const travel = await frames(20, () => centre(indicator))
+  const travel = await frames(20, () => center(indicator))
   expect(new Set(travel.map(Math.round)).size).toBeGreaterThan(5)
   expect(list.scrollLeft).toBeCloseTo(end, 0)
 })
@@ -1638,7 +1638,7 @@ test('in a list that scrolls, a finger on the selected tab scrolls the list; the
   const drift: number[] = []
   let recording = true
   const record = () => {
-    drift.push(Math.abs(centre(indicator) - centre(tab)))
+    drift.push(Math.abs(center(indicator) - center(tab)))
     if (recording) requestAnimationFrame(record)
   }
   requestAnimationFrame(record)
@@ -1668,7 +1668,7 @@ test('tapping the next tab scrolls the list on the indicator spring, not in one 
   const { host } = await mount(<Live />)
   const { list, tabs } = parts(host)
   const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
-  await expect.poll(() => Math.abs(centre(indicator) - centre(list))).toBeLessThan(1)
+  await expect.poll(() => Math.abs(center(indicator) - center(list))).toBeLessThan(1)
   const before = list.scrollLeft
   const steps: number[] = []
   const offsets: number[] = []
@@ -1676,7 +1676,7 @@ test('tapping the next tab scrolls the list on the indicator spring, not in one 
   let recording = true
   const record = () => {
     steps.push(Math.abs(list.scrollLeft - last))
-    offsets.push(Math.abs(centre(indicator) - centre(list)))
+    offsets.push(Math.abs(center(indicator) - center(list)))
     last = list.scrollLeft
     if (recording) requestAnimationFrame(record)
   }
@@ -1741,7 +1741,7 @@ test('a long scroll to the end leaves the indicator only the bounce of its trave
   )
   const { list } = parts(host)
   const indicator = list.querySelector<HTMLElement>('[data-slot=tabs-indicator]')!
-  const from = centre(indicator)
+  const from = center(indicator)
   await render(
     <Row
       value="tab-29"
@@ -1749,7 +1749,7 @@ test('a long scroll to the end leaves the indicator only the bounce of its trave
       motion
     />
   )
-  const path = await frames(60, () => centre(indicator))
+  const path = await frames(60, () => center(indicator))
   const to = path.at(-1)!
   expect(list.scrollLeft).toBeGreaterThan(1500)
   // The list scrolls over 2000px, yet the indicator crosses under 300px of the screen, and its

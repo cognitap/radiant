@@ -242,8 +242,8 @@ function A2uiTimer({
   const startLabel = labels.timerStart?.trim()
   const pauseLabel = labels.timerPause?.trim()
   const seekLabel = labels.timerSeek?.trim()
-  const labelled = Boolean(startLabel && pauseLabel && seekLabel)
-  useDiagnostic(context, labelled ? null : 'labels', () => ({
+  const labeled = Boolean(startLabel && pauseLabel && seekLabel)
+  useDiagnostic(context, labeled ? null : 'labels', () => ({
     kind: 'defaulted',
     nodeId,
     component: 'Timer',

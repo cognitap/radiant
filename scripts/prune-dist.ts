@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 // `pnpm build` writes over dist/library in place so a running consumer never
-// sees the folder disappear. Afterwards, remove what this build would not
+// sees the folder disappear. Afterward, remove what this build would not
 // produce: output of deleted or renamed sources, then empty folders.
 const root = fileURLToPath(new URL('../', import.meta.url))
 const library = path.join(root, 'dist/library')

@@ -90,7 +90,7 @@ for (const { Anchor, family, mode } of cases) {
 
   test(`${family} ${mode}: router adapters preserve cancellation, current handlers and keyboard activation`, async () => {
     const navigate = vi.fn()
-    const cancelled = vi.fn((event: MouseEvent<HTMLAnchorElement>) => event.preventDefault())
+    const canceled = vi.fn((event: MouseEvent<HTMLAnchorElement>) => event.preventDefault())
     const accepted = vi.fn()
     const tree = (onClick: LinkRenderProps['onClick']) => (
       <ThemeScope mode={mode}>
@@ -109,16 +109,16 @@ for (const { Anchor, family, mode } of cases) {
         </Anchor>
       </ThemeScope>
     )
-    const { host, render: rerender } = await mount(tree(cancelled))
+    const { host, render: rerender } = await mount(tree(canceled))
     const anchor = host.querySelector('a')!
     await act(async () => userEvent.click(anchor))
-    expect(cancelled).toHaveBeenCalledTimes(1)
+    expect(canceled).toHaveBeenCalledTimes(1)
     expect(navigate).not.toHaveBeenCalled()
     expect(location.hash).toBe(new URL(originalURL).hash)
     await rerender(<MotionProvider>{tree(accepted)}</MotionProvider>)
     await act(async () => userEvent.keyboard('{Enter}'))
     expect(accepted).toHaveBeenCalledTimes(1)
-    expect(cancelled).toHaveBeenCalledTimes(1)
+    expect(canceled).toHaveBeenCalledTimes(1)
     expect(navigate).toHaveBeenCalledExactlyOnceWith('#router-destination')
     expect(host.querySelector('a')).toBe(anchor)
     expect(location.hash).toBe(new URL(originalURL).hash)

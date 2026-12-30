@@ -31,7 +31,7 @@ function styleProp(tag, name) {
   return part ? part.slice(name.length + 1).trim() : ''
 }
 
-test('omitted theme and mode inherit ordinary CSS without materialising a new baseline', () => {
+test('omitted theme and mode inherit ordinary CSS without materializing a new baseline', () => {
   const html = renderToString(
     h('div', { style: { '--rad-color-accent': 'red' } }, h(ThemeScope, { id: 'inherited' }, 'Text'))
   )

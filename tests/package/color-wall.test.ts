@@ -91,7 +91,7 @@ test('Classic anchored shades retain the accepted visual reference values', () =
   }
 })
 
-test('materialised inputs replay identically, are detached and survive JSON round trips', () => {
+test('materialized inputs replay identically, are detached and survive JSON round trips', () => {
   const input = { brand: '#7c3aEd' }
   const wall = generateColorWall(input)
   input.brand = '#000000'
@@ -215,7 +215,7 @@ test('unsupported inputs, versions, gamuts and dial ranges fail explicitly', () 
     )
 })
 
-test('named wall and ramp presets combine independently and materialise replayable controls', () => {
+test('named wall and ramp presets combine independently and materialize replayable controls', () => {
   assert.deepEqual(
     colorCalibrationPresets.map(p => p.id),
     ['classic', 'balanced', 'expressive']

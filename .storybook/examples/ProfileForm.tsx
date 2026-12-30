@@ -75,7 +75,7 @@ function ManagedWorkspace() {
   return (
     <Field
       label="Workspace"
-      description="Managed by your organisation."
+      description="Managed by your organization."
       disabled
     >
       <Input

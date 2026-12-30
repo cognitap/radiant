@@ -33,7 +33,7 @@ function cornerPoints(shape: string, [rx, ry]: Radius, rightSide: boolean, botto
   const y = bottomSide ? bottom : room
   const point = (u: number, v: number) =>
     `calc(${x} ${rightSide ? '-' : '+'} ${+(u * rx).toFixed(3)}px * ${cut}) calc(${y} ${bottomSide ? '-' : '+'} ${+(v * ry).toFixed(3)}px * ${cut})`
-  // Ordered from the side towards the block edge. The endpoints must be exact for square corners.
+  // Ordered from the side toward the block edge. The endpoints must be exact for square corners.
   const points = [point(0, 1)]
   if (!Number.isFinite(k)) points.push(point(k < 0 ? 1 : 0, k < 0 ? 1 : 0))
   else if (k !== 0) {

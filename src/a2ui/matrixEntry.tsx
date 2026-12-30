@@ -161,7 +161,7 @@ function A2uiMatrix({ props, context }: { props: Props; context: A2uiAdapterCont
       report?.({ kind: 'coerced', nodeId, component: 'Matrix', ...coercion })
   }, [key, nodeId, report])
 
-  // No stand-in name: an unlabelled Matrix fails in its node's boundary, and the rule reports it.
+  // No stand-in name: an unlabeled Matrix fails in its node's boundary, and the rule reports it.
   const label = text(props.label)
   if (columns.length === 0) return null
   const selection = props.selection === 'single' || props.selection === 'multiple'

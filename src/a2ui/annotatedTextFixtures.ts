@@ -3,7 +3,7 @@ import type { A2uiMessage } from './sanitize.js'
 
 export const ANNOTATED_TEXT_SURFACE_ID = 'code_review'
 
-/** A reviewed line of code with nested spans, token labels and labelled arcs. */
+/** A reviewed line of code with nested spans, token labels and labeled arcs. */
 export const annotatedTextFixtureMessages: readonly A2uiMessage[] = [
   {
     version: A2UI_PROTOCOL_VERSION,
