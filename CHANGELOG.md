@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Content wider than a Popover, such as a `Calendar` on a 320px screen, now shrinks to fit instead of scrolling sideways. HoverCard, Menu and Tour share the fix.
+
 ## 0.21.0
 
 - Breaking: `chartPalette`, deprecated since `seriesPalette` replaced it, is removed from `@cognitap/radiant/charts`. Before: `components.chart` set to `chartPalette(palette).light` and `.dark`. After: `tokens.series` set to `seriesPalette(palette).light` and `.dark` from `@cognitap/radiant/color`, in each mode.

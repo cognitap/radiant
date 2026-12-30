@@ -75,7 +75,7 @@ export function DateCalendarPopup({
       className={cn(
         controlMetrics({ controlSize: props.controlSize }),
         calendarPanelShape,
-        'w-fit grid-cols-[minmax(0,1fr)] p-0'
+        'w-fit p-0'
       )}
     >
       <CalendarRoot
