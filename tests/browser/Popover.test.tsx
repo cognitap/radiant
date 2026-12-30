@@ -2,7 +2,7 @@
 import { act, createRef, StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
-import { commands } from 'vitest/browser'
+import { commands, page } from 'vitest/browser'
 import {
   Popover,
   PopoverTrigger,
@@ -11,6 +11,7 @@ import {
   PopoverPortal,
   usePopover,
   Button,
+  Calendar,
   Dialog,
   DialogTrigger,
   DialogContent,
@@ -508,6 +509,32 @@ test('an explicit initial target is focused on reopen and positioning updates pr
   await render(<Example side="top" />)
   expect(document.activeElement).toBe(p.close)
   expect(p.panel.getAttribute('role')).toBe('dialog')
+})
+
+test('content wider than a narrow screen shrinks to the popover instead of scrolling sideways', async () => {
+  const width = innerWidth
+  const height = innerHeight
+  try {
+    const { host } = await mount(
+      <Popover defaultOpen>
+        <PopoverTrigger>Deadline</PopoverTrigger>
+        <PopoverContent className="w-auto">
+          <Calendar
+            aria-label="Day"
+            today="2028-03-06"
+          />
+        </PopoverContent>
+      </Popover>
+    )
+    const { panel } = parts(host)
+    const calendar = panel.querySelector<HTMLElement>('[data-slot~=calendar]')!
+    expect(calendar.offsetWidth).toBe(320)
+    await page.viewport(320, 640)
+    await expect.poll(() => panel.getBoundingClientRect().right).toBeLessThanOrEqual(320)
+    expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth)
+  } finally {
+    await page.viewport(width, height)
+  }
 })
 
 test('nested popovers dismiss only the top Escape layer and clean up on unmount', async () => {
